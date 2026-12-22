@@ -393,14 +393,12 @@ const wheels=[];
 })();
 // parachute rides above the truck, level even when the truck isn't
 const chute=new THREE.Group();truck.add(chute);chute.visible=false;
-{ const g=new THREE.SphereGeometry(1,24,8,0,Math.PI*2,0,Math.PI*.42).toNonIndexed(),p=g.attributes.position,col=[],c=new THREE.Color();
-  for(let i=0;i<p.count;i+=3){const a=Math.atan2(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2),p.getX(i)+p.getX(i+1)+p.getX(i+2));c.setHex([0xff3f8e,0xffd21f,0x35d04a,0x8d3be0][Math.floor((a+Math.PI)/(Math.PI/6))%4]);for(let k=0;k<3;k++)col.push(c.r,c.g,c.b)}
-  g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
-  const top=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));top.scale.set(7.5,5,5.5);top.position.y=8;chute.add(top);
-  const rim=Math.sin(Math.PI*.42),ry=8+5*Math.cos(Math.PI*.42),pts=[];
-  for(let i=0;i<8;i++){const a=i/8*6.283+.39;pts.push(new THREE.Vector3(Math.cos(a)*rim*7.5,ry,Math.sin(a)*rim*5.5),new THREE.Vector3(Math.cos(a)*1.3,3.6,Math.sin(a)*1.8))}
-  chute.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x333333})));
+{ const cols=[0xe5373a,0xf28a2a,0xf6d33a,0x4cbf5a,0x2f9be0,0x4b55c9,0x9a45c4],pts=[];
+  cols.forEach((col,k)=>{const i=k-3,y=11-i*i*.26,b=new THREE.Mesh(box(2.35,.45,5.4),new THREE.MeshBasicMaterial({color:col}));b.position.set(i*2.22,y,0);b.rotation.z=-i*.14;chute.add(b);
+    for(const z of[-2,2])pts.push(new THREE.Vector3(i*2.22,y-.2,z),new THREE.Vector3(Math.sign(i)*1.2,3.6,z*.6))});
+  chute.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x222222})));
 }
+let bank=0,stunt=0,stuntN=0;
 
 // marker so you never lose the truck
 const arrow=mesh(new THREE.ConeGeometry(.9,1.6,4),mat(0xffe14d,{emissive:0x886600}),0,0,0);arrow.rotation.x=Math.PI;arrow.castShadow=false;
@@ -416,7 +414,7 @@ respawn();
 /* ---------- input ---------- */
 const input={x:0,y:0,boost:false},keys={};
 function trick(t){
-  if(chute.visible){say("Cut the chute to do tricks",900);return}
+  if(chute.visible){if(stunt<=0){stunt=1.1;const n=stuntN++%3;say(["Canopy spin!","Pendulum swing!","Corkscrew!"][n],900);addScore(50)}return}
   if(!S.air||S.crash){say("Get some air first!",800);return}
   const T=Math.PI*2;
   if(t==="front")S.flipGoal-=T; if(t==="back")S.flipGoal+=T;
@@ -495,7 +493,7 @@ function step(dt,inp){
       turning=wrap(Math.atan2(wx,wz)-S.yaw);
       S.yaw+=clamp(turning,-3.4*dt,3.4*dt);
     }
-    const max=inp.boost?34:23;
+    const max=inp.boost?43:30;
     let want=S.crash?0:mag>.15?max*mag*(Math.abs(turning)>1.8?.35:1):inp.boost?max:0;
     if(rc&&!S.crash){const gas=-inp.y;want=Math.abs(gas)>.18?max*gas*(gas<0?.5:1):inp.boost?max:Math.abs(inp.x)>.3?9:0}
     speed+=clamp(want-speed,-30*dt,(inp.boost?34:20)*dt);
@@ -505,11 +503,12 @@ function step(dt,inp){
     const s2=Math.sin(S.yaw),c2=Math.cos(S.yaw);
     S.vx=s2*speed+c2*lat; S.vz=c2*speed-s2*lat;
   }
-  if(chute.visible&&S.air){
-    if(rc) S.yaw+=-inp.x*1.7*dt;
-    else if(mag>.15){const wx=camRight.x*inp.x-camFwd.x*inp.y,wz=camRight.z*inp.x-camFwd.z*inp.y;S.yaw+=clamp(wrap(Math.atan2(wx,wz)-S.yaw),-1.7*dt,1.7*dt)}
-    const k=Math.min(1,dt*2);S.vx+=(Math.sin(S.yaw)*13-S.vx)*k;S.vz+=(Math.cos(S.yaw)*13-S.vz)*k;
-  }
+  if(chute.visible&&S.air){ // Yosemite steering: point the stick where you want to fly and the wing banks into the turn
+    let turn=0;
+    if(mag>.15){const wx=camRight.x*inp.x-camFwd.x*inp.y,wz=camRight.z*inp.x-camFwd.z*inp.y;turn=wrap(Math.atan2(wx,wz)-S.yaw);S.yaw+=clamp(turn,-2.6*dt,2.6*dt)}
+    bank=lerp(bank,clamp(turn,-1,1)*.45,Math.min(1,dt*6));
+    const k=Math.min(1,dt*2.5),sp=inp.boost?20:14;S.vx+=(Math.sin(S.yaw)*sp-S.vx)*k;S.vz+=(Math.cos(S.yaw)*sp-S.vz)*k;
+  }else bank=lerp(bank,0,Math.min(1,dt*6));
   if(squatT>0&&!S.air){squatT-=dt;S.vx*=Math.pow(.2,dt);S.vz*=Math.pow(.2,dt);
     if(squatT<=0){squatT=0;S.air=true;S.airT=0;S.vy=37;takeoff=S.y;S.y+=.15;puff(S.x,S.y,S.z,22,0xe7b987,6);say("LAUNCH!",900)}}
   for(const s of[-1,1]){const ax=ARCH.x+s*ARCH.r,dx=S.x-ax,dz=S.z-ARCH.z,d=Math.hypot(dx,dz);if(d<3.4&&d>.01&&S.y<16){S.x=ax+dx/d*3.4;S.z=ARCH.z+dz/d*3.4;S.vx*=.3;S.vz*=.3}}
@@ -526,7 +525,7 @@ function step(dt,inp){
   if(pred>gh+.03){
     if(!S.air){S.air=true;S.airT=0;takeoff=S.y;squatT=0;if(S.vy>4)S.vy*=1.12}
     S.airT+=dt;S.vy-=G*dt;S.y=pred;
-    if(chute.visible)S.vy+=(-7-S.vy)*Math.min(1,dt*4);
+    if(chute.visible)S.vy+=(-5.5-S.vy)*Math.min(1,dt*4);
     else if(!cut&&!S.crash&&S.vy<-9&&takeoff-gh>18&&S.y-gh>8)openChute();   // drove off something tall
   }else{
     if(S.air) land();
@@ -662,7 +661,7 @@ function frame(now){
   toys(dt);
   sun.position.set(S.x+40,Math.max(70,S.y+70)+40,S.z+60);sun.target.position.set(S.x,0,S.z);
   truck.position.set(S.x,S.y,S.z);truck.rotation.y=S.yaw;
-  pivot.rotation.set(-(S.pitch+S.flip),0,S.roll+S.rollT,"YXZ");
+  pivot.rotation.set(-(S.pitch+S.flip),0,S.roll+S.rollT-bank*.6,"YXZ");
   S.squash*=Math.pow(.01,dt);
   // squat: the body sinks while the wheels stay planted, then everything springs out
   const crouch=squatT>0?smooth((.55-squatT)/.35)*1.15:0,spring=S.air&&S.airT<.6&&S.vy>15?(.6-S.airT)*1.5:0;
@@ -671,7 +670,9 @@ function frame(now){
   if(cool>0)cool=Math.max(0,cool-dt);
   {const b=$("launch"),label=chute.visible?"CUT CHUTE":S.air&&S.y-ground(S.x,S.z)>5?"CHUTE":cool>0?"LAUNCH "+Math.ceil(cool):"LAUNCH";
    if(b.textContent!==label)b.textContent=label;b.classList.toggle("wait",label.startsWith("LAUNCH "))}
-  if(chute.visible){chute.scale.setScalar(Math.min(1,chute.scale.x+dt*3));chute.rotation.z=Math.sin(time*2)*.06}
+  if(chute.visible){chute.scale.setScalar(Math.min(1,chute.scale.x+dt*3));const k=stunt>0?1-stunt/1.1:0,e=smooth(k),n=(stuntN-1)%3;if(stunt>0)stunt-=dt;
+    chute.rotation.y=n===0&&stunt>0?e*Math.PI*4:n===2&&stunt>0?e*Math.PI*2:0;
+    chute.rotation.z=-bank*.8+Math.sin(time*2)*.05+(stunt>0&&n===1?Math.sin(k*Math.PI*2)*.9:0)}
   arrow.visible=!chute.visible;
   spin+=(S.vx*Math.sin(S.yaw)+S.vz*Math.cos(S.yaw))*dt/1.3;wheels.forEach(w=>w.rotation.x=spin);
   if(!S.air&&Math.hypot(S.vx,S.vz)>10&&Math.random()<dt*(inp.boost?45:18))puff(S.x-Math.sin(S.yaw)*3,S.y,S.z-Math.cos(S.yaw)*3);
