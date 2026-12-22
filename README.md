@@ -1,5 +1,8 @@
-# Monster Valley
+# Peter's Games
 
-Cartoony arcade monster truck stunt game. Plays on phone, desktop, and Quest (Enter VR puts the arena on a tabletop).
+`index.html` is the game menu. Do not put a game there.
 
-VR: left stick drive, right trigger boost, right stick flip/roll, B reset, X/Y table height.
+- `monkey/` Monkey Motorcar
+- `truck/` Monster Valley (moved here from the root). Cartoony arcade monster truck stunt game.
+  VR: left stick drive, right trigger boost, right stick flip/roll, B reset, X/Y table height.
+- Ship Game (Quest) is linked from the menu: https://ship-game-quest.netlify.app

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Monkey Motorcar</title>
+<meta name="claude:search" content="A first-person 3D feeding game. You are a tiny circus monkey in a tiny car driving between circus tents, feeding giant elephants, giraffes, zebras, birds and acrobats by throwing snacks or holding them out. Plays by touch on a phone, with a VR mode for headsets.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#12102a;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;left:0;right:0;top:10px;text-align:center;color:#fff;font-weight:800;font-size:17px;text-shadow:0 2px 0 #000;pointer-events:none;padding:0 12px}
+#horn{position:fixed;right:14px;bottom:24px;width:70px;height:70px;border-radius:50%;border:4px solid #7a1220;background:#ffcc33;font-size:14px;font-weight:900;color:#7a1220}
+#skip{position:fixed;left:10px;top:40px;border:0;border-radius:20px;padding:7px 12px;background:#0008;color:#fff;font-weight:700}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(18,12,40,.85);color:#fff;text-align:center;padding:20px}
+#card h1{font-size:32px;margin:0 0 10px;color:#ffcc33}
+#card p{margin:5px;max-width:330px;line-height:1.4}
+#card button{margin-top:14px;font-size:20px;font-weight:900;padding:13px 34px;border-radius:40px;border:0;background:#ffcc33;color:#4a0a18}
+#card #vr{background:#7be0ff}
+</style></head><body>
+<div id="hud"></div><button id="skip">Next tent ▸</button><button id="horn">HONK</button>
+<div id="card"><h1>Monkey Motorcar</h1><p id="msg">Four tents. Everyone is hungry.</p>
+<p><b>Flick or tap</b> to throw.<br><b>Press and hold</b> to hold food out.<br><b>Drag the wheel</b> to steer.</p>
+<p style="font-size:13px;opacity:.8">In VR: trigger, swing and let go to throw. Reach out to hand-feed. Stick steers, grip honks, B or Y skips a tent.</p>
+<button id="go">Drive</button><button id="vr" hidden>Enter VR</button>
+<a href="../" style="color:#fff;margin-top:16px">All games</a></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;R.xr.setReferenceSpaceType('local');document.body.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x12102a);S.fog=new T.Fog(0x12102a,30,95);
+const rig=new T.Group();S.add(rig);const cam=new T.PerspectiveCamera(75,1,.05,300);rig.add(cam);
+S.add(new T.HemisphereLight(0xfff1dd,0x554466,.9));const sun=new T.DirectionalLight(0xffe2b0,.55);sun.position.set(5,12,6);S.add(sun);
+
+const mats={},geos={};
+const M=c=>typeof c=='number'?(mats[c]||(mats[c]=new T.MeshLambertMaterial({color:c}))):c;
+const B=c=>mats['b'+c]||(mats['b'+c]=new T.MeshBasicMaterial({color:c}));
+const geo=(k,f)=>geos[k]||(geos[k]=f());
+function mesh(g,c,p,x=0,y=0,z=0){const m=new T.Mesh(g,M(c));m.position.set(x,y,z);p.add(m);return m}
+const SPH=geo('s',()=>new T.SphereGeometry(1,14,10)),BOX=geo('b',()=>new T.BoxGeometry(1,1,1));
+const ball=(r,c,p,x,y,z)=>{const m=mesh(SPH,c,p,x,y,z);m.scale.setScalar(r);return m};
+const oval=(a,b,c,col,p,x,y,z)=>{const m=mesh(SPH,col,p,x,y,z);m.scale.set(a,b,c);return m};
+const box=(w,h,d,c,p,x,y,z)=>{const m=mesh(BOX,c,p,x,y,z);m.scale.set(w,h,d);return m};
+const cyl=(a,b,h,c,p,x,y,z,n=10)=>mesh(geo([a,b,h,n].join(),()=>new T.CylinderGeometry(a,b,h,n)),c,p,x,y,z);
+function many(p,g,mat,n,f){const im=new T.InstancedMesh(g,mat,n),o=new T.Object3D(),col=new T.Color();
+ for(let i=0;i<n;i++){o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);const c=f(i,o);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(c!==undefined)im.setColorAt(i,col.setHex(c))}
+ im.frustumCulled=false;p.add(im);return im}
+const white=new T.MeshLambertMaterial({color:0xffffff}),glow=new T.MeshBasicMaterial({color:0xffffff});
+
+// ---------- food ----------
+function food(kind,p){const g=new T.Group();p.add(g);
+ if(kind==0){ball(.07,0xd9a45b,g,-.045,0,0);ball(.08,0xd9a45b,g,.06,.012,0)}
+ if(kind==1){const c=cyl(.055,.008,.24,0xf2832b,g,0,0,0);c.rotation.z=1.2;for(const a of[-.4,0,.4])oval(.03,.09,.02,0x4fae3f,g,-.13,.06+a*.08,a*.05)}
+ if(kind==2){for(let i=0;i<7;i++)ball(.028,[0xffe08a,0xc98a3a,0xfff3c8][i%3],g,rnd(-.06,.06),rnd(-.02,.05),rnd(-.06,.06))}
+ if(kind==3){for(let i=0;i<3;i++){const s=oval(.04,.13,.04,0xffd93b,g,i*.045-.045,0,0);s.rotation.z=.9+i*.12}ball(.03,0x6b4a1e,g,-.11,.08,0)}
+ return g}
+
+// ---------- world ----------
+const TENTS=[
+ {name:'Elephant tent',food:0,z:-24,a:0xd4263c,b:0xfff3d6,floor:0xc99455,sky:0x4a1830},
+ {name:'Giraffe and zebra tent',food:1,z:-104,a:0x2f9e6b,b:0xf7e8b0,floor:0xb9b46a,sky:0x1f4a3a},
+ {name:'Aviary tent',food:2,z:-184,a:0x2e86d4,b:0xe8f6ff,floor:0x6fae78,sky:0x1e3f73},
+ {name:'Acrobat tent',food:3,z:-264,a:0x6a3fc0,b:0xffd9f0,floor:0x4a3a7a,sky:0x221248}];
+const END=-312;
+function plane(w,d,c,p,x,y,z){const m=mesh(new T.PlaneGeometry(w,d),c,p,x,y,z);m.rotation.x=-Math.PI/2;return m}
+plane(160,420,0x35502f,S,0,-.04,-170);plane(8,420,0x8a6f52,S,0,-.01,-170);
+many(S,SPH,glow,500,(i,o)=>{o.position.set(rnd(-90,90),rnd(18,70),rnd(-380,30));o.scale.setScalar(rnd(.08,.18));return 0xfff6d8});
+// fairground lamps between tents, and a ferris wheel
+for(const t of TENTS){const g=S;for(let k=0;k<5;k++)for(const s of[-1,1]){const z=t.z+40-k*6;cyl(.08,.08,3.4,0x333344,g,s*4.6,1.7,z);ball(.28,B([0xfff2a8,0xff8fa3,0x8fe6ff][k%3]),g,s*4.6,3.5,z)}}
+const ferris=new T.Group();ferris.position.set(-30,17,-70);ferris.rotation.y=.6;S.add(ferris);
+mesh(new T.TorusGeometry(13,.25,6,48),B(0xff8fa3),ferris);
+for(let i=0;i<10;i++){const a=i/10*6.283;const s=box(26,.12,.12,0x8888aa,ferris,0,0,0);s.rotation.z=a/2;ball(1,B([0xffcc33,0x7be0ff][i%2]),ferris,Math.cos(a)*13,Math.sin(a)*13,0)}
+
+function tent(t){const g=new T.Group();g.position.z=t.z;S.add(g);
+ plane(30,48,t.floor,g,0,.01,0);
+ for(const s of[-1,1]){
+  many(g,BOX,white,24,(i,o)=>{o.position.set(s*14.5,6,23-i*2);o.scale.set(.4,12,2);return i%2?t.a:t.b});
+  for(let r=0;r<3;r++)box(1.8,1+r*.3,46,0x4a3550,g,s*(9+r*1.8),.5+r*1.1,0);
+  many(g,SPH,white,90,(i,o)=>{const r=i%3;o.position.set(s*(9+r*1.8),1.7+r*1.25,rnd(-22,22));o.scale.setScalar(.35);return[0xf2c29b,0xc98a63,0x8d5a3b][(i/3|0)%3]});
+  many(g,BOX,white,90,(i,o)=>{const r=i%3;o.position.set(0,0,0);return t.a});
+  const bodies=g.children[g.children.length-1],heads=g.children[g.children.length-2],m=new T.Matrix4(),p=V(),col=new T.Color();
+  for(let i=0;i<90;i++){heads.getMatrixAt(i,m);p.setFromMatrixPosition(m);m.makeScale(.6,.65,.5).setPosition(p.x,p.y-.55,p.z);bodies.setMatrixAt(i,m);bodies.setColorAt(i,col.setHex([0xff5a5f,0x2ec4b6,0xffbf3c,0x6a8dff,0xf781be][i%5]))}
+  // end walls with a doorway
+  for(const z of[23,-23]){many(g,BOX,white,6,(i,o)=>{o.position.set(s*(4.8+i*1.9),6,z);o.scale.set(1.9,12,.3);return i%2?t.a:t.b});
+   const c=cyl(.2,.9,7,t.a,g,s*4.1,3.5,z+.3);c.rotation.z=s*-.08;cyl(.25,.25,18,0xffcc33,g,s*13.5,9,z)}}
+ for(const z of[23,-23]){many(g,BOX,white,15,(i,o)=>{o.position.set((i-7)*1.9,13.5,z);o.scale.set(1.9,3,.35);return i%2?t.a:t.b});
+  many(g,SPH,glow,15,(i,o)=>{o.position.set((i-7)*.55,7.4+Math.sin(i/14*Math.PI)*.8,z+.4);o.scale.setScalar(.14);return 0xfff2a8})}
+ // roof
+ for(const s of[-1,1])many(g,BOX,white,15,(i,o)=>{o.position.set(s*7.4,18.5,(i-7)*3.1);o.rotation.z=-s*.5;o.scale.set(16.5,.15,3.1);return i%2?t.a:t.b});
+ for(let k=0;k<3;k++)many(g,SPH,glow,19,(i,o)=>{o.position.set((i-9)*1.2,13-Math.sin(i/18*Math.PI)*1.6,-14+k*14);o.scale.setScalar(.16);return i%2?0xfff2a8:0xff8fa3});
+ return g}
+
+// ---------- creatures ----------
+// Every eater has a mouth position that can travel to an offered hand.
+let eaters=[],groups=[],ti=0;
+function eater(g,need,o){const e=Object.assign({need,fed:0,chew:0,mouth:V(),rest:V(),hit:.9,speed:3,reach:true,g},o);eaters.push(e);
+ e.pips=new T.Group();S.add(e.pips);e.dots=[];for(let i=0;i<need;i++)e.dots.push(ball(.14,B(0xffe14a),e.pips,(i-(need-1)/2)*.4,0,0));return e}
+const chain=(n,c)=>[...Array(n)].map(()=>ball(.1,c,S,0,-9,0));
+function bend(list,a,b,c,r0,r1){list.forEach((s,k)=>{const u=k/(list.length-1),q=(1-u)*(1-u),r=2*u*(1-u),w=u*u;
+ s.position.set(a.x*q+b.x*r+c.x*w,a.y*q+b.y*r+c.y*w,a.z*q+b.z*r+c.z*w);s.scale.setScalar(r0+(r1-r0)*u)})}
+
+function elephant(x,z,cloth){const Z=.68,side=Math.sign(x);const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(Z);S.add(g);const G=0x8f93a8,P=0xe79aa5;
+ oval(4.2,4,5.2,G,g,0,7,-5);
+ for(const lx of[-2.6,2.6])for(const lz of[-8,-2]){cyl(1.15,1.35,6,G,g,lx,3,lz);for(const t of[-.6,0,.6])ball(.3,0xf1e6d0,g,lx+t,.25,lz+1.2)}
+ const head=new T.Group();head.position.set(0,9.6,-1);g.add(head);ball(2.7,G,head,0,0,0);
+ const ears=[-1,1].map(k=>{const e=new T.Group();e.position.set(k*2,.3,-.3);head.add(e);oval(2.1,2.6,.34,G,e,k*1.6,0,0);oval(1.45,1.85,.2,P,e,k*1.6,0,.28);return e});
+ for(const k of[-1,1]){ball(.52,0xffffff,head,k*1.15,.55,2.3);ball(.27,0x201018,head,k*1.12,.5,2.75);const tk=cyl(.05,.3,2.4,0xfff6e0,head,k*1.7,-1.9,2.1);tk.rotation.set(-.7,0,k*.25)}
+ // mouth: dark opening, pink lip and tongue, and a jaw that drops
+ const cave=oval(1.3,1,.5,B(0x3a0a18),head,0,-1.9,2.15),lip=mesh(new T.TorusGeometry(1,.17,8,28),0xd9677c,head,0,-1.9,2.62),
+  tongue=oval(.75,.25,.55,0xff7f93,head,0,-2.3,2.45),jaw=oval(1.25,.5,.9,G,head,0,-2.6,1.9);
+ box(2.6,.25,2.2,cloth,head,0,2.6,0);cyl(0,.9,1.8,cloth,head,0,3.6,0);ball(.3,0xffcc33,head,0,4.6,0);
+ const tr=chain(24,G),carried=food(0,S);carried.scale.setScalar(3.2);carried.visible=false;
+ const world=(a,b,c)=>V(x+a*Z,b*Z,z+c*Z);
+ const tip=world(side*2,4,5);let open=.2;
+ const e=eater(g,3,{rest:V(x-side*1,2.6,z+5),hit:1.2,pipAt:world(0,14.6,1),parts:[...tr,carried],maw:world(0,7.7,1.6),
+  anim(t){e.rest.set(x-side*1+Math.sin(t*1.2+x)*.5,(honk>0?1.8:2.5)+Math.sin(t*1.9+x)*.4,z+5);
+   ears.forEach((q,k)=>q.rotation.y=(k?-1:1)*Math.sin(t*2.2+x)*.35);
+   const eating=e.chew>0,carry=e.chew>.7,offered=e.mouth.distanceTo(e.rest)>1.2,coming=shots.some(q=>q.owner===e);
+   // open wide for incoming food, chew afterwards, and beg while waiting
+   const want=carry||coming||offered?1:eating?.15+.55*Math.abs(Math.sin(t*14)):e.done?.12:.4+.45*Math.max(0,Math.sin(t*2+x));
+   open+=(want-open)*Math.min(1,clockDt*10);
+   cave.scale.set(1.3,.12+open*1.15,.5);lip.scale.set(1.3,.12+open*1.15,1);tongue.position.y=-2-open*.75;tongue.visible=open>.3;jaw.position.y=-2.45-open*1.15;
+   const to=carry?e.maw:e.done?world(side*3,12.5+Math.sin(t*3),4):eating?world(side*3,4.5,4):e.mouth;
+   tip.lerp(to,Math.min(1,clockDt*(carry?9:4)));
+   carried.visible=carry&&tip.distanceTo(e.maw)>.5;carried.position.copy(tip);
+   bend(tr,world(side*.3,9,1.6),V((x+tip.x)/2+side*2.4,6.2*Z+(carry?-1:0),z+5.5*Z),tip,.8,.3)}});
+ e.mouth.copy(e.rest)}
+
+function giraffe(x,z,phase){const g=new T.Group();g.position.set(x,0,z);S.add(g);const Y=0xf2b94b,Br=0x8a5324,s=-Math.sign(x);
+ oval(1.5,1.7,2.4,Y,g,0,5.6,-1.5);
+ for(const lx of[-.9,.9])for(const lz of[-3,0]){cyl(.3,.22,5,Y,g,lx,2.5,lz);cyl(.28,.32,.35,Br,g,lx,.18,lz)}
+ for(let i=0;i<22;i++){const a=rnd(0,6.28),b=rnd(-.8,.9);ball(rnd(.25,.42),Br,g,Math.cos(a)*Math.sqrt(1-b*b)*1.33,5.6+b*1.5,-1.5+Math.sin(a)*Math.sqrt(1-b*b)*2.13)}
+ const neck=chain(24,Y),spots=chain(8,Br);
+ const head=new T.Group();S.add(head);
+ oval(.55,.55,.8,Y,head,0,0,0);oval(.4,.34,.55,0xe9cf94,head,0,-.18,.7);
+ for(const k of[-1,1]){ball(.17,0xffffff,head,k*.42,.2,.35);ball(.09,0x1a1020,head,k*.46,.2,.49);cyl(.06,.06,.55,Y,head,k*.2,.7,-.2);ball(.14,Br,head,k*.2,1,-.2);oval(.34,.15,.08,Y,head,k*.75,.25,-.3);ball(.05,Br,head,k*.16,-.1,1.22)}
+ const tongue=oval(.11,.07,.5,0x5a3a7a,head,0,-.46,1.05);tongue.visible=false;
+ const base=V(x,6.4,z),pos=V(x*.6,8,z+3);
+ const e=eater(g,2,{rest:V(x*.3,3,z+6),hit:1,pipAt:V(x*.8,11,z+2),parts:[head,...neck,...spots],
+  anim(t){e.rest.set(x*.3+Math.sin(t*.9+phase)*.9,(honk>0?2.2:3.1)+Math.sin(t*1.4+phase)*.9,z+6);
+   const to=e.done?V(x*.8,9.5+Math.sin(t*3)*.4,z+2):e.chew>0?V(x*.6,5.5,z+3):e.mouth;
+   // the head sits just behind the mouth
+   pos.lerp(to.clone().add(V(-s*.2,.45,-1.1)),Math.min(1,clockDt*3));head.position.copy(pos);head.lookAt(rig.position.x,1.5,rig.position.z);
+   const mid=V((base.x+pos.x)/2,Math.max(base.y,pos.y)+2.2,(base.z+pos.z)/2);
+   bend(neck,base,mid,pos,.62,.36);spots.forEach((q,k)=>{q.position.copy(neck[2+k*2].position).add(V(s*.3,.2,.25));q.scale.setScalar(.22)});
+   tongue.visible=e.mouth.distanceTo(hand0)<1.3&&!e.done}});
+ e.mouth.copy(e.rest)}
+
+function stripes(){const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,128,128);q.fillStyle='#161218';
+ for(let i=0;i<9;i++){q.beginPath();const x=i*15;q.moveTo(x,0);q.quadraticCurveTo(x+12,64,x,128);q.lineTo(x+7,128);q.quadraticCurveTo(x+19,64,x+7,0);q.fill()}
+ return new T.CanvasTexture(c)}
+const ZM=new T.MeshLambertMaterial({map:stripes()});
+function zebra(x,z,phase){const g=new T.Group();g.position.set(x,0,z);S.add(g);const s=-Math.sign(x);g.rotation.y=s*.7;
+ oval(.65,.7,1.15,ZM,g,0,1.45,-.3);
+ for(const lx of[-.34,.34])for(const lz of[-1,.4]){cyl(.14,.11,1.1,ZM,g,lx,.55,lz);cyl(.13,.15,.16,0x161218,g,lx,.08,lz)}
+ const tail=cyl(.05,.12,.9,0x161218,g,0,1.4,-1.5);tail.rotation.x=.5;
+ const neck=chain(12,ZM),mane=chain(8,0x161218);const head=new T.Group();S.add(head);
+ oval(.32,.34,.55,ZM,head,0,0,0);oval(.23,.21,.3,0x2a2228,head,0,-.1,.48);
+ for(const k of[-1,1]){ball(.1,0xffffff,head,k*.25,.14,.2);ball(.055,0x111111,head,k*.28,.14,.28);const ear=oval(.09,.24,.06,ZM,head,k*.2,.45,-.2);ear.rotation.z=-k*.25}
+ g.updateMatrixWorld();const base=V(x+s*.3,1.8,z+.2),pos=V(x*.8,2.3,z+1);
+ const e=eater(g,1,{rest:V(x*.45,1.45,z+2.2),hit:.75,pipAt:V(x,3.4,z),parts:[head,...neck,...mane],
+  anim(t){e.rest.set(x*.45+Math.sin(t*1.6+phase)*.3,1.45+Math.sin(t*2.3+phase)*.25+(honk>0?.3:0),z+2.2);
+   const to=e.done?V(x*.9,2.6+Math.abs(Math.sin(t*5+phase))*.3,z+.6):e.mouth;
+   pos.lerp(to.clone().add(V(-s*.15,.15,-.6)),Math.min(1,clockDt*4));head.position.copy(pos);head.lookAt(rig.position.x,1.3,rig.position.z);
+   bend(neck,base,V((base.x+pos.x)/2,Math.max(base.y,pos.y)+.6,(base.z+pos.z)/2),pos,.36,.24);
+   mane.forEach((q,k)=>{q.position.copy(neck[1+k].position).add(V(0,.3,-.05));q.scale.setScalar(.11)})}});
+ e.mouth.copy(e.rest)}
+
+function bird(i,z){const col=[0xff4d5e,0xffc93c,0x35c4ff,0x52d273,0xff86d0,0xff8a3d][i%6];const g=new T.Group();S.add(g);
+ oval(.17,.17,.27,col,g,0,0,0);ball(.14,col,g,0,.16,.2);const k=cyl(0,.055,.15,0xffa21f,g,0,.14,.38);k.rotation.x=Math.PI/2;
+ for(const s of[-1,1])ball(.03,0x111111,g,s*.09,.2,.3);const tail=oval(.09,.025,.22,col,g,0,.02,-.36);
+ const wings=[-1,1].map(s=>{const w=new T.Group();w.position.set(s*.12,.05,0);g.add(w);oval(.3,.025,.15,col,w,s*.27,0,0);return w});
+ const e=eater(g,1,{hit:.6,speed:4.5,pipAt:null,parts:[g],
+  anim(t){const a=t*(.5+i*.07)+i*1.05;e.rest.set(Math.sin(a)*(1.6+i%3*.7),2.2+Math.sin(a*2+i)*.7+(i%2)*.7-(honk>0?.5:0),z+3+Math.cos(a)*1.6);
+   const perched=e.mouth.distanceTo(hand0)<.5||e.mouth.distanceTo(hand1)<.5;
+   const to=e.done?V(Math.sin(a)*5,6+Math.sin(a*2),z+Math.cos(a)*4):e.mouth;
+   const prev=g.position.clone();g.position.lerp(to,Math.min(1,clockDt*5));
+   if(perched||e.chew>0)g.lookAt(rig.position.x,1.4,rig.position.z);else if(prev.distanceTo(g.position)>.002)g.lookAt(g.position.clone().multiplyScalar(2).sub(prev));
+   wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*(perched?.15:Math.sin(t*16+i)*.8))}});
+ e.rest.set(0,3,z+3);e.mouth.copy(e.rest);g.position.copy(e.rest)}
+function aviary(z,g){for(const [x,dz] of[[-5,-4],[5,-6],[-6,5],[6,3],[0,-9]]){cyl(.3,.45,5,0x7a5232,g,x,2.5,dz);for(let i=0;i<5;i++)ball(rnd(.9,1.5),[0x3f9e4a,0x55b85a,0x2f8a55][i%3],g,x+rnd(-1,1),5+rnd(-.5,1.3),dz+rnd(-1,1));cyl(.09,.09,2.4,0x7a5232,g,x*.72,3,dz).rotation.z=1.57}
+ many(g,SPH,white,80,(i,o)=>{o.position.set((i%2?1:-1)*rnd(3.6,8),.2,rnd(-22,22));o.scale.setScalar(rnd(.12,.25));return[0xff7aa8,0xffe05c,0xffffff][i%3]});
+ for(let i=0;i<6;i++)bird(i,z)}
+
+function acrobat(i,z){const suit=[0xff3d7f,0x2ee6c4,0xffc21a][i],x=[-3,3,0][i],dz=[-1,-1,-4][i],ph=i*2.1;
+ const pivot=V(x,11,z+dz),L=i==2?6.5:7.3;const g=new T.Group();S.add(g);const body=new T.Group();g.add(body);
+ oval(.34,.55,.28,suit,body,0,0,0);ball(.3,0xd99a72,body,0,.85,0);ball(.27,0x3a2416,body,0,1,-.08);for(const s of[-1,1]){ball(.06,0x111111,body,s*.11,.9,.27);
+  const a=cyl(.08,.08,.8,0xd99a72,body,s*.4,.55,.1);a.rotation.z=-s*.7;ball(.13,0xffffff,body,s*.68,.86,.12);const l=cyl(.11,.09,.9,suit,body,s*.2,-.85,0);l.rotation.z=s*.18}
+ const ropes=[-1,1].map(s=>cyl(.03,.03,1,0xdddddd,g,0,0,0)),bar=cyl(.06,.06,1.5,0xffcc33,g,0,0,0);bar.rotation.z=1.57;
+ const ring=mesh(new T.TorusGeometry(.95,.08,8,32),B(0xffee55),g);
+ const e=eater(g,1,{hit:1,reach:false,pipAt:null,parts:[g],open:false,
+  anim(t){const w=t*1.25+ph,a=Math.sin(w)*.62;const c=V(pivot.x+Math.sin(a)*L*.55,pivot.y-Math.cos(a)*L,pivot.z+Math.sin(a)*L*.7);
+   e.open=!e.done&&Math.abs(Math.sin(w))>.82;
+   body.position.copy(c);body.rotation.set(e.open||e.done?t*5:0,0,0);e.mouth.copy(c);e.rest.copy(c);
+   ring.position.copy(c);ring.visible=e.open;ring.lookAt(rig.position.x,1.7,rig.position.z);
+   bar.position.set(c.x,c.y+1.05,c.z);ropes.forEach((r,k)=>{const top=V(pivot.x+(k?.75:-.75),15,pivot.z),bot=V(c.x+(k?.75:-.75),c.y+1.05,c.z);
+    r.position.copy(top).add(bot).multiplyScalar(.5);r.scale.y=top.distanceTo(bot);r.quaternion.setFromUnitVectors(V(0,1,0),top.sub(bot).normalize())})}})}
+function acrobats(z,g){cyl(2.6,3,.5,0xd4263c,g,0,.25,-8,24);mesh(new T.TorusGeometry(2.6,.15,8,32),B(0xffcc33),g,0,.55,-8).rotation.x=1.57;
+ for(const s of[-1,1]){cyl(.2,.2,15,0xbbbbcc,g,s*7,7.5,-1);box(2,.2,2,0xd4263c,g,s*6.4,9,-1)}
+ for(let i=0;i<3;i++)acrobat(i,z)}
+
+// ---------- level state ----------
+let world=null;
+function build(){
+ if(world){for(const o of[...S.children])if(!world.has(o))S.remove(o)}
+ world=new Set(S.children);eaters=[];groups=[];
+ TENTS.forEach((t,i)=>{const before=new Set(S.children),first=eaters.length;const g=tent(t);
+  if(i==0){elephant(-3.9,t.z-4,0xd4263c);elephant(3.9,t.z-4.6,0x2ec4b6)}
+  if(i==1){giraffe(-4.6,t.z-6,0);giraffe(4.6,t.z-8,2);zebra(-2.7,t.z-.5,0);zebra(2.7,t.z+.2,1.5);zebra(2.5,t.z-3.6,3);
+   for(const [x,z] of[[-7,-12],[7,4],[-7,9]]){cyl(.3,.5,5,0x8a5a32,g,x,2.5,z);oval(2.6,.8,2.6,0x5da04a,g,x,5.4,z)}
+   many(g,geo('cone',()=>new T.ConeGeometry(.12,.6,5)),M(0xd9c95a),160,(n,o)=>{o.position.set((n%2?1:-1)*rnd(3.4,8),.3,rnd(-21,21))})}
+  if(i==2)aviary(t.z,g);
+  if(i==3)acrobats(t.z,g);
+  eaters.slice(first).forEach(e=>e.tent=i);
+  groups.push(S.children.filter(o=>!before.has(o)))})}
+const stopZ=i=>TENTS[i].z+(i?6:8);
+function show(){const z=rig.position.z;groups.forEach((list,i)=>{const on=z-TENTS[i].z<65&&TENTS[i].z-z<34;
+ list.forEach(o=>{if(on!==!o.userData.off){o.userData.off=!on;o.visible=on}})});eaters.forEach(e=>{e.on=!e.g.userData.off})}
+
+// ---------- car and hands ----------
+const car=new T.Group(),hood=new T.Group(),wheel=new T.Group();car.add(hood,wheel);
+oval(.85,.3,.9,0xd4263c,hood,0,0,0);box(.12,.04,1.2,0xffcc33,hood,0,.3,0);ball(.09,0xffcc33,hood,0,.3,-.7);
+for(const s of[-1,1]){ball(.14,B(0xfff7c0),hood,s*.55,.14,-.65);cyl(.3,.3,.18,0x222222,hood,s*.95,-.12,-.3).rotation.z=Math.PI/2}
+mesh(new T.TorusGeometry(.17,.028,10,30),0x2b1a14,wheel);box(.32,.03,.03,0xffcc33,wheel,0,0,0);ball(.04,0xffcc33,wheel,0,0,0);
+function arm(p){const g=new T.Group();p.add(g);const a=cyl(.042,.058,.42,0x7a4a2b,g,0,-.04,.24);a.rotation.x=1.45;ball(.065,0xffffff,g,0,-.02,.02);for(const t of[-.042,0,.042])ball(.027,0xffffff,g,t,.015,-.045);
+ g.items=[0,1,2,3].map(k=>{const f=food(k,g);f.position.set(0,.065,-.03);return f});return g}
+const paw=arm(wheel);paw.position.set(-.16,-.02,.04);paw.items.forEach(f=>f.visible=false);
+const hands=[arm(S),arm(S)];const hand0=V(),hand1=V(99,99,99),HP=[hand0,hand1];
+let vr=false,by=-1,bx=.3;
+function resize(){if(vr)return;const w=innerWidth,h=innerHeight,a=w/h;R.setSize(w,h);cam.aspect=a;
+ cam.fov=Math.max(62,Math.min(88,2*Math.atan(Math.tan(.5)/a)*180/Math.PI));cam.updateProjectionMatrix();
+ const t=Math.tan(cam.fov*Math.PI/360);cam.add(car);hood.position.set(0,-2.6*t+.42,-2.6);hood.scale.setScalar(1);
+ by=-1.3*t;bx=1.3*t*a;wheel.position.set(-bx*.48,by+.2,-1.3)}
+addEventListener('resize',resize);
+
+// sign for VR
+const sc=document.createElement('canvas');sc.width=768;sc.height=128;const sg=sc.getContext('2d'),st=new T.CanvasTexture(sc);
+const sign=new T.Mesh(new T.PlaneGeometry(1.5,.25),new T.MeshBasicMaterial({map:st,transparent:true,depthTest:false,fog:false}));sign.renderOrder=9;sign.position.set(0,.8,-2.4);sign.visible=false;rig.add(sign);
+let signText='';function say(s){if(s==signText)return;signText=s;$('hud').textContent=s;sg.clearRect(0,0,768,128);sg.fillStyle='rgba(20,10,40,.7)';sg.fillRect(0,0,768,128);sg.fillStyle='#fff';sg.font='bold 40px system-ui';sg.textAlign='center';sg.textBaseline='middle';sg.fillText(s,384,64,740);st.needsUpdate=true}
+
+// ---------- sound ----------
+let ac;function tone(f,d,type='square',slide=1,v=.07){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}
+const honkNow=()=>{tone(330,.18);setTimeout(()=>tone(262,.3),170);honk=2.5};
+
+// ---------- game ----------
+let run=false,over=false,steer=0,time=0,honk=0,shots=[],clockDt=0;
+const reload=[0,0];
+function start(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();shots.forEach(s=>S.remove(s.m));shots=[];build();
+ ti=0;rig.position.set(0,vr?1.7:1.7,4);time=0;run=true;over=false;$('card').style.display='none'}
+function skip(){if(!run)return;eaters.filter(e=>e.tent==ti).forEach(e=>{e.fed=e.need;e.done=true});shots.forEach(s=>S.remove(s.m));shots=[];
+ if(ti<3){ti++;rig.position.z=stopZ(ti)+9}else rig.position.z=END}
+$('go').onclick=start;$('horn').onclick=honkNow;$('skip').onclick=skip;
+function feed(e){e.fed++;e.chew=e.maw?1.5:.8;tone(e.tent==2?900:160,.15,'square',.7);setTimeout(()=>tone(e.tent==2?1200:120,.15,'square',.7),180);
+ if(e.fed>=e.need){e.done=true;if(e.tent==3)tone(500,.5,'triangle',2,.12);else if(e.tent!=2)tone(280,.8,'sawtooth',2.1,.1)}}
+const hungry=()=>eaters.filter(e=>e.tent==ti&&!e.done);
+const arrived=()=>rig.position.z-stopZ(ti)<6;
+// aim: pick the hungry creature nearest the line of the throw
+const spots=()=>hungry().filter(e=>e.tent!=3||e.open).flatMap(e=>(e.maw?[e.mouth,e.maw]:[e.mouth]).map(p=>({e,p})));
+function aimed(from,dir,max){let best=null,bd=max;for(const a of spots()){const d=a.p.clone().sub(from).angleTo(dir);if(d<bd){bd=d;best=a}}return best}
+function launch(from,v,target){const k=TENTS[ti].food,m=food(k,S);m.scale.setScalar(1.8);m.position.copy(from);
+ const s={m,v,life:3,target:target&&target.p,owner:target&&target.e,t:0};if(target){s.t=Math.max(.3,from.distanceTo(target.p)/18)}shots.push(s);tone(500,.12,'sine',2,.05)}
+
+// touch
+let p0=null,mode='',finger=null;const cv=R.domElement,ray=new T.Raycaster();
+const rayAt=(x,y)=>{cam.updateMatrixWorld();ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);return ray.ray};
+cv.onpointerdown=e=>{if(!run||vr)return;cv.setPointerCapture(e.pointerId);p0={x:e.clientX,y:e.clientY,t:performance.now()};finger={x:e.clientX,y:e.clientY};mode=(e.clientY>innerHeight*.74&&e.clientX<innerWidth*.55)?'steer':'touch'};
+cv.onpointermove=e=>{if(!p0)return;finger={x:e.clientX,y:e.clientY};if(mode=='steer')steer=Math.max(-1,Math.min(1,(e.clientX-p0.x)/90));else if(mode=='touch'&&Math.hypot(e.clientX-p0.x,e.clientY-p0.y)>18)mode='flick'};
+cv.onpointercancel=()=>{p0=null;steer=0;mode=''};
+cv.onpointerup=e=>{if(p0&&run&&(mode=='touch'||mode=='flick'))toss(e.clientX,e.clientY,p0.y-e.clientY);p0=null;steer=0;mode=''};
+function toss(x,y,flick){if(reload[0]>0)return;reload[0]=.3;if(flick>30)y-=Math.min(flick*.5,innerHeight*.12);
+ const from=hand0.clone(),r=rayAt(x,y);let best=null,bd=95;
+ for(const a of spots()){const q=a.p.clone().project(cam);const d=Math.hypot((q.x+1)/2*innerWidth-x,(1-q.y)/2*innerHeight-y);if(q.z<1&&d<bd){bd=d;best=a}}
+ let dist=12;if(best)dist=from.distanceTo(best.p);else{const h=hungry()[0];if(h)dist=from.distanceTo(h.mouth)}
+ const to=r.at(dist,V()),t=Math.max(.3,dist/18),v=to.sub(from).divideScalar(t);v.y+=.5*12*t;launch(from,v,best)}
+
+// VR
+const ctr=[0,1].map(i=>{const grip=R.xr.getControllerGrip(i),c=R.xr.getController(i);rig.add(grip,c);const o={grip,ray:c,hist:[],held:false,src:null,on:false,btn:{}};
+ c.addEventListener('connected',ev=>{o.src=ev.data;o.on=true});c.addEventListener('disconnected',()=>{o.on=false});
+ c.addEventListener('selectstart',()=>{o.held=true;o.hist.length=0;if(over||!run)start()});
+ c.addEventListener('selectend',()=>{if(o.held&&run)throwVR(o,i);o.held=false});return o});
+function throwVR(o,i){const h=o.hist;if(reload[i]>0||h.length<2)return;const a=h[0],b=h[h.length-1],v=b.p.clone().sub(a.p).divideScalar(Math.max(.02,b.t-a.t));
+ if(v.length()<.5)return;reload[i]=.3;const from=HP[i].clone();v.multiplyScalar(5.5);const best=aimed(from,v.clone().normalize(),.4);launch(from,v,best)}
+navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').hidden=false});
+$('vr').onclick=async()=>{try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});vr=true;await R.xr.setSession(ses);
+ rig.add(car);hood.position.set(0,-.85,-1.25);hood.scale.setScalar(.75);wheel.position.set(-.22,-.5,-.6);sign.visible=true;paw.visible=false;start();
+ ses.addEventListener('end',()=>{vr=false;sign.visible=false;paw.visible=true;rig.position.x=0;resize();run=false;$('card').style.display='flex'})}
+ catch(e){vr=false;$('msg').textContent='VR could not start here: '+e.message}};
+
+// ---------- loop ----------
+let last=performance.now(),clock=0;
+function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;clock+=dt;clockDt=dt;honk-=dt;reload[0]-=dt;reload[1]-=dt;
+ if(vr){steer=0;let k=0;for(const c of ctr){const gp=c.src&&c.src.gamepad;if(gp){const x=gp.axes[2]||0;if(Math.abs(x)>.2)steer=x;
+    for(const [n,f] of[[1,honkNow],[5,skip]]){const down=!!(gp.buttons[n]&&gp.buttons[n].pressed);if(down&&!c.btn[n])f();c.btn[n]=down}}}}
+ if(run){time+=dt;rig.position.x=Math.max(-2.2,Math.min(2.2,rig.position.x+steer*2.6*dt));
+  const left=hungry().length,tz=left?stopZ(ti):(ti<3?stopZ(ti+1):END);const gap=rig.position.z-tz;
+  if(!left&&ti<3&&!eaters.some(e=>e.tent==ti&&e.chew>0))ti++;
+  else if(gap>0.02)rig.position.z-=Math.min(6.5,gap*.8+.5)*dt;
+  if(ti==3&&!hungry().length&&rig.position.z<=END+.3){run=false;over=true;$('msg').innerHTML='<b>Everyone is full!</b> '+Math.round(time)+' seconds.';$('go').textContent='Again';if(!vr)$('card').style.display='flex'}}
+ rig.position.y=1.7;cam.rotation.x=vr?cam.rotation.x:.1;
+ rig.updateMatrixWorld(true);show();
+ // hands
+ const k=TENTS[ti].food;
+ hands.forEach((h,i)=>{let on=true;
+  if(vr){const c=ctr[i];on=c.on;if(on){c.grip.getWorldPosition(h.position);c.ray.getWorldQuaternion(h.quaternion);HP[i].set(0,.07,-.03).applyQuaternion(h.quaternion).add(h.position);
+     c.hist.push({p:c.grip.position.clone().applyQuaternion(rig.quaternion),t:clock});while(c.hist.length>2&&clock-c.hist[0].t>.1)c.hist.shift()}}
+  else{on=i==0;if(on){const holding=mode=='touch'&&p0&&performance.now()-p0.t>220;let p=V(bx*.42,by+.24-(reload[0]>0?reload[0]*.3:0),-1.3);
+     if(holding){const r=rayAt(finger.x,finger.y-50);p=cam.worldToLocal(r.at(2.1,V()))}
+     cam.localToWorld(p);h.position.lerp(p,holding?Math.min(1,dt*12):1);cam.getWorldQuaternion(h.quaternion);h.scale.setScalar(holding?1.5:1);HP[0].set(0,.07,-.03).multiplyScalar(h.scale.x).applyQuaternion(h.quaternion).add(h.position);h.offer=holding}}
+  h.visible=on;if(!on)HP[i].set(99,99,99);h.items.forEach((f,n)=>f.visible=n==k&&reload[i]<=0)});
+ // creatures: each offered hand draws the nearest hungry mouth
+ const taken=new Map();
+ if(run&&arrived())hands.forEach((h,i)=>{if(!h.visible||reload[i]>0)return;
+   // in VR an arm has to be stretched out, so relaxed hands don't feed anyone
+   const head=cam.getWorldPosition(V());const offering=vr?head.z-HP[i].z>.5&&HP[i].y>head.y-.45:h.offer;if(!offering)return;
+   let best=null,bd=1e9;for(const e of hungry()){if(!e.reach||taken.has(e)||e.chew>0)continue;const d=e.rest.distanceTo(HP[i]);if(d<bd){bd=d;best=e}}
+   if(best)taken.set(best,i)});
+ for(const e of eaters){if(!e.on){e.pips.visible=false;continue}e.chew-=dt;
+  const i=taken.get(e);
+  if(e.reach){const to=i!==undefined?HP[i]:e.rest;e.mouth.lerp(to,Math.min(1,dt*(i!==undefined?e.speed*.6:e.speed)));
+   if(i!==undefined&&e.mouth.distanceTo(HP[i])<.22){e.hold=(e.hold||0)+dt;if(e.hold>.45){e.hold=0;reload[i]=.7;feed(e)}}else e.hold=0}
+  e.anim(clock);
+  e.pips.visible=e.tent==ti&&!e.done&&arrived();if(e.pips.visible){e.pips.position.copy(e.pipAt||V().copy(e.tent==2?e.g.position:e.mouth).add(V(0,e.tent==3?1.6:.55,0)));e.pips.lookAt(rig.position);e.dots.forEach((d,n)=>d.visible=n>=e.fed);if(!e.pipAt)e.pips.scale.setScalar(e.tent==2?.6:1)}}
+ for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.t-=dt;s.v.y-=12*dt;
+  // acrobats move, so only open ones are homed on, and only at launch speed
+  if(s.target&&!s.owner.done&&s.t>.04)s.v.copy(s.target).sub(s.m.position).divideScalar(s.t).add(V(0,6*s.t,0));
+  s.m.position.addScaledVector(s.v,dt);s.m.rotation.z+=7*dt;
+  const e=hungry().find(e=>e.mouth.distanceTo(s.m.position)<e.hit||(e.maw&&e.maw.distanceTo(s.m.position)<1.1));if(e)feed(e);
+  if(e||s.life<0||s.m.position.y<0){S.remove(s.m);shots.splice(i,1)}}
+ wheel.rotation.z=-steer*1.2;ferris.rotation.z+=dt*.15;
+ const sky=TENTS.find(t=>Math.abs(rig.position.z-t.z)<23);S.background.lerp(new T.Color(sky?sky.sky:0x12102a),Math.min(1,dt*3));S.fog.color.copy(S.background);
+ const t=TENTS[ti],total=eaters.filter(e=>e.tent==ti),fed=total.filter(e=>e.done).length;
+ say(!run?(over?'Everyone is full! Pull the trigger to go again':''):!arrived()?'Driving to the '+t.name.toLowerCase()+'…':!hungry().length?'All full. Onward!':ti==3?'Throw when the ring lights up ('+fed+'/'+total.length+')':t.name+': '+fed+'/'+total.length+' full');
+ $('skip').style.display=$('horn').style.display=run&&!vr?'block':'none';
+ R.render(S,cam)}
+build();resize();rig.position.set(0,1.7,stopZ(0)+9);R.setAnimationLoop(loop);
+</script></body></html>
