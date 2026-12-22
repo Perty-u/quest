@@ -39,6 +39,7 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 <button id="boost">BOOST</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/controls.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -155,7 +156,7 @@ const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 
 const backdrop=[];
 const base=mesh(new THREE.PlaneGeometry(800,400),0x5d9c38,0,-4.2,-20);base.rotation.x=-Math.PI/2;base.castShadow=false;backdrop.push(base);
-const plinth=mesh(box(180,7,130),0x6e4a2c,0,-7.75,-12);plinth.visible=false;
+const plinth=mesh(new THREE.BoxGeometry(180,7,130,48,1,32),0x6e4a2c,0,-7.75,-12);plinth.visible=false;
 
 // boulders and pines
 (function scenery(){
@@ -407,26 +408,42 @@ function toys(dt){
 }
 
 /* ---------- VR: the valley as a tabletop model (Quest) ---------- */
-const VRS=.01;let tableY=.8,vrPrev={},vrText="",msgText="";
+const VRS=.024,BEND={value:0},BEND_R=1.8;let tableY=.7,vrPrev={},vrText="",msgText="";
 renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType("local-floor");
 const boardCanvas=document.createElement("canvas");boardCanvas.width=1024;boardCanvas.height=256;
 const boardTex=new THREE.CanvasTexture(boardCanvas);
 const board=new THREE.Mesh(new THREE.PlaneGeometry(.9,.225),new THREE.MeshBasicMaterial({map:boardTex,transparent:true,fog:false}));
 board.visible=false;scene.add(board);
-function placeTable(){world.position.set(0,tableY,-1.05+12*VRS);board.position.set(0,tableY+.55,-1.75)}
+const QC=QuestControls(THREE,scene,{width:.62});QC.panel.visible=false;QC.panel.rotation.x=-1;
+QC.set({left:{stick:'Drive',trigger:'Boost',upper:'Table up',lower:'Table down'},right:{stick:'Flip and roll',trigger:'Boost',grip:'Boost',upper:'Reset truck',lower:'Backflip'}});
+const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);scene.add(c);c.addEventListener("connected",e=>c.userData.side=e.data.handedness);c.addEventListener("disconnected",()=>c.userData.side=null);
+  c.add(new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),new THREE.MeshBasicMaterial({color:0xffd25e,fog:false})));c.visible=false;return c});
+/* the headset table is bent into a horseshoe around the player. Only the drawing bends, the driving stays flat */
+world.traverse(o=>{if(!o.material)return;for(const m of[].concat(o.material)){if(m.userData.bent)continue;m.userData.bent=1;
+  m.onBeforeCompile=sh=>{sh.uniforms.uBend=BEND;sh.vertexShader="uniform float uBend;\n"+sh.vertexShader.replace("#include <project_vertex>",
+  `vec4 wp=vec4(transformed,1.0);
+   #ifdef USE_INSTANCING
+   wp=instanceMatrix*wp;
+   #endif
+   wp=modelMatrix*wp;
+   if(uBend>0.0){float a=wp.x/uBend,r=max(0.05,-wp.z);wp.x=r*sin(a);wp.z=-r*cos(a);}
+   vec4 mvPosition=viewMatrix*wp;
+   gl_Position=projectionMatrix*mvPosition;`)}}});
+function placeTable(){world.position.set(0,tableY,-BEND_R-12*VRS);board.position.set(0,tableY+.75,-2.3);QC.panel.position.set(0,tableY+.02,-.34)}
 function drawBoard(){
   const msg=$("msg").style.opacity=="1"?msgText:"",t=score+"|"+got+"|"+msg;if(t===vrText)return;vrText=t;
   const c=boardCanvas.getContext("2d");c.clearRect(0,0,1024,256);c.textAlign="center";
-  c.fillStyle="rgba(0,0,0,.55)";c.fillRect(112,0,800,256);
+  c.fillStyle="rgba(0,0,0,.55)";c.fillRect(112,0,800,196);
   c.fillStyle="#fff";c.font="bold 64px system-ui";c.fillText(score.toLocaleString()+"   \u2605 "+got+"/"+stars.length,512,80);
   c.fillStyle="#ffe14d";c.font="bold 52px system-ui";c.fillText(msg,512,160,780);
-  c.fillStyle="#ddd";c.font="28px system-ui";c.fillText("L stick drive \u00b7 R trigger boost \u00b7 R stick flip/roll \u00b7 B reset \u00b7 X/Y table height",512,225,780);
   boardTex.needsUpdate=true;
 }
 function vrMode(on){
   world.scale.setScalar(on?VRS:1);
   if(on)placeTable();else world.position.set(0,0,0);
-  backdrop.forEach(m=>m.visible=!on);plinth.visible=board.visible=on;
+  BEND.value=on?BEND_R:0;world.traverse(o=>{if(o.isMesh)o.frustumCulled=!on});
+  backdrop.forEach(m=>m.visible=!on);plinth.visible=board.visible=QC.panel.visible=on;
+  if(!on)for(const k in QC.cards)QC.cards[k].mesh.visible=false;
   sun.castShadow=!on; // shadows off in the headset to hold frame rate
   camera.near=on?.02:1;camera.updateProjectionMatrix();vrText="";
 }
@@ -468,6 +485,7 @@ let last=performance.now(),acc=0,time=0,spin=0,hintT=0;
 function frame(now){
   const dt=clamp((now-last)/1000,0,.05);last=now;time+=dt;
   const vr=renderer.xr.isPresenting;
+  if(vr)QC.update(renderer.xr.getCamera(camera),hands.filter(c=>c.userData.side).map(c=>({hand:c.userData.side,obj:c})));
   // stick directions follow where you're looking from, on screen or walking round the table
   camRight.setFromMatrixColumn((vr?renderer.xr.getCamera(camera):camera).matrixWorld,0);camRight.y=0;camRight.normalize();camFwd.set(camRight.z,0,-camRight.x);
   const inp=readInput();if(inp.x||inp.y||inp.boost)hintT+=dt;if(hintT>6)$("hint").style.display="none";acc+=dt;while(acc>1/120){step(1/120,inp);acc-=1/120}

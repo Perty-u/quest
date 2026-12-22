@@ -22,6 +22,7 @@ canvas{display:block}
 <button id="go">Drive</button><button id="vr" hidden>Enter VR</button>
 <a href="../" style="color:#fff;margin-top:16px">All games</a></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../shared/controls.js"></script>
 <script>
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;R.xr.setReferenceSpaceType('local');document.body.prepend(R.domElement);
@@ -232,7 +233,7 @@ addEventListener('resize',resize);
 
 // sign for VR
 const sc=document.createElement('canvas');sc.width=768;sc.height=128;const sg=sc.getContext('2d'),st=new T.CanvasTexture(sc);
-const sign=new T.Mesh(new T.PlaneGeometry(1.5,.25),new T.MeshBasicMaterial({map:st,transparent:true,depthTest:false,fog:false}));sign.renderOrder=9;sign.position.set(0,.8,-2.4);sign.visible=false;rig.add(sign);
+const sign=new T.Mesh(new T.PlaneGeometry(1.2,.2),new T.MeshBasicMaterial({map:st,transparent:true,depthTest:false,fog:false}));sign.renderOrder=9;sign.position.set(0,-.3,-1.95);sign.rotation.x=-.6;sign.visible=false;rig.add(sign);
 let signText='';function say(s){if(s==signText)return;signText=s;$('hud').textContent=s;sg.clearRect(0,0,768,128);sg.fillStyle='rgba(20,10,40,.7)';sg.fillRect(0,0,768,128);sg.fillStyle='#fff';sg.font='bold 40px system-ui';sg.textAlign='center';sg.textBaseline='middle';sg.fillText(s,384,64,740);st.needsUpdate=true}
 
 // ---------- sound ----------
@@ -277,6 +278,9 @@ const ctr=[0,1].map(i=>{const grip=R.xr.getControllerGrip(i),c=R.xr.getControlle
  c.addEventListener('selectend',()=>{if(o.held&&run)throwVR(o,i);o.held=false});return o});
 function throwVR(o,i){const h=o.hist;if(reload[i]>0||h.length<2)return;const a=h[0],b=h[h.length-1],v=b.p.clone().sub(a.p).divideScalar(Math.max(.02,b.t-a.t));
  if(v.length()<.5)return;reload[i]=.3;const from=HP[i].clone();v.multiplyScalar(5.5);const best=aimed(from,v.clone().normalize(),.4);launch(from,v,best)}
+const QC=QuestControls(T,rig,{width:1.1});QC.panel.position.set(0,-.4,-1.3);QC.panel.rotation.x=-.95;QC.panel.visible=false;
+const throwing='Hold, swing, let go: throw';
+QC.set({left:{trigger:throwing,stick:'Steer',upper:'Next tent',grip:'Honk'},right:{trigger:throwing,stick:'Steer',upper:'Next tent',grip:'Honk'}});
 navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').hidden=false});
 $('vr').onclick=async()=>{try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});vr=true;await R.xr.setSession(ses);
  rig.add(car);hood.position.set(0,-.85,-1.25);hood.scale.setScalar(.75);wheel.position.set(-.22,-.5,-.6);sign.visible=true;paw.visible=false;start();
@@ -286,6 +290,7 @@ $('vr').onclick=async()=>{try{const ses=await navigator.xr.requestSession('immer
 // ---------- loop ----------
 let last=performance.now(),clock=0;
 function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;clock+=dt;clockDt=dt;honk-=dt;reload[0]-=dt;reload[1]-=dt;
+ QC.panel.visible=vr;if(vr)QC.update(R.xr.getCamera(cam),ctr.filter(c=>c.on&&c.src).map(c=>({hand:c.src.handedness,obj:c.ray})));else for(const k in QC.cards)QC.cards[k].mesh.visible=false;
  if(vr){steer=0;let k=0;for(const c of ctr){const gp=c.src&&c.src.gamepad;if(gp){const x=gp.axes[2]||0;if(Math.abs(x)>.2)steer=x;
     for(const [n,f] of[[1,honkNow],[5,skip]]){const down=!!(gp.buttons[n]&&gp.buttons[n].pressed);if(down&&!c.btn[n])f();c.btn[n]=down}}}}
  if(run){time+=dt;rig.position.x=Math.max(-2.2,Math.min(2.2,rig.position.x+steer*2.6*dt));
