@@ -113,10 +113,10 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 <div id="play" hidden>
 <div id="hud"><div id="stat"><div class="r"><span id="lv">Lv 1</span><span id="gold">0</span></div><div class="bar" id="hp"><i></i></div><div class="bar xp" id="xp"><i></i></div></div>
 <div id="rt"><button id="map" aria-label="Open chart"></button><button class="sq" id="menu" aria-label="Captain's cabin"></button></div></div>
-<div id="left"><div id="boss" hidden><div id="bn"></div><div class="bar"><i></i></div></div><div id="obj"></div><div id="note" aria-live="polite" hidden><b></b><span></span><div class="bar" hidden><i></i></div></div><div id="more"></div><div id="mid"><button id="lvl" class="pill" hidden>Tap to choose a skill</button><button id="dock" class="pill" hidden></button></div></div>
+<div id="left"><div id="boss" hidden><div id="bn"></div><div class="bar"><i></i></div></div><div id="obj"></div><div id="note" aria-live="polite" hidden><b></b><span></span><div class="bar" hidden><i></i></div></div><div id="more"></div><div id="mid"><button id="lvl" class="pill" hidden>Upgrade ready!</button><button id="dock" class="pill" hidden></button></div></div>
 <div id="low"><span></span><div id="acts"><div><button class="act" id="gale" aria-label="Gale: burst of speed"></button><span id="gl"></span></div><div><button class="act big" id="spec" aria-label="Special weapon" hidden></button><span id="sl"></span></div></div></div>
 </div>
-<div id="title" class="veil"><div><h1>Ship Game</h1><p>Six seas, deep water between them, and a bell that should have stayed down there.</p><small class="rev">Rev 11</small></div>
+<div id="title" class="veil"><div><h1>Ship Game</h1><p>Six seas, deep water between them, and a bell that should have stayed down there.</p><small class="rev">Rev 12</small></div>
 <div class="go"><button class="btn" id="cont" hidden>Continue voyage</button><button class="btn" id="new">Set sail</button><small>Drag or use the left stick to steer. Your cannons aim and fire by themselves.</small><a href="../" style="display:block;margin-top:8px;text-align:center;color:#f3ead0">All games</a></div></div>
 <div id="sheet" class="veil" hidden><div class="paper"><header><h2 id="sh"></h2><button class="x" id="shx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs"></div><div id="pane"></div></div></div>
 <div id="pick" class="veil" hidden><div class="box"></div></div>
@@ -500,8 +500,9 @@ function giveMap(){const i=TREAS.findIndex((t,k)=>!G.maps.includes(k));if(i<0){g
 function landings(){const L=[];for(let i=0;i<5;i++)if(!G.lights.includes(i))L.push({k:'l'+i,x:LIGHTS[i].x,y:LIGHTS[i].y,r:78,n:'Lighting the beacon',tag:'Land here to light the beacon',go(){G.lights.push(i);gold(40+i*30);xp(20+i*12);reveal(LIGHTS[i][1],LIGHTS[i][2],1250);say(LIGHTS[i][0],`The beacon burns. ${BOSS[BL[i]].n} is on your chart.`,4.5);sfx.fan();save()}});
  for(let i=0;i<CREW.length;i++)if(!G.crew.includes(i))L.push({k:'c'+i,x:CREW[i][3],y:CREW[i][4],r:100,n:'Hauling them aboard',tag:'Castaway! Come close to rescue',go(){G.crew.push(i);const o=ST.hp;ST=stats();ship.hp+=ST.hp-o;xp(20);sfx.fan();save();card(CREW[i][0]+' joins the crew',`Alone on a raft for nine days, and a ${CREW[i][1]} before that. <b>${CREW[i][2]}.</b>`,'Welcome aboard')}});
  for(const i of G.maps)if(!G.dug.includes(i)){const t=TREAS[i];L.push({k:'t'+i,x:t.lx,y:t.ly,r:84,n:'Digging for treasure',tag:'Land here to dig',go(){G.dug.push(i);const g=Math.round(90+t.reg*90);drop(t.x,t.y,g*.3);gold(Math.round(g*.7));xp(25+t.reg*12);if(G.track==='map'+i)G.track='main';const v=LIV.findIndex((l,k)=>k&&!G.livs.includes(k));let x='';if(v>0){G.livs.push(v);x=` Under the coins, folded sailcloth: the ${LIV[v][2]} colours.`}sfx.fan();say('Treasure!',`$${g}.${x}`,4.5);save()}})}
- mermLand(L);sqLandings(L);return L}
-function zone(){for(const l of landings())if(hyp(l.x-ship.x,l.y-ship.y)<l.r)return l;return null}
+ mermLand(L);sqLandings(L);for(const l of L)l.r=Math.round(l.r*1.3);return L}
+/* once a circle is filling it stays with you out to a wider edge */
+function zone(){const L=landings();if(dig){const h=L.find(l=>l.k===dig.k);if(h&&hyp(h.x-ship.x,h.y-ship.y)<h.r*1.45)return h}for(const l of L)if(hyp(l.x-ship.x,l.y-ship.y)<l.r)return l;return null}
 
 /* ===== side quests ===== */
 const atSea=(x,y,p)=>{for(let k=0;k<60;k++){const a=k*2.4,d=k*17,X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d;if(Math.abs(X)<WR-120&&Math.abs(Y)<WR-120&&!onLand(X,Y,p||75,1))return[X,Y]}return[x,y]};
@@ -642,10 +643,10 @@ function update(dt){time+=dt;G.time+=dt;if(later&&(later.t-=dt)<=0){const f=late
  else for(let i=0;i<6;i++)if(!dead&&!G.boss.includes(i)&&(i===4||G.lights.includes(bLit(i)))&&hyp(ship.x-BOSS[i].x,ship.y-BOSS[i].y)<(i===4?420:540)&&G.tut>3&&!(i===4&&locked)&&wash<=0){startBoss(i);break}
  /* docks, zones, sights */
  docked=-1;if(!boss)PORTS.forEach((p,k)=>{if(hyp(p.isl.dx-ship.x,p.isl.dy-ship.y)<135){docked=k;if(!G.ports.includes(k)){G.ports.push(k);xp(10);say(p[0],'A new port on your chart',2.6);sfx.fan()}}});
- const z=boss?null:zone();if(z){if(!dig||dig.k!==z.k)digP=0;dig=z;digP+=dt/(z.quick?1.3:2.6);if(z.k[0]==='l'&&Math.random()<dt*(6+digP*40)){const l=LIGHTS[+z.k[1]];P(0,l[1]+R(-6,6),l[2]+R(-6,6),R(-14,14),R(-9,9),.9,4+digP*8,1,.95,'255,'+(R(130,220)|0)+',60',1,0,LH[+z.k[1]].h)}if(Math.random()<dt*5)tone(300+digP*500,320+digP*520,.07,.03,'triangle');if(digP>=1){digP=0;dig=null;z.go();hudC=''}}else{dig=null;digP=0}
+ const z=boss?null:zone();if(z){if(!dig||dig.k!==z.k)digP=0;dig=z;digP+=dt/(z.quick?.6:1.8);if(galeT<=0){const b=Math.pow(.3,dt);ship.vx*=b;ship.vy*=b}if(z.k[0]==='l'&&Math.random()<dt*(6+digP*40)){const l=LIGHTS[+z.k[1]];P(0,l[1]+R(-6,6),l[2]+R(-6,6),R(-14,14),R(-9,9),.9,4+digP*8,1,.95,'255,'+(R(130,220)|0)+',60',1,0,LH[+z.k[1]].h)}if(Math.random()<dt*5)tone(300+digP*500,320+digP*520,.07,.03,'triangle');if(digP>=1){digP=0;dig=null;z.go();hudC=''}}else if(dig){digP-=dt*.6;if(digP<=0){dig=null;digP=0}}
  for(const q of marks)if(!G.marks.includes(q.k)&&dShip(q)<(q.t==='volcano'?520:q.t==='mill'||q.t==='stones'?300:260)){G.marks.push(q.k);gold(25);xp(18);say(MARKS[q.k][1],MARKS[q.k][4],5);sfx.fan();save()}
  if(G.way&&hyp(G.way.x-ship.x,G.way.y-ship.y)<160)G.way=null;
- if(G.pend&&heat<=0&&!boss&&!dig&&docked<0&&G.tut>1&&msgT<=0&&!msgs.length&&G.pend>(G.told||0)){G.told=G.pend;say('Level up','Tap the button when you want to choose a skill',4)}
+ if(G.pend&&heat<=0&&!boss&&!dig&&docked<0&&G.tut>1&&msgT<=0&&!msgs.length&&G.pend>(G.told||0)){G.told=G.pend;say('Upgrade ready!','Tap the button when you want to choose one',4)}
  if((saveT-=dt)<=0){saveT=6;save()}
  const kc=1-Math.exp(-4*dt),bx=boss&&!boss.e.hid&&boss.e.d<560?.28:0;cam.x+=(lerp(ship.x+ship.vx*.35,boss?boss.e.x:0,bx)-cam.x)*kc;cam.y+=(lerp(ship.y+ship.vy*.35,boss?boss.e.y:0,bx)-cam.y)*kc;shake*=Math.exp(-8*dt)}
 /* ===== flat drawing helpers ===== */
@@ -1031,7 +1032,7 @@ let tipC=null,tipK=null,tipT=0,noteOn=false,tipA=0;
 /* every message uses one slim strip in the top left corner. nothing to press, nothing in the middle */
 function notes(dt){if(msgT>0)msgT-=dt*(msgs.length&&notes.m[2]-msgT>1.8?3:1);else if(msgs.length&&!dig){const m=msgs.shift();notes.m=m;msgT=m[2]}
  if(tipK){tipT-=dt;tipA+=dt;if((G.know[tipK]||0)>1||tipT<=0||boss)tipK=null;else if(tipA>5.5){G.know[tipK]=2;tipK=null}else if(tipC&&tipC.k===tipK)tipT=2.5}else if(tipC&&!boss&&!dig&&msgT<=0&&playing()){tipK=tipC.k;tipT=2.5;tipA=0}
- const p=dig&&!dead?Math.min(100,digP*100|0):-1,d=p>=0?['t'+dig.k,dig.n,'Stay in the circle']:msgT>0?['m'+notes.m[0]+notes.m[1],notes.m[0],notes.m[1]]:tipK?['i'+tipK,TIP[tipK][0],TIP[tipK][1]]:null,n=$('note');noteOn=!!d;if(n.hidden===noteOn)n.hidden=!noteOn;if(d&&n.dataset.k!==d[0]){n.dataset.k=d[0];n.querySelector('b').textContent=d[1];n.querySelector('span').textContent=d[2]}n.querySelector('.bar').hidden=p<0;if(p>=0)n.querySelector('i').style.width=p+'%'}
+ const p=dig&&!dead?Math.min(100,digP*100|0):-1,d=p>=0?['t'+dig.k,dig.n,'Stay close']:msgT>0?['m'+notes.m[0]+notes.m[1],notes.m[0],notes.m[1]]:tipK?['i'+tipK,TIP[tipK][0],TIP[tipK][1]]:null,n=$('note');noteOn=!!d;if(n.hidden===noteOn)n.hidden=!noteOn;if(d&&n.dataset.k!==d[0]){n.dataset.k=d[0];n.querySelector('b').textContent=d[1];n.querySelector('span').textContent=d[2]}n.querySelector('.bar').hidden=p<0;if(p>=0)n.querySelector('i').style.width=p+'%'}
 $('note').addEventListener('pointerdown',e=>{e.preventDefault();msgT=0;if(tipK){G.know[tipK]=2;tipK=null}notes(0)});
 
 /* ===== panels ===== */
@@ -1060,7 +1061,7 @@ const PANES={
  chart(){return`<canvas id="chart"></canvas><p style="margin:10px 0 0">Tap the chart to set a heading. ${Math.round(seenN/(SN*SN)*100)}% charted.</p>${G.way?'<p style="margin-top:10px"><button class="buy" data-clear="1">Clear my heading</button></p>':''}`},
  quests(){const mg=mainGoal(),T=['Break the reef fort','Dig out the Rootmother','Run down Captain Vane','Hunt the swimming island',,'Bring down the leaping whale'],box=(now,lock,t,sub,steps,btn)=>`<div class="ch${now?' now':''}${lock?' lock':''}"><div class="h"><div><b>${t}</b><small>${sub}</small></div>${btn||''}</div><ul>${steps.map(x=>`<li class="${x[0]?'d':''}">${x[1]}</li>`).join('')}</ul></div>`;
   const cg=goal(),sn=Object.keys(G.sq).length,op=SQ.length-G.sqd.length;let h=`<div class="fol"><small>You are following</small><b>${cg?cg.n:'Nothing. Pick something below'}</b>${cg?`<span>${cg.q}${cg.x!=null?', '+Math.round(hyp(cg.x-ship.x,cg.y-ship.y)/10)*10+' paces':''}</span>`:''}</div>${G.tut>3?`<div class="jmp"><button data-j="jm">Main<small>${G.boss.length} of 6 done</small></button><button data-j="js">Side<small>${sn?sn+' active':op+' open'}</small></button><button data-j="je">Explore<small>Maps and sights</small></button></div>`:''}<h3 id="jm">Main quest</h3>`+'<p>Five wreckers each took a piece of the Drowned Bell. Win them back, then ring it in the Rift.</p>';
-  if(G.tut<4)h+=box(1,0,'Learn the ropes','The Lantern Isles',[[G.tut>0,'Scoop up the floating barrels'],[G.tut>1,'Sink a cutter'],[G.tut>2,'Dock at Greywick and gain a level'],[0,'Choose a skill and buy an upgrade']]);else if(G.early===1)h+=box(!G.way&&G.track==='main'&&G.ch==null,0,'A letter for Hob\'s Landing','The Lantern Isles',[[0,'Dock at Hob\'s Landing for $110 and a level']],G.ch!=null?'<button class="buy" data-early="1">Follow</button>':'');
+  if(G.tut<4)h+=box(1,0,'Learn the ropes','The Lantern Isles',[[G.tut>0,'Scoop up the floating barrels'],[G.tut>1,'Sink a cutter'],[G.tut>2,'Dock at Greywick and gain a level'],[0,'Pick an upgrade and buy one at the shipyard']]);else if(G.early===1)h+=box(!G.way&&G.track==='main'&&G.ch==null,0,'A letter for Hob\'s Landing','The Lantern Isles',[[0,'Dock at Hob\'s Landing for $110 and a level']],G.ch!=null?'<button class="buy" data-early="1">Follow</button>':'');
   const on=G.track==='main'&&!G.way&&mg?mg.r:-1;for(const i of CH){const b=G.boss.includes(i),l=G.lights.includes(bLit(i));h+=box(on===i,G.tut<4,`${CH.indexOf(i)+1}. ${T[i]}`,REG[bReg(i)].n,[[l,`Light the beacon at ${LIGHTS[bLit(i)][0]}`],[b,l||b?`Defeat ${BOSS[i].n}, ${BOSS[i].who}`:'Find out who holds the bell piece']],b?'<small>Done</small>':G.tut<4?'':`<button class="buy" data-ch="${i}" ${on===i?'disabled':''}>${on===i?'Following':'Follow'}</button>`)}
   const n=bellN();h+=box(on===4,n<5,'6. Ring the bell','The Rift, north of everything',[[n>4,`Complete the Drowned Bell, ${n} of 5`],[G.won,'Sink the Black Tide, flagship of the drowned']],n>4&&!G.won?`<button class="buy" data-ch="4" ${on===4?'disabled':''}>${on===4?'Following':'Follow'}</button>`:'');
   if(G.won)h='<div class="ch now"><b>You won!</b><small>The main quest is done. Everything below is still open.</small></div>';
@@ -1103,7 +1104,7 @@ function chart(c){const w=c.clientWidth||340,x=fit(c,w,w);c.style.height=w+'px';
 /* ===== life cycle ===== */
 function begin(d){G=d||fresh();for(const k in fresh())if(!(k in G))G[k]=fresh()[k];seen=Uint8Array.from(G.seen,v=>+v);seenN=seen.reduce((a,b)=>a+b,0);deepS();G.told=0;G.mawT=0;if(!G.early)G.early=G.lights.length||G.boss.length||G.ports.includes(1)?2:1;rollers=[];rings=[];spouts=[];fly=[];mermT={};sideOpen=false;rollT=9;msgs=[];msgT=0;ST=stats();foes=[];bullets=[];balls=[];shells=[];mines=[];loot=[];queue=[];parts=[];boss=null;dead=0;heat=0;$('boss').hidden=true;ship.hp=G.hp||ST.hp;$('title').hidden=true;$('play').hidden=false;started=true;mapBox=null;ac();hudC='';
  if(G.tut<2){G.tut=0;Object.assign(ship,{x:START[0],y:START[1],vx:0,vy:0,a:-.4,hp:ST.hp});cam.x=ship.x;cam.y=ship.y;for(const[x,y]of[[START[0]+190,START[1]-90],[START[0]+350,START[1]-150],[START[0]+500,START[1]-50]])loot.push({k:'barrel',tut:1,x,y,vx:0,vy:0,life:1e9});say('Drag to steer','Follow the gold arrow to the barrels',4.5)}else{placeAt(G.port);say(REG[PORTS[G.port][4]].n,'Setting out from '+PORTS[G.port][0],3)}curReg=regionAt(ship.x,ship.y);refreshNear();nearT=0;wonT=0;$('won').hidden=$('win').hidden=true;if(G.won&&!G.winSeen)winShow(3)}
-$('menu').innerHTML=ico('book');$('lvl').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.6a1.6 1.6 0 0 1 3.2 0V10l5 .9c1.5.3 2.4 1.5 2.2 3l-.7 4.4c-.3 1.9-1.6 3-3.4 3h-3.5c-1.3 0-2.3-.5-3.1-1.5l-4-5c-1-1.3.6-2.9 2-1.9z" fill="currentColor"/><path d="M5.5 6.5a5.6 5.6 0 0 1 10.2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Level up!<small>Tap to choose a skill</small></span>';$('gale').innerHTML=ico('gale');
+$('menu').innerHTML=ico('book');$('lvl').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.6a1.6 1.6 0 0 1 3.2 0V10l5 .9c1.5.3 2.4 1.5 2.2 3l-.7 4.4c-.3 1.9-1.6 3-3.4 3h-3.5c-1.3 0-2.3-.5-3.1-1.5l-4-5c-1-1.3.6-2.9 2-1.9z" fill="currentColor"/><path d="M5.5 6.5a5.6 5.6 0 0 1 10.2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Upgrade ready!<small>Tap to choose one</small></span>';$('gale').innerHTML=ico('gale');
 const tap=(id,f)=>$(id).addEventListener('click',()=>{ac();f()});tap('menu',()=>openSheet('chart'));tap('map',()=>openSheet('chart'));tap('shx',closeSheet);tap('dock',()=>docked>=0&&enterPort(docked));tap('lvl',()=>openPick());
 for(const[i,f]of[['gale',gale],['spec',special]]){$(i).addEventListener('pointerdown',e=>{e.preventDefault();ac();f()});$(i).addEventListener('click',e=>{if(e.detail===0)f()})}
 const sv=load();if(sv&&sv.tut>1){$('cont').hidden=false;$('new').textContent='New voyage';$('new').className='btn alt';tap('cont',()=>begin(sv))}
@@ -1182,7 +1183,7 @@ function aground(v){if(v<115||rockT>=time||G.tut<4||harb)return;rockT=time+1;con
 const levelUp=()=>xp(xpNeed()-G.xp);
 function earlyDock(k){if(k===0&&!G.fit&&G.early===1&&!G.yard.hull){G.fit=1;levelUp();const c=price('hull');if(G.gold<c)G.gold=c;return'Welcome in. You gain a level, and there is enough in your purse for a first upgrade.'}
  if(k===1&&G.early===1){G.early=2;G.gold+=110;levelUp();return'The letter is delivered. You are paid $110 and gain a level.'}return''}
-const pickBar=()=>G.pend?`<div class="fol" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center"><div><small>Level up</small><b>${G.pend>1?G.pend+' skills to choose':'Choose a new skill'}</b></div><button class="buy" data-lv="1">Choose</button></div>`:'';
+const pickBar=()=>G.pend?`<div class="fol" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center"><div><small>Upgrade ready!</small><b>${G.pend>1?G.pend+' upgrades to choose':'One upgrade to choose'}</b></div><button class="buy" data-lv="1">Choose</button></div>`:'';
 /* ===== the naturalist: six creatures and eleven ships to study ===== */
 const BEAST=[
  {n:'Green turtle',where:'The Lantern Isles',at:[-930,1680],r:80,fact:'Females come back to nest near the beach where they hatched, steering partly by the Earth\'s magnetic field.'},
@@ -1237,7 +1238,7 @@ const SPAN=600;                                  /* game units from table centre
 const uiMat=o=>{const m=new T3.MeshBasicMaterial(Object.assign({fog:false},o));m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'ui';return m};
 const rig=new T3.Group();
 const cvTex=(w,h)=>{const c=mk(w,h),t=new T3.CanvasTexture(c);t.anisotropy=8;t.minFilter=T3.LinearFilter;t.generateMipmaps=false;return{c,x:c.getContext('2d'),t}};
-const DC=cvTex(1024,1024),HC=cvTex(1024,640),MC=cvTex(760,1120);
+const DC=cvTex(1024,1024),HC=cvTex(1024,640),MC=cvTex(2048,1536);
 const decal=new T3.Mesh(new T3.CircleGeometry(1,64).rotateX(-PI/2),uiMat({map:DC.t,transparent:true,depthTest:false,depthWrite:false}));decal.renderOrder=20;
 const stage=new T3.Group();
 const rim=new T3.Mesh(new T3.TorusGeometry(1,.022,10,80).rotateX(PI/2),uiMat({color:0x9a6a34}));
@@ -1251,8 +1252,8 @@ stage.add(tub,hudM,menuM);
 /* the labelled controllers: always up at the near edge, and a card beside each real one when you look */
 const QC=QuestControls(T3,stage,{width:.54,fix:m=>{m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'ui';return m}});
 let keyWas='';function drawKeys(){const open=!!veil(),k=open?'open':'sea';if(k===keyWas)return;keyWas=k;const t='Choose what you point at',g='Move the table';
- QC.set(open?{left:{trigger:t,upper:'Close',grip:g},right:{trigger:t,stick:'Scroll up and down',grip:g}}
-  :{left:{trigger:'Gale, or choose',stick:'Steer',upper:'New skill or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Gale, or choose',stick:'Turn and resize table',upper:'Special weapon',lower:'Gale',grip:g}})}rig.add(decal,stage);
+ QC.set(open?{left:{trigger:t,upper:'Close',grip:g},right:{trigger:t,grip:g}}
+  :{left:{trigger:'Gale, or choose',stick:'Steer',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Gale, or choose',stick:'Turn and resize table',upper:'Special weapon',lower:'Gale',grip:g}})}rig.add(decal,stage);
 const hands=[0,1].map(i=>{const c=RND.xr.getController(i);const line=new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(),new T3.Vector3(0,0,-1)]),new T3.LineBasicMaterial({color:0xffe2a0,fog:false,depthTest:false,transparent:true,opacity:.8}));line.material.onBeforeCompile=()=>{};line.material.customProgramCacheKey=()=>'uil';line.renderOrder=40;line.scale.z=.12;
  const tip=new T3.Mesh(new T3.SphereGeometry(.012,12,8),uiMat({color:0xffd25e}));c.add(line,tip);c.userData.line=line;rig.add(c);c.addEventListener('connected',e=>c.userData.src=e.data);c.addEventListener('disconnected',()=>c.userData.src=null);return c});
 
@@ -1270,6 +1271,7 @@ function blocks1(el,out){if(el.nodeType===3){const t=el.textContent.trim();if(t)
  if(el.matches('#pick .c')){const sp=el.querySelector('span'),bt=sp.querySelector('b'),items=[{k:'i',svg:el.querySelector('svg').innerHTML},{k:'t',lines:[bt.textContent,...tidy([...sp.childNodes].filter(n=>n!==bt).map(words).join(''))]}];out.push({k:'card',items,click:el});return}
  if(tag==='CANVAS'){if(el.id==='chart'||el.dataset.tm!=null)out.push({k:'c',el});return}
  if(tag==='BUTTON'){const l=tidy(words(el)).join(' ')||el.getAttribute('aria-label')||'';out.push({k:'b',el,l:el.id==='shx'?'Close':l,off:el.disabled,on:el.classList.contains('on'),bg:el.dataset.liv!=null?el.style.background:null});return}
+ if(el.classList.contains('jmp'))return; /* jump-to buttons: nothing to jump to when it all shows */
  if(el.classList.contains('tabs')){out.push({k:'tabs',list:[...el.querySelectorAll('button')]});return}
  if(el.classList.contains('sum')||el.classList.contains('purse')||!el.querySelector('button,canvas')){const l=tidy(words(el));if(l.length)out.push({k:'t',lines:l,h:/^H\d$/.test(tag)});return}
  for(const c of el.childNodes)blocks(c,out)}
@@ -1277,13 +1279,13 @@ function wrap(x,s,w){const o=[];let l='';for(const q of s.split(' ')){const t=l?
 const icons={};
 function icon(svg){let i=icons[svg];if(!i){i=icons[svg]=new Image();i.onload=()=>{menuT=0};i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48">'+svg+'</svg>')}return i}
 /* one column, as on a phone, and only as tall as what is in it */
-const MW=760,MH=1120,MPX=.54/MW;let menuH=MH;
+const MW=760,MPX=.0007;let menuH=760,menuW=MW,menuK=1;
 function drawMenu(){const v=veil(),x=MC.x;if(!v){menuM.visible=false;menuKey='';hits=[];return}menuM.visible=true;const key=v.id+tab;if(key!==menuKey){menuKey=key;scroll=0}
  const B=[];blocks(v,B);if(v.id==='title')B.push({k:'t',lines:['Point at a button and pull the trigger.']});
- x.clearRect(0,0,MW,MH);x.textBaseline='top';x.textAlign='left';hits=[];
- let top=18,bot=MH-18;
+ x.textBaseline='top';x.textAlign='left';hits=[];
+ let top=18,bot=1e9;
  const font=(w,px)=>x.font=w+' '+px+"px 'Barlow Condensed',Arial";
- const btn=(el,l,bx,by,bw,bh,off,on,bg)=>{const n=hits.length;if(!off&&by+bh>top&&by<bot)hits.push({x:bx,y:by,w:bw,h:bh,el});x.fillStyle=bg&&bg!=='transparent'?bg:off?'#cbbd93':on?'#7a3f1c':'#2f6a70';x.beginPath();x.roundRect(bx,by,bw,bh,14);x.fill();if(!off&&n===hover){x.strokeStyle='#ffb52e';x.lineWidth=8;x.stroke()}x.fillStyle=off?'#7d6c48':'#fff6da';font(600,30);x.textAlign='center';let L=wrap(x,l,bw-16).slice(0,2),lh=32;if(L.length>1){font(600,25);lh=25;L=wrap(x,l,bw-16).slice(0,2)}L.forEach((t,k)=>x.fillText(t,bx+bw/2,by+bh/2-L.length*lh/2+k*lh+1));x.textAlign='left'};
+ const btn=(el,l,bx,by,bw,bh,off,on,bg)=>{const n=hits.length;if(!off)hits.push({x:bx,y:by,w:bw,h:bh,el});x.fillStyle=bg&&bg!=='transparent'?bg:off?'#cbbd93':on?'#7a3f1c':'#2f6a70';x.beginPath();x.roundRect(bx,by,bw,bh,14);x.fill();if(!off&&n===hover){x.strokeStyle='#ffb52e';x.lineWidth=8;x.stroke()}x.fillStyle=off?'#7d6c48':'#fff6da';font(600,30);x.textAlign='center';let L=wrap(x,l,bw-16).slice(0,2),lh=32;if(L.length>1){font(600,25);lh=25;L=wrap(x,l,bw-16).slice(0,2)}L.forEach((t,k)=>x.fillText(t,bx+bw/2,by+bh/2-L.length*lh/2+k*lh+1));x.textAlign='left'};
  const ti=B.findIndex(b=>b.k==='tabs'),ci=B.findIndex(b=>b.k==='b'&&b.el.id==='shx'),head=ti>=0||ci>=0?B.findIndex(b=>b.k==='t'):-1,tabs=ti>=0?B[ti].list:null,close=ci>=0?B[ci].el:null,title=head>=0?B[head].lines.join(' '):'';
  B.splice(0,B.length,...B.filter((b,i)=>i!==head&&i!==ci&&i!==ti));
  if(close||tabs)top=tabs?162:90;
@@ -1291,7 +1293,7 @@ function drawMenu(){const v=veil(),x=MC.x;if(!v){menuM.visible=false;menuKey='';
  const item=(b,bx,y,w,paint,first)=>{let y0=y;
   if(b.k==='t'){b.lines.forEach((line,k)=>{const big=b.h,lead=first&&k===0;font(big||lead?700:500,big?44:lead?36:28);x.fillStyle=big||lead?'#4a2408':'#38260f';for(const l of wrap(x,line,w)){if(paint)x.fillText(l,bx,y);y+=big?50:lead?40:31}});y+=2}
   else if(b.k==='b'){const sw=b.bg!=null?100:w;if(paint)btn(b.el,b.bg!=null?(b.off?'?':''):b.l,bx,y,sw,60,b.off,b.on,b.bg);y+=68}
-  else if(b.k==='c'){const s=b.el.id==='chart'?w:180;if(paint){try{x.drawImage(b.el,bx+(w-s)/2,y,s,s)}catch(e){}if(b.el.id==='chart'&&y+s>top)hits.push({x:bx+(w-s)/2,y,w:s,h:s,el:b.el,chart:1})}y+=s+10}
+  else if(b.k==='c'){const s=b.el.id==='chart'?w:180;if(paint){try{x.drawImage(b.el,bx+(w-s)/2,y,s,s)}catch(e){}if(b.el.id==="chart")hits.push({x:bx+(w-s)/2,y,w:s,h:s,el:b.el,chart:1})}y+=s+10}
   return y-y0};
  /* a row: picture on the left, words in the middle, a lone button on the right */
  const card=(b,bx,y,w,paint)=>{const pic=b.items.find(i=>i.k==='i'),btns=b.items.filter(i=>i.k==='b'),side=btns.length===1&&!b.now&&btns[0].bg==null?btns[0]:null,left=bx+(pic?92:18),tw=w-(left-bx)-18-(side?178:0);let h=12,first=true;
@@ -1304,15 +1306,26 @@ function drawMenu(){const v=veil(),x=MC.x;if(!v){menuM.visible=false;menuKey='';
    if(b.k==='card'){const h=card(b,24,y,MW-48,false);if(paint){const n=hits.length,on=b.click&&!b.click.disabled;if(on&&y+h>top&&y<bot)hits.push({x:24,y,w:MW-48,h,el:b.click});x.fillStyle=b.now?'#ffe39a':'#e4d29f';x.beginPath();x.roundRect(24,y,MW-48,h,16);x.fill();if(on&&n===hover){x.strokeStyle='#ffb52e';x.lineWidth=8;x.stroke()}card(b,24,y,MW-48,true)}y+=h+10;i++}
    else if(b.k==='b'){const row=[];while(B[i]&&B[i].k==='b'&&row.length<(B[i].bg!=null?6:2))row.push(B[i++]);const sw=row[0].bg!=null?100:(MW-48-(row.length-1)*12)/row.length;if(paint)row.forEach((q,k)=>btn(q.el,q.bg!=null?(q.off?'?':''):q.l,24+k*(sw+12),y,sw,64,q.off,q.on,q.bg));y+=74}
    else{if(b.k!=='i')y+=item(b,30,y,MW-60,paint,false);i++}}return y-y0};
- const need=flow(false,0);menuH=Math.min(MH,Math.max(240,Math.ceil(top+need+22)));bot=menuH-14;maxScroll=Math.max(0,need-(bot-top));if(scroll>maxScroll)scroll=maxScroll;
- x.fillStyle='#f1e3b8';x.beginPath();x.roundRect(0,0,MW,menuH,32);x.fill();
+ /* cut the page into pieces, pour them into columns, and pick the column count that keeps the print biggest */
+ const U=[];for(let i=0;i<B.length;){const b=B[i];
+   if(b.k==='card'){U.push({h:card(b,0,0,MW-48,false)+10,paint:(dx,y)=>{const h=card(b,0,0,MW-48,false),n=hits.length,on=b.click&&!b.click.disabled;if(on)hits.push({x:dx+24,y,w:MW-48,h,el:b.click});x.fillStyle=b.now?'#ffe39a':'#e4d29f';x.beginPath();x.roundRect(dx+24,y,MW-48,h,16);x.fill();if(on&&n===hover){x.strokeStyle='#ffb52e';x.lineWidth=8;x.stroke()}card(b,dx+24,y,MW-48,true)}});i++}
+   else if(b.k==='b'){const row=[];while(B[i]&&B[i].k==='b'&&row.length<(B[i].bg!=null?6:2))row.push(B[i++]);const sw=row[0].bg!=null?100:(MW-48-(row.length-1)*12)/row.length;U.push({h:74,paint:(dx,y)=>row.forEach((q,k)=>btn(q.el,q.bg!=null?(q.off?'?':''):q.l,dx+24+k*(sw+12),y,sw,64,q.off,q.on,q.bg))})}
+   else{if(b.k!=='i')U.push({h:item(b,0,0,MW-60,false,false),head:b.h,paint:(dx,y)=>item(b,dx+30,y,MW-60,true,false)});i++}}
+ const pour=H=>{const cols=[[]];let y=0;U.forEach((u,i)=>{const need=u.h+(u.head&&U[i+1]?U[i+1].h:0);if(y&&y+need>H){cols.push([]);y=0}cols[cols.length-1].push(u);y+=u.h});return cols};
+ const total=U.reduce((a,u)=>a+u.h,0);let best=null;
+ for(let n=1;n<=6;n++){let lo=Math.max(1,...U.map(u=>u.h)),hi=Math.max(lo,total);while(hi-lo>8){const m=(lo+hi)/2;if(pour(m).length>n)lo=m;else hi=m}
+  const cols=pour(hi),tall=Math.max(0,...cols.map(c=>c.reduce((a,u)=>a+u.h,0))),w=cols.length*MW,h=Math.max(240,Math.ceil(top+tall+26)),k=Math.min(1,2048/w,1536/h);
+  if(!best||k>best.k+.02)best={cols,w,h,k}}
+ menuW=best.w;menuH=best.h;menuK=best.k;maxScroll=scroll=0;
+ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,2048,1536);x.setTransform(menuK,0,0,menuK,0,0);
+ x.fillStyle='#f1e3b8';x.beginPath();x.roundRect(0,0,menuW,menuH,32);x.fill();
  if(title){font(700,50);x.fillStyle='#4a2408';x.fillText(title,30,24)}
- if(close)btn(close,'Close',MW-184,18,160,60,false,false);
- if(tabs){const w=(MW-40)/tabs.length;tabs.forEach((el,k)=>btn(el,el.textContent,20+k*w+4,90,w-8,62,false,el.classList.contains('on')))}
- x.save();x.beginPath();x.rect(0,top,MW,bot-top);x.clip();flow(true,top+4-scroll);x.restore();
- if(maxScroll){const k=(bot-top)/(bot-top+maxScroll);x.fillStyle='rgba(74,36,8,.45)';x.fillRect(MW-14,top+scroll*k,8,(bot-top)*k)}
- MC.t.repeat.set(1,menuH/MH);MC.t.offset.set(0,1-menuH/MH);MC.t.needsUpdate=true;placeMenu()}
-function placeMenu(){menuM.scale.set(MW*MPX,menuH*MPX,1);menuM.position.set(0,.1+menuH*MPX/2,-.14);menuM.rotation.x=-.12}
+ if(close)btn(close,'Close',menuW-184,18,160,60,false,false);
+ if(tabs){const w=Math.min(240,(menuW-40)/tabs.length);tabs.forEach((el,k)=>btn(el,el.textContent,20+k*w+4,90,w-8,62,false,el.classList.contains('on')))}
+ best.cols.forEach((col,c)=>{let y=top+4;for(const u of col){u.paint(c*MW,y);y+=u.h}});
+ x.setTransform(1,0,0,1,0,0);
+ const ru=menuW*menuK/2048,rv=menuH*menuK/1536;MC.t.repeat.set(ru,rv);MC.t.offset.set(0,1-rv);MC.t.needsUpdate=true;placeMenu()}
+function placeMenu(){const w=menuW*menuK*MPX,h=menuH*menuK*MPX;menuM.scale.set(w,h,1);menuM.position.set(0,.08+h/2,-.24);menuM.rotation.x=-.12}
 function press(px,py){const h=hits[hover];if(!h)return;if(h.chart){const r=h.el.getBoundingClientRect();h.el.onclick&&h.el.onclick({clientX:r.left+(px-h.x)/h.w*r.width,clientY:r.top+(py-h.y)/h.h*r.height})}else h.el.click();ac();menuT=0}
 
 /* ---------- the board at the back of the table: hull, gold, what to do next ---------- */
@@ -1343,27 +1356,26 @@ function drawHud(){const x=HC.x;hudHits=[];x.clearRect(0,0,1024,640);if(!started
  if(!others.length){x.fillStyle='#a9c6c2';font(500,28);x.fillText('No other quests yet. Dock at ports to find more.',28,y+8)}
  /* the same pills as the phone: tap them with the pointer */
  let px=1000;const pill=(label,fill,go)=>{font(700,34);const w=x.measureText(label).width+44,on=hudHover===hudHits.length;px-=w;hudHits.push({x:px,y:570,w,h:60,go});x.fillStyle=fill;x.beginPath();x.roundRect(px,570,w,60,16);x.fill();if(on){x.strokeStyle='#ffb52e';x.lineWidth=7;x.stroke()}x.fillStyle='#3a2415';x.fillText(label,px+22,582);px-=12};
- if(G.pend&&!boss)pill('Choose a skill','#ffe9b4',()=>openPick());
+ if(G.pend&&!boss)pill('Upgrade ready!','#ffe9b4',()=>openPick());
  if(docked>=0)pill('Dock at '+PORTS[docked][0],'#f1e3b8',()=>enterPort(docked));else pill('Cabin','#f1e3b8',()=>openSheet('chart'));
  const note=txt('note');if(note){x.fillStyle='#fff3cf';font(600,26);let ny=574;for(const l of wrap(x,note.replace('Drag to steer','Left stick to steer'),Math.max(240,px-36)).slice(0,2)){x.fillText(l,28,ny);ny+=29}}
  const keep=ctx,mb=mapBox;ctx=x;mapBox=[746,14,250];try{mini()}finally{ctx=keep;mapBox=mb}HC.t.needsUpdate=true}
 
 /* ---------- controls ---------- */
 const prev={},grab={};
-function controls(dt){const ses=RND.xr.getSession();if(!ses)return;const open=!!veil();XR.stick=[0,0];hover=-1;let aim=null,hh=-1;
+function controls(dt){const ses=RND.xr.getSession();if(!ses)return;const open=!!veil();XR.stick=[0,0];hover=-1;let hh=-1;
  rig.updateMatrixWorld(true);
- hands.forEach(c=>{const s=c.userData.src;c.userData.line.scale.z=.12;if(!s||!started&&!open)return;const o=new T3.Vector3().setFromMatrixPosition(c.matrixWorld),d=new T3.Vector3(0,0,-1).transformDirection(c.matrixWorld),ray=new T3.Raycaster(o,d,0,1e5),h=ray.intersectObject(open?menuM:hudM)[0];if(!h)return;c.userData.line.scale.z=h.distance/rig.scale.x;
-  const px=h.uv.x*(open?MW:1024),py=(1-h.uv.y)*(open?menuH:640),n=(open?hits:hudHits).findIndex(r=>px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h);if(n>=0){if(open)hover=n;else hh=n;aim={hand:s.handedness,px,py}}});
+ hands.forEach(c=>{const s=c.userData.src;c.userData.line.scale.z=.12;c.userData.aim=null;if(!s||!started&&!open)return;const o=new T3.Vector3().setFromMatrixPosition(c.matrixWorld),d=new T3.Vector3(0,0,-1).transformDirection(c.matrixWorld),ray=new T3.Raycaster(o,d,0,1e5),h=ray.intersectObject(open?menuM:hudM)[0];if(!h)return;c.userData.line.scale.z=h.distance/rig.scale.x;
+  const px=h.uv.x*(open?menuW:1024),py=(1-h.uv.y)*(open?menuH:640),n=(open?hits:hudHits).findIndex(r=>px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h);if(n>=0){if(open)hover=n;else hh=n;c.userData.aim={n,px,py}}});
  if(hh!==hudHover){hudHover=hh;hudNext=0}
  for(let i=0;i<hands.length;i++){const c=hands[i],s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const hand=s.handedness==='left'?'l':'r',was=prev[hand]||[],now=g.buttons.map(b=>b.pressed),hit=k=>now[k]&&!was[k],ax=g.axes[2]||0,ay=g.axes[3]||0;
-  if(hit(0)){ac();const mine=aim&&aim.hand===s.handedness;if(open){if(mine)press(aim.px,aim.py)}else if(mine&&hh>=0&&hudHits[hh]){hudHits[hh].go();hudNext=0}else if(playing())gale()}
+  if(hit(0)){ac();const a=c.userData.aim;if(open){if(a){hover=a.n;press(a.px,a.py)}}else if(a&&hudHits[a.n]){hudHits[a.n].go();hudNext=0}else if(playing())gale()}
   if(now[1]){const p=c.position;if(grab[hand])XR.T.add(p.clone().sub(grab[hand]));grab[hand]=p.clone()}else grab[hand]=null;
   if(hand==='l'){if(Math.hypot(ax,ay)>.18)XR.stick=[ax,ay];
    if(hit(4)){if(!$('sheet').hidden)closeSheet();else if(playing())docked>=0?enterPort(docked):openSheet('chart')}
    if(hit(5)){if(!$('sheet').hidden)closeSheet();else if(!$('pick').hidden)$('pick').hidden=true;else if(playing())G.pend&&!boss?openPick():openSheet('chart')}}
   else{if(hit(4)&&playing())gale();if(hit(5)&&playing())special();
-   if(open){if(Math.abs(ay)>.2){scroll=clamp(scroll+ay*900*dt,0,maxScroll);menuT=0}}
-   else{if(Math.abs(ax)>.5)XR.face+=-Math.sign(ax)*(Math.abs(ax)-.5)*2.4*dt;if(Math.abs(ay)>.5)XR.R=clamp(XR.R-Math.sign(ay)*(Math.abs(ay)-.5)*.6*dt,.35,1.4)}}
+   if(!open){if(Math.abs(ax)>.5)XR.face+=-Math.sign(ax)*(Math.abs(ax)-.5)*2.4*dt;if(Math.abs(ay)>.5)XR.R=clamp(XR.R-Math.sign(ay)*(Math.abs(ay)-.5)*.6*dt,.35,1.4)}}
   prev[hand]=now}}
 function steerXR(){const[sx,sy]=XR.stick;if(!sx&&!sy)return[0,0];const m=RND.xr.getCamera().matrixWorld.elements;let fx=-m[8]+m[4],fz=-m[10]+m[6];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;let x=-fz*sx+fx*-sy,y=fx*sx+fz*-sy;const q=Math.hypot(x,y);if(q>1){x/=q;y/=q}return[x,y]}
 
