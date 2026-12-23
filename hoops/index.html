@@ -106,7 +106,7 @@ const heart=(g,x,y,s)=>{g.beginPath();g.moveTo(x,y+s);g.bezierCurveTo(x-s*1.6,y-
 const BOY={h:.56,hs:1.3,skin:SK,hair:'#5f402a',fringe:1,shirt:'#cf2b36',shorts:'#1d2743',shortsDraw(g){g.fillStyle='#fff';g.fillRect(0,60,128,22)},shoe:'#d6413c',sole:'#fff',sock:'#222',mouth:'grin',brow:'#4a3020'};
 const R=[
 {id:'varsity',n:'Varsity',t:'Team photo, front row, criss-cross. Still in that mode.',st:[3,4,4,4],sp:['Criss-Cross','Float on a slab of gym floor. Next shot can’t miss, be stolen or be blocked.','lotus',1],
- a:{skin:SK,hair:'#3a2519',buzz:1,tank:1,shirt:'#17171a',draw(g){g.fillStyle='#d0262c';g.fillRect(0,84,512,74);g.fillStyle='#17171a';txt(g,'LOMIRA',256,122,39,'#fff','#17171a')},shorts:'#17171a',shoe:'#8c8a84',sole:'#d8d4c8',sock:'#ddd',mouth:'flat',brow:'#3a2519'}},
+ a:{skin:SK,hair:'#3a2519',buzz:1,tank:1,shirt:'#17171a',draw(g){g.fillStyle='#d0262c';g.fillRect(0,84,512,74);g.fillStyle='#17171a';txt(g,'LIONS',256,122,42,'#fff','#17171a')},shorts:'#17171a',shoe:'#8c8a84',sole:'#d8d4c8',sock:'#ddd',mouth:'flat',brow:'#3a2519'}},
 {id:'catch',n:'Big Catch',t:'Youngest on the driveway. Biggest dunks by a mile. Won’t put the fish down.',st:[3,2,6,3],boom:1,sp:['Reel It In','Hook the rim and fly to it, or hook the ball right out of their hands.','reel',0],
  a:{h:.8,hs:1.16,skin:'#f6cbb0',hair:'#8d6b48',band:'#f4694c',swoop:1,tail:1,fish:1,shirt:'#f28d76',draw(g){g.fillStyle='#e67a63';g.fillRect(170,0,172,14);g.fillRect(240,0,32,128);g.fillStyle='#b9513f';for(let i=0;i<4;i++){g.beginPath();g.arc(256,34+i*27,5,0,7);g.fill()}},shorts:'#4f6f9c',shoe:'#f4f1ea',sole:'#f4694c',sock:'#fff',mouth:'grin',brow:'#6d4f35'}},
 {id:'hoist',n:'The Hoist',t:'One dad, one toddler, zero need to jump.',st:[3,3,5,3],duo:'lift',sp:['Up, Up & Away','Dunk from anywhere on the driveway.','air',1],
@@ -121,7 +121,7 @@ const R=[
 {id:'henley',n:'Golden Henley',t:'Mostly here for the sunset. Occasionally scores.',st:[3,5,2,3],sp:['Golden Hour','The other player moves in slow motion for 5 seconds.','slow',0],
  a:{skin:'#f4ccb0',hair:'#5a4030',shirt:'#dcc08a',long:1,draw(g){g.fillStyle='#c9a96e';g.fillRect(248,0,16,150);g.fillRect(190,0,132,9);g.fillStyle='#fff8e6';for(let i=0;i<6;i++){g.beginPath();g.arc(256,20+i*23,5,0,7);g.fill()}},shorts:'#aec3d3',shoe:'#4a352a',sole:'#2c2320',sandal:1,mouth:'ooh',brow:'#4a3226'}},
 {id:'lion',n:'Red Lion',t:'Hometown tee. Jogs like he means it.',st:[3,3,4,4],sp:['Roar','Blows the other player back and shakes the ball loose.','roar',0],
- a:{h:.95,skin:SK,hair:'#241a16',fringe:1,shirt:'#c41f2d',draw(g){txt(g,'LOMIRA',256,62,17,'#1a1a1a');txt(g,'Lions',256,92,44,'#161616','#f3f3f3')},shorts:'#1e1e22',shoe:'#ddd',sole:'#fff',sock:'#fff',mouth:'flat',brow:'#241a16'}},
+ a:{h:.95,skin:SK,hair:'#241a16',fringe:1,shirt:'#c41f2d',draw(g){txt(g,'Lions',256,78,52,'#161616','#f3f3f3')},shorts:'#1e1e22',shoe:'#ddd',sole:'#fff',sock:'#fff',mouth:'flat',brow:'#241a16'}},
 {id:'flail',n:'The Flail',t:'Nobody knows where the arms are going. Least of all him.',st:[4,2,3,5],sp:['Flailnado','Spins for 4 seconds and steals on contact.','spin',0],
  a:{h:.95,skin:'#f4cdb4',hair:'#191513',fringe:1,shirt:'#1f57a8',draw(g){g.fillStyle='#b9d3b4';g.beginPath();g.ellipse(256,90,44,30,0,0,7);g.fill();g.fillStyle='#1f57a8';g.fillRect(228,84,56,12)},shorts:'#2b2b30',shoe:'#eee',sole:'#fff',sock:'#fff',mouth:'shout',brow:'#191513'}},
 {id:'puddle',n:'Puddles',t:'Plays best soaked. Rain has never cancelled anything.',st:[5,3,2,4],sp:['Downpour','It pours. The other player slips for 7 seconds.','rain',0],
