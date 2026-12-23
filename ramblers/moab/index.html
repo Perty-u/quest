@@ -692,32 +692,45 @@ function makeTruck(paint,trim){const g=new THREE.Group(),body=new THREE.Group();
   const spin=new THREE.Group(),hold=new THREE.Group();spin.position.y=2.4;hold.position.y=-2.4;for(const c of[...g.children])hold.add(c);spin.add(hold);g.add(spin);
   g.userData={body,wheels,spin};g.scale.setScalar(.92);return g}
 /* orientation: yaw 0 looks toward -z for every model */
-/* the light blue Austin-Healey Bugeye Sprite: roof down, Buster riding shotgun */
-function makeSprite(paint){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
-  const P=(w,h,d,c,x,y,z,o)=>{const m=box(w,h,d,c,x,y,z,o);body.add(m);return m},M=(geo,c,x,y,z,sx=1,sy=1,sz=1,o={})=>{const m=new THREE.Mesh(geo,std({color:c,flatShading:false,...o}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);body.add(m);return m};
-  const ball=new THREE.SphereGeometry(1,16,12),chrome={metalness:.6,roughness:.25};
-  /* one-piece bonnet, tub with an open cockpit, rounded tail */
-  M(ball,paint,0,1.05,-1.55,1.16,.52,1.35);P(2.2,.62,1.3,paint,0,.92,-1.0);P(2.3,.3,3.1,paint,0,.66,.35);
-  for(const s of[-1,1]){P(.32,.62,1.9,paint,s*1.0,1.0,.2);M(ball,paint,s*.98,1.02,-1.55,.34,.42,1.15);M(ball,paint,s*.98,1.02,1.5,.36,.42,1.0)}
-  M(ball,paint,0,1.0,1.6,1.12,.5,.9);P(2.0,.24,.4,paint,0,1.3,.95);
-  /* the bug eyes */
-  for(const s of[-1,1]){M(ball,paint,s*.66,1.55,-1.9,.3,.3,.32);M(ball,0xc9ced3,s*.66,1.57,-2.14,.23,.23,.1,chrome);M(ball,0xfff6d0,s*.66,1.57,-2.2,.17,.17,.08,{emissive:0x8a7a40})}
-  /* a smiling grille and chrome bumpers */
-  M(ball,0x1b1d20,0,.88,-2.78,.62,.24,.12);const lip=M(new THREE.TorusGeometry(.62,.05,6,18,Math.PI),0xdfe3e8,0,.96,-2.84,1,.5,1,chrome);lip.rotation.z=Math.PI;P(1.2,.05,.05,0xdfe3e8,0,.98,-2.86);
-  for(const s of[-1,1]){P(.62,.16,.18,0xdfe3e8,s*.82,.62,-2.66);P(.62,.16,.18,0xdfe3e8,s*.82,.66,2.42);M(ball,0xff4a3a,s*.86,1.14,2.36,.12,.16,.08,{emissive:0x551108});M(ball,0xffb13a,s*.9,.86,-2.66,.12,.1,.08,{emissive:0x664400})}
-  /* windscreen, seats, wheel */
-  for(const s of[-1,1]){const a=P(.09,.8,.09,0xdfe3e8,s*.98,1.72,-.62);a.rotation.x=.3}P(2.05,.09,.09,0xdfe3e8,0,2.1,-.5);
-  P(1.95,.7,.04,0xbfe4f5,0,1.72,-.62,{transparent:true,opacity:.28}).rotation.x=.3;
-  for(const s of[-1,1])P(.72,.66,.2,0x7a3b2a,s*.52,1.2,.82);const sw=M(new THREE.TorusGeometry(.3,.05,6,16),0x22242a,-.52,1.45,-.28);sw.rotation.x=-.4;
-  /* you, driving */
-  const d=new THREE.Group();d.position.set(-.52,.82,.42);body.add(d);
-  const chest=capsule(.3,.32,0x1fa596);chest.position.y=.55;d.add(chest,blob(.34,0xe8b98f,1,1,1,0,1.33,-.02,16),blob(.36,0xa9aeb5,1,.62,1,0,1.56,.03,16),box(.5,.1,.12,0x161a21,0,1.38,-.3));
-  for(const s of[-1,1])d.add(tube([s*.33,.75,0],[s*.2,.62,-.62],.09,0x1fa596));
-  const wheels=[];for(const[x,z]of[[-1.2,-1.6],[1.2,-1.6],[-1.2,1.55],[1.2,1.55]]){const hub=new THREE.Group();hub.position.set(x,.62,z);const sp=new THREE.Group();hub.add(sp);
-    const t=cyl(.62,.62,.4,16,0x17181a);t.rotation.z=Math.PI/2;sp.add(t);const rim=cyl(.34,.34,.43,12,0xdfe3e8,chrome);rim.rotation.z=Math.PI/2;sp.add(rim);sp.add(box(.46,.08,.56,0x9aa0a8,0,0,0));
-    g.add(hub);wheels.push({hub,sp,x,z})}
-  const spin=new THREE.Group(),hold=new THREE.Group();spin.position.y=1.4;hold.position.y=-1.4;for(const c of[...g.children])hold.add(c);spin.add(hold);g.add(spin);
-  g.userData={body,wheels,spin,hy:.62};return g}
+/* the gray 2008 RAV4, Buster's head out the passenger window, spare on the back door */
+function carKit(g,body){const P=(w,h,d,c,x,y,z,o)=>{const m=box(w,h,d,c,x,y,z,o);body.add(m);return m};
+  const M=(geo,c,x,y,z,sx=1,sy=1,sz=1,o={})=>{const m=new THREE.Mesh(geo,std({color:c,flatShading:false,...o}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);body.add(m);return m};
+  /* a side profile pushed out to full width, with softened edges */
+  const slab=(pts,w,c,o)=>{const s=new THREE.Shape();pts.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));const geo=new THREE.ExtrudeGeometry(s,{depth:w-.24,bevelEnabled:true,bevelSize:.1,bevelThickness:.12,bevelSegments:2});geo.translate(0,0,-(w-.24)/2);geo.rotateY(Math.PI/2);return M(geo,c,0,0,0,1,1,1,o||{})};
+  const wheel=(x,y,z,r,t)=>{const hub=new THREE.Group();hub.position.set(x,y,z);const sp=new THREE.Group();hub.add(sp);const ty=cyl(r,r,t,16,0x17181a);ty.rotation.z=Math.PI/2;sp.add(ty);const rim=cyl(r*.55,r*.55,t+.03,10,0xd7dbe0,{metalness:.5,roughness:.35});rim.rotation.z=Math.PI/2;sp.add(rim);sp.add(box(t+.06,.08,r*.9,0x8a9096,0,0,0));g.add(hub);return{hub,sp,x,z}};
+  return{P,M,slab,wheel}}
+function spinWrap(g,y){const spin=new THREE.Group(),hold=new THREE.Group();spin.position.y=y;hold.position.y=-y;for(const c of[...g.children])hold.add(c);spin.add(hold);g.add(spin);return spin}
+function makeRav4(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);const{P,M,slab,wheel}=carKit(g,body);
+  const GRAY=0x8b929a,TRIM=0x2b2e33,GLASS=0x1b2830,glass={roughness:.2,metalness:.3},ball=new THREE.SphereGeometry(1,14,10);
+  slab([[-2.45,.72],[-2.5,1.25],[-2.25,1.5],[-1.05,1.7],[2.3,1.72],[2.38,.72]],2.5,GRAY);
+  slab([[-1.12,1.68],[-.35,2.5],[.2,2.62],[1.85,2.58],[2.28,2.3],[2.32,1.68]],2.34,GRAY);
+  slab([[-.92,1.8],[-.3,2.42],[1.7,2.42],[2.05,2.15],[2.05,1.8]],2.4,GLASS,glass);
+  const ws=P(2.1,.05,1.02,GLASS,0,2.13,-.79,glass);ws.rotation.x=-.81;
+  for(const s of[-1,1]){for(const z of[-.02,.92])P(.05,.64,.1,GRAY,s*1.21,2.11,z);
+    P(.12,.3,4.7,TRIM,s*1.22,.8,-.05);P(.1,.08,1.9,TRIM,s*.92,2.74,.75);P(.28,.18,.2,GRAY,s*1.38,1.86,-.95);
+    for(const z of[-1.55,1.45]){const a=M(new THREE.TorusGeometry(.7,.11,6,14,Math.PI),TRIM,s*1.21,.66,z);a.rotation.y=Math.PI/2}
+    M(ball,0xfff6d0,s*.8,1.3,-2.5,.34,.14,.1,{emissive:0x6a5a20});P(.22,.5,.08,0xd63a30,s*1.03,1.75,2.4,{emissive:0x551108})}
+  P(1.3,.3,.08,TRIM,0,1.22,-2.58);P(.7,.34,.08,TRIM,0,.86,-2.57);P(2.4,.3,.2,TRIM,0,.82,-2.5);P(2.4,.3,.2,TRIM,0,.82,2.42);
+  const spare=cyl(.56,.56,.34,18,0x17181a);spare.rotation.x=Math.PI/2;spare.position.set(.12,1.5,2.62);body.add(spare);const cover=cyl(.4,.4,.36,18,GRAY);cover.rotation.x=Math.PI/2;cover.position.set(.12,1.5,2.64);body.add(cover);
+  /* Buster, ears in the wind */
+  const F=0xb9bdc3,F2=0x9aa0a8;for(const[r,x,y,z,c]of[[.34,1.3,2.14,-.34,F],[.2,1.34,2.04,-.66,0xd3d6db],[.08,1.34,2.08,-.86,0x17181a],[.17,1.08,2.2,-.2,F2],[.16,1.58,2.16,-.18,F2],[.19,1.3,2.42,-.3,F],[.05,1.19,2.24,-.64,0x17181a],[.05,1.45,2.24,-.64,0x17181a]])M(ball,c,x,y,z,r,r,r);
+  const wheels=[];for(const[x,z]of[[-1.18,-1.55],[1.18,-1.55],[-1.18,1.45],[1.18,1.45]])wheels.push(wheel(x,.62,z,.62,.42));
+  g.userData={body,wheels,spin:spinWrap(g,1.5),hy:.62};return g}
+/* El Macho: the little 1970s fiberglass egg, teal below and white on top. The origin is its axle */
+function makeMacho(){const g=new THREE.Group(),body=new THREE.Group();g.add(body);const{P,M,wheel}=carKit(g,body);
+  const TEAL=0x1fa596,WHITE=0xf4f1e8,GLASS=0x1b2830,glass={roughness:.2,metalness:.3};
+  /* a rounded box: a squared-off ball, split at the waist */
+  const shell=(from,to,c)=>{const geo=new THREE.SphereGeometry(1,28,14,0,Math.PI*2,from,to-from),p=geo.attributes.position,sq=v=>Math.sign(v)*Math.pow(Math.abs(v),.55);
+    for(let i=0;i<p.count;i++)p.setXYZ(i,sq(p.getX(i))*1.38,sq(p.getY(i))*1.25,sq(p.getZ(i))*2.2);geo.computeVertexNormals();M(geo,c,0,2.05,0)};
+  shell(0,Math.PI*.52,WHITE);shell(Math.PI*.52,Math.PI,TEAL);
+  P(2.79,.08,3.5,WHITE,0,1.97,0);P(.9,.14,.9,WHITE,0,3.33,.2);
+  for(const s of[-1,1]){P(.04,.6,1.0,GLASS,s*1.37,2.42,s>0?.75:-.2,glass);P(.3,.18,1.15,TEAL,s*1.36,1.08,.1)}
+  P(.05,1.85,.82,0xe6e2d6,1.37,1.9,-.55);P(.04,.5,.5,GLASS,1.4,2.4,-.55,glass);P(.06,.08,.14,0xc9ced3,1.42,1.85,-.28);
+  P(1.5,.6,.05,GLASS,0,2.45,-2.17,glass);P(1.5,.55,.05,GLASS,0,2.42,2.17,glass);
+  for(const s of[-1,1]){P(.34,.22,.08,0xd63a30,s*.85,1.4,2.13,{emissive:0x551108});body.add(tube([s*.6,.9,-1.7],[0,.8,-3.1],.07,0x23262b))}
+  P(.2,.16,.3,0x23262b,0,.8,-3.14);P(.5,.34,.4,0x2b2e33,0,1.1,-2.3);P(1.6,.12,.3,0x23262b,0,.8,2.0);
+  const wheels=[];for(const x of[-1.3,1.3])wheels.push(wheel(x,.5,.15,.5,.34));
+  g.userData={body,wheels,spin:spinWrap(g,2)};return g}
 /* the Jeep crowd */
 function makeJeep(paint){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
   const P=(w,h,d,c,x,y,z,o)=>{const m=box(w,h,d,c,x,y,z,o);body.add(m);return m};
@@ -731,13 +744,25 @@ function makeJeep(paint){const g=new THREE.Group(),body=new THREE.Group();g.add(
   const spin=new THREE.Group(),hold=new THREE.Group();spin.position.y=2;hold.position.y=-2;for(const c of[...g.children])hold.add(c);spin.add(hold);g.add(spin);
   g.userData={body,wheels,spin,hy:.85};return g}
 /* orientation: yaw 0 looks toward -z for every model */
-const bus=makeSprite(0x93c9ee),bus2=makeJeep(0xe8632c),bus3=makeJeep(0x56864a);
+const bus=makeRav4(),bus2=makeJeep(0xe8632c),bus3=makeJeep(0x56864a);
 const rc=makeTruck(0xd8452e,0xf2f2ee);rc.userData.hy=1.25;scene.add(bus,bus2,bus3,rc);
 const carNow=()=>S.mode==='rc'?rc:bus,isCar=m=>m==='bus'||m==='rc';
 /* (kept so the shared code has someone to point at) */
 const handler=new THREE.Group();scene.add(handler);
 /* bikes and feet both get a parachute */
 const flyer=m=>m==='hike'||m==='bike';
+const trailer=makeMacho();scene.add(trailer);trailer.visible=false;
+/* the camper trails the hitch: its axle is dragged along behind, so it cuts corners like a real one */
+const TOW={x:0,z:0,y:0,p:0},HITCH=2.6,DRAW=3.15;
+function towUpdate(dt){const on=S.mode==='bus'&&bus.visible;if(!on){trailer.visible=false;return}
+  const hx=S.x+Math.sin(S.yaw)*HITCH,hz=S.z+Math.cos(S.yaw)*HITCH;let fx=hx-TOW.x,fz=hz-TOW.z,d=Math.hypot(fx,fz);
+  const fresh=!trailer.visible||d>DRAW*2.2;let yaw=fresh?S.yaw:Math.atan2(-fx,-fz);const off=wrap(yaw-S.yaw);if(Math.abs(off)>1.15)yaw=S.yaw+Math.sign(off)*1.15;
+  TOW.x=hx+Math.sin(yaw)*DRAW;TOW.z=hz+Math.cos(yaw)*DRAW;
+  const gy=floorAt(TOW.x,TOW.z,S.y),want=S.air?S.y:gy;TOW.y=fresh?want:lerp(TOW.y,want,Math.min(1,dt*(S.air?9:20)));if(!S.air)TOW.y=Math.max(TOW.y,gy);
+  const pitch=S.air?bus.userData.p||0:Math.atan2(bus.position.y-TOW.y,DRAW+HITCH-1.5);TOW.p=fresh?pitch:lerp(TOW.p,pitch,Math.min(1,dt*10));
+  trailer.visible=true;trailer.position.set(TOW.x,TOW.y,TOW.z);trailer.rotation.set(TOW.p,yaw,0,'YXZ');
+  trailer.userData.spin.quaternion.copy(bus.userData.spin.quaternion);
+  for(const w of trailer.userData.wheels)w.sp.rotation.x-=S.speed*dt/.5}
 
 function makeFoil(){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.55,4,12),std({color:0xf8f8f6,flatShading:false,roughness:.3}));b.rotation.x=Math.PI/2;b.scale.set(1.15,1,.3);b.position.y=.95;
   g.add(b,box(.55,.03,1.1,0x2a2f35,0,1.07,.15),box(.12,.05,1.5,0x2b8fd6,0,1.075,-.1),box(.07,1.1,.2,0x30353c,0,.4,.1),box(1.35,.05,.32,0x30353c,0,-.14,-.05),box(.55,.04,.17,0x30353c,0,-.14,.75),box(.1,.1,1,0x30353c,0,-.13,.35));g.traverse(o=>o.castShadow=true);return g}
@@ -757,7 +782,7 @@ const ped=new THREE.Group(),moto=new THREE.Group();for(const c of[...bike.childr
 const bikeH=hinge(bike,.8),foilH=hinge(foil,.95);
 const flames=new THREE.Group();{for(const x of[-1.2,1.2])for(const[rad,len,c]of[[.75,4.6,0xff7a1a],[.42,3.2,0xffe14d]]){const m=new THREE.Mesh(new THREE.ConeGeometry(rad,len,8).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));m.position.set(x,2.2,3+len/2);flames.add(m)}}flames.visible=false;scene.add(flames);
 const AI=[{m:bus2,x:-6,z:62,h:-1.57,i:1,path:PATHS[5].slice(0,-1)},{m:bus3,x:-244,z:52,h:0,i:1,path:[[-244,52],[-240,100],[-200,110],[-172,84],[-166,54],[-190,50],[-214,56]]}];
-for(const o of[rider,buster,bike,foil,chute,bus,bus2,bus3,rc,handler,...ledges,...climbers.map(c=>c.g)])weld(o);
+for(const o of[rider,buster,bike,foil,chute,bus,bus2,bus3,rc,handler,trailer,...ledges,...climbers.map(c=>c.g)])weld(o);
 /* the dog's seat in the truck bed spins with the truck */
 const dogSeat=new THREE.Object3D();dogSeat.position.set(.55,.6,.5);bus.userData.spin.children[0].add(dogSeat);const dogSeat2=new THREE.Object3D();dogSeat2.position.set(0,2.5,1.85);rc.userData.spin.children[0].add(dogSeat2);
 /* soft blob shadows */
@@ -773,7 +798,7 @@ const gem=()=>{const g=new THREE.Group(),m=new THREE.Mesh(new THREE.OctahedronGe
 const ring=()=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.TorusGeometry(5,.5,8,32),new THREE.MeshBasicMaterial({color:0xffd23a})));return g};
 const GOALS=[
  {id:'rig',zone:"Hell's Revenge",t:"4x4: Hell's Gate, the Escalator, Lion's Back and the Hot Tub",mode:'rc',make:gem,r:6,pts:[[GATE.x+10,GATE.z],[STAIR.x+13,STAIR.z],[128,104],[TUB.x,TUB.z],[150,62]]},
- {id:'sprite',zone:'River road',t:'Drive the Bugeye Sprite to every stop',mode:'bus',make:flag,r:7,pts:[[-190,rz(-190)+23],[-80,66],[120,rz(120)+23],[220,rz(220)+23],[10,-50],[-90,-51]]},
+ {id:'sprite',zone:'River road',t:'Tow the camper to every stop',mode:'bus',make:flag,r:7,pts:[[-190,rz(-190)+23],[-80,66],[120,rz(120)+23],[220,rz(220)+23],[10,-50],[-90,-51]]},
  {id:'foil',zone:'Colorado River',t:'eFoil the Colorado, under the arches',mode:'foil',make:buoy,r:8,pts:[-230,-160,40,130,235].map(x=>[x,rz(x)])},
  {id:'bend',zone:'Big Bend',t:'eFoil the big waves at Big Bend',mode:'foil',make:buoy,r:6,pts:[[-90,LAKE.z],[-70,LAKE.z-12],[-50,LAKE.z],[-70,LAKE.z+10]]},
  {id:'jump',zone:'Jump Rock',t:'Cliff jump into the river',mode:'hike',make:ring,r:8,air:true,pts:[[ROCK.x,ROCK.z+12,9]]},
@@ -808,8 +833,8 @@ const inWater=(x,z)=>lakeD(x,z)<0&&height(x,z)<LAKE.y;
 let toastT=0,bannerT=0,zone='';
 function toast(m,s=2.6){$('toast').textContent=m;$('toast').style.opacity=1;toastT=s;vrDirty=true}
 function banner(a,b){$('banner').innerHTML=`${a}<small>${b}</small>`;$('banner').style.opacity=1;bannerT=2.6}
-const TAGS={'Big Bend':'eFoil the big waves','Colorado River':'eFoil under the arches','Jump Rock':'Run off into the river','Panorama Trail':'eMoto the rim, then fly','The Tombstone':'Climb, jump and glide','Arches':'Red rock arches',"Hell's Revenge":'Big 4x4 on slickrock','White Rim':'Spires and Canyonlands','River road':'Bugeye Sprite with Buster'};
-const RIDE={hike:'On foot',get bike(){return S.moto?'eMoto':'eMTB'},bus:'Bugeye Sprite',rc:'4x4',foil:'eFoil'};
+const TAGS={'Big Bend':'eFoil the big waves','Colorado River':'eFoil under the arches','Jump Rock':'Run off into the river','Panorama Trail':'eMoto the rim, then fly','The Tombstone':'Climb, jump and glide','Arches':'Red rock arches',"Hell's Revenge":'Big 4x4 on slickrock','White Rim':'Spires and Canyonlands','River road':'RAV4 and camper, Buster riding'};
+const RIDE={hike:'On foot',get bike(){return S.moto?'eMoto':'eMTB'},bus:'RAV4 + El Macho',rc:'4x4',foil:'eFoil'};
 function setMode(m,quiet){if(S.mode===m)return;S.mode=m;S.trick=null;S.turn=0;pivot.quaternion.identity();pivot.rotation.set(0,0,0);rider.position.set(0,0,0);rider.rotation.set(0,0,0);
   bike.visible=m==='bike';foil.visible=m==='foil';bus.visible=m==='bus';rc.visible=m==='rc';rider.visible=!isCar(m);handler.visible=false;if(0){const hx=S.x+Math.sin(S.yaw)*3.5,hz=S.z+Math.cos(S.yaw)*3.5;handler.position.set(hx+Math.cos(S.yaw)*3.2,floorAt(hx+Math.cos(S.yaw)*3.2,hz-Math.sin(S.yaw)*3.2,S.y),hz-Math.sin(S.yaw)*3.2)}
   if(m==='bike'){rider.position.set(0,.62,.2);rider.rotation.x=-.18}if(m==='foil'){rider.position.set(0,1.08,.1);rider.rotation.y=-1.2}else trail.length=0;
@@ -834,7 +859,7 @@ const TRICKS0={bike:[['Backflip!',150,X,1,.52],['Front flip!',170,X,-1,.52],['36
     ['Method grab!',130,Y,0,.55,'method'],['Indy grab!',110,Y,0,.45,'indy'],['Board flip!',190,Y,0,.5,'flip'],['Board whip!',180,Y,0,.5,'whip'],['Superman!',160,Y,0,.55,'superman'],['Cork grab!',360,CORKB,1,.68,'method']],
   truck:[['Barrel roll!',200,Z,1,.6],['Truck backflip!',250,X,1,.65],['Monster 360!',160,Y,1,.55],['Corked monster flip!',320,CORKB,1,.7],['Double cork monster!',480,DBL,2,.85]],
   hike:[['Backflip!',140,X,1,.6],['Front flip!',150,X,-1,.6],['Superman!',100,Y,0,.55,'superman'],['X-wing!',90,Y,1,.7,'xwing'],['Cannonball!',120,X,2,.75,'cannon'],['Corked flip!',220,CORKB,1,.65],['Double cork 1080!',420,DBL,3,.9]]};
-const TRICKS={...TRICKS0,rc:TRICKS0.truck,bus:[['Barrel roll!',220,Z,1,.62],['Bus backflip!',300,X,1,.68],['Bus 360!',180,Y,1,.55],['Corked bus flip!',360,CORKB,1,.72],['Double cork shuttle!',520,DBL,2,.88]]};
+const TRICKS={...TRICKS0,rc:TRICKS0.truck,bus:[['Barrel roll!',220,Z,1,.62],['Bus backflip!',300,X,1,.68],['Bus 360!',180,Y,1,.55],['Corked bus flip!',360,CORKB,1,.72],['Double cork camper!',520,DBL,2,.88]]};
 const CHUTE_STUNTS=['Canopy spin!','Pendulum swing!','Corkscrew!'];let stuntN=0;
 let lastTrick=-1;
 const gravity=()=>S.mode==='bus'?22:S.mode==='rc'?17:flyer(S.mode)&&S.air&&S.high>12?17:24;
@@ -891,7 +916,7 @@ $('mapbtn').onclick=()=>$('travel').hidden=!$('travel').hidden;
 
 /* ================= movement ================= */
 function bump(nx,nz,r){for(const[x,z,q]of solid){const dx=nx-x,dz=nz-z,d=Math.hypot(dx,dz);if(d<q+r&&d>1e-3&&S.y<height(x,z)+(q>1.4?6:4)){const k=(q+r)/d;nx=x+dx*k;nz=z+dz*k}}return[nx,nz]}
-const SPD={hike:9,bike:20,bus:22,rc:19,foil:17},LIMIT={hike:1.25,bike:1.25,bus:1.25,rc:1.5,foil:99};
+const SPD={hike:9,bike:20,bus:20,rc:19,foil:17},LIMIT={hike:1.25,bike:1.25,bus:1.25,rc:1.5,foil:99};
 /* the pipe's curve measured along its face */
 const PT=[[0,0]];for(let i=1,s=0;i<=80;i++){const d=PIPE.R*i/80,d0=PIPE.R*(i-1)/80;s+=Math.hypot(d-d0,prof(d)-prof(d0));PT.push([s,d])}
 const SMAX=PT[80][0],sOf=d=>{for(let i=1;i<=80;i++)if(PT[i][1]>=d)return lerp(PT[i-1][0],PT[i][0],(d-PT[i-1][1])/(PT[i][1]-PT[i-1][1]));return SMAX},
@@ -936,7 +961,7 @@ function step(dt){S.t+=dt;
   if(gliding)S.speed=lerp(S.speed,boost?21:14,dt*2);else if(S.boostT>0&&!S.air)S.speed=lerp(S.speed,max*1.1,dt*6);else if(S.mode==='foil'&&!want&&!S.air)S.speed*=Math.exp(-.22*dt);else S.speed=lerp(S.speed,want*max,dt*(S.air?.6:isCar(S.mode)?(S.boosting?4.5:2.6):S.mode==='foil'?1.6:5));
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
   let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;
-  [nx,nz]=bump(nx,nz,S.mode==='rc'?2:S.mode==='bus'?1.1:.6);
+  [nx,nz]=bump(nx,nz,S.mode==='rc'?2:S.mode==='bus'?1.5:.6);
   if(S.mode==='hike'&&nx>CAP.x0&&nx<CAP.x1&&nz<CAP.zOut+1.5&&nz>CAP.zIn&&S.y<CAP.h-10)nz=CAP.zOut+1.5;nx=clamp(nx,-W+8,W-8);nz=clamp(nz,-D+8,D-8);
   // walking or riding into the lake puts you on the foil; the foil runs up any low beach
   if(S.mode==='foil'&&!inWater(nx,nz)&&height(nx,nz)>LAKE.y+3.5){nx=S.x;nz=S.z;S.speed*=-.3}
@@ -1018,7 +1043,7 @@ function animate(dt){
         else if(P==='xwing'){R.armL.rotation.set(0,0,-1.9*w);R.armR.rotation.set(0,0,1.9*w);L.rotation.set(0,0,-.7*w);Rl.rotation.set(0,0,.7*w);kn(0)}
         else if(P==='cannon'){legs(1.8*w);kn(-2.3*w);R.armL.rotation.set(1.3*w,0,.3);R.armR.rotation.set(1.3*w,0,-.3);R.torso.rotation.x=-.5*w}}}}
   if(chute.visible||S.climb){S.tp=S.tr=0}
-  flames.visible=isCar(S.mode)&&S.boosting&&S.speed>8;if(flames.visible){const c=carNow(),hold=c.userData.spin.children[0];if(flames.parent!==hold)hold.add(flames);flames.position.set(0,S.mode==='bus'?-1.2:0,S.mode==='bus'?.1:0);flames.scale.set(1,1,.75+Math.random()*.5)}
+  flames.visible=S.mode==='rc'&&S.boosting&&S.speed>8;if(flames.visible){const c=carNow(),hold=c.userData.spin.children[0];if(flames.parent!==hold)hold.add(flames);flames.position.set(0,S.mode==='bus'?-1.2:0,S.mode==='bus'?.1:0);flames.scale.set(1,1,.75+Math.random()*.5)}
   for(let i=puffs.length-1;i>=0;i--){const m=puffs[i],u=m.userData;u.t-=dt;if(u.t<=0){scene.remove(m);puffs.splice(i,1);continue}m.position.x+=u.v[0]*dt;m.position.y+=u.v[1]*dt;m.position.z+=u.v[2]*dt;u.v[1]-=12*dt;m.scale.setScalar(Math.min(1,u.t*2.5))}
   if(S.mode==='bike'){/* match the ground, and in the air line up with whatever you are about to land on */
     const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),slopes=(x,z,from)=>[Math.atan((floorAt(x+fx*1.2,z+fz*1.2,from)-floorAt(x-fx*1.2,z-fz*1.2,from))/2.4),Math.atan((floorAt(x-fz,z+fx,from)-floorAt(x+fz,z-fx,from))/2)];
@@ -1034,6 +1059,7 @@ function animate(dt){
     u.body.position.y=Math.sin(S.t*11+x)*.04*Math.min(1,speed/6);
     u.wheels.forEach((w,i)=>{w.sp.rotation.x-=speed*dt/(u.hy*.92*sc);const expect=avg+(i<2?1:-1)*(front-back)/2+(i%2?1:-1)*(rgt-lft)/2;w.hub.position.y=u.hy+(air?-.3:clamp((hs[i]-expect)/sc,-.45,.6))})};
   if(isCar(S.mode))poseTruck(carNow(),S.x,S.y,S.z,S.yaw,S.speed,S.air,true);
+  towUpdate(dt);buster.visible=S.mode!=='bus';
   if(S.pipe){const P=S.pipe,q=P.q,th=P.air?Math.PI/2:pipeTheta(P.s),N=V1.set(q.nx,0,q.nz),T=V2.set(-q.nz,0,q.nx),
       U=V3.copy(N).multiplyScalar(Math.cos(th));U.y=Math.sin(th);
     const Y=V4.copy(N).multiplyScalar(-Math.sin(th));Y.y=Math.cos(th);
@@ -1091,7 +1117,7 @@ zoomLabel();lens();
 function follow(dt){
   if(S.speed>3&&!S.pipe&&!(S.mode==='hike'&&(S.air||S.y>14||nearWall(S.x,S.z)))&&!(S.air&&(chute.visible||S.high>12))&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
   if(S.climb)camYaw+=wrap(S.climb.w.yaw-camYaw)*Math.min(1,dt*3);
-  const dist=camDist*(S.mode==='rc'?1.35:S.mode==='bus'?.92:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*ZOOMS[zoomI][1];
+  const dist=camDist*(S.mode==='rc'?1.35:S.mode==='bus'?1.2:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*ZOOMS[zoomI][1];
   const pitch=S.climb?.16:camPitch;
   camT.set(S.x,S.y+(S.mode==='rc'?3:2),S.z);
   camP.set(S.x+Math.sin(camYaw)*Math.cos(pitch)*dist,camT.y+Math.sin(pitch)*dist,S.z+Math.cos(camYaw)*Math.cos(pitch)*dist);
@@ -1169,10 +1195,10 @@ function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z)
     t.hi.visible=vis&&d<170;t.lo.visible=vis&&d>=170;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
 /* wherever something is in front of you, your shape shows through in warm yellow */
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
- const list=[];for(const root of[rider,bike,foil,bus,rc])root.traverse(o=>{if(o.isMesh)list.push(o)});
+ const list=[];for(const root of[rider,bike,foil,bus,rc,trailer])root.traverse(o=>{if(o.isMesh)list.push(o)});
  for(const o of list){const g=new THREE.Mesh(o.geometry,ghostMat);g.renderOrder=1;o.renderOrder=2;o.add(g)}
  buster.traverse(o=>{if(o.isMesh)o.renderOrder=2});
- for(const root of[rider,buster,bike,foil,bus,rc,chute])root.traverse(o=>{o.frustumCulled=false})}
+ for(const root of[rider,buster,bike,foil,bus,rc,trailer,chute])root.traverse(o=>{o.frustumCulled=false})}
 function frame(now,xrFrame){const dt=clamp((now-last)/1000,0,.05);last=now;
   if(XR.on)controlsXR(dt);step(dt);animate(dt);
   if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);drawVR();}else follow(dt);
