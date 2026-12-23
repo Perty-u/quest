@@ -354,7 +354,7 @@ function hud(){$('s0').textContent=score[0];$('s1').textContent=F?score[1]:combo
 
 const loft=(from,to,hgt)=>{const g=30,ap=max(from.y,to.y)+hgt,vy=Math.sqrt(2*g*(ap-from.y)),t=vy/g+Math.sqrt(2*(ap-to.y)/g);return new T.Vector3((to.x-from.x)/t,vy,(to.z-from.z)/t)};
 const tv=new T.Vector3;
-function handPos(p){const b=p.c.b;b.hand[1].getWorldPosition(tv);const q=tv.clone();b.hand[0].getWorldPosition(tv);return q.lerp(tv,p.act=='dunk'?.12:.5).add(new T.Vector3(sin(p.ang)*.25,.35,cos(p.ang)*.25))}
+function handPos(p){const b=p.c.b;b.hand[1].getWorldPosition(tv);const q=scene.worldToLocal(tv.clone());b.hand[0].getWorldPosition(tv);scene.worldToLocal(tv);return q.lerp(tv,p.act=='dunk'?.12:.5).add(new T.Vector3(sin(p.ang)*.25,.35,cos(p.ang)*.25))}
 const win0=.7,winW=p=>(.07+p.st.sht*.016)*(p.hot>0?1.5:1)*[1.6,1,.68][dif()]*(wx==2?1-abs(wind)*.25:1);
 function release(p,q){ // q: null = judge the meter
  const w=winW(p),c=p.ch,d=dh(p);let perf=false,pr;ball.sure=p.fx.lotus>0;
@@ -483,7 +483,7 @@ function view(dt){cosm=true;const t=gt,asp=cam.aspect,inXR=ren.xr.isPresenting;
   if(lot){slabM.position.set(p.x,p.y+c.lift+2.2*(p.r.a.h||1),p.z);slabM.rotation.y=p.ang;if(rnd()<.35)puff(p.x,p.y+c.lift+1.6,p.z,1,['#ffd23f','#fff'],4,1,.7)}
   const o=F&&other(p);let a=p.act=='dunk'?(p.dk.hang!=null?'hang':'dunk'):p.act;if(p.stun>0&&p.stun<9&&a!='dance')a='stun';if(lot)a='lotus';if(p.fx.spin>0)a='spin';if(!a)a=ball.h===p?'drib':o&&ball.h===o&&dd(p,o)<12?'guard':'';pose(c,a,hypot(p.vx,p.vz),t,dt)}
  slabM.visible=mode=='play'&&!!(P?.fx.lotus>0||F?.fx.lotus>0);ballM.position.copy(ball.p);ballM.rotation.x+=ball.v.z*dt*.8+dt*2;ballM.rotation.z-=ball.v.x*dt*.8;ballM.visible=mode=='play';
- {const q=[P,F].find(p=>p?.r.boom&&(p.act=='dunk'&&p.dk.far&&p.dk.hang==null||ball.st=='fly'&&ball.to===p));lineM.visible=!!q&&mode=='play';if(lineM.visible){q.c.a.hand[0].getWorldPosition(lA);lB.copy(ball.st=='fly'?ball.p:H).sub(lA);const l=lB.length();lineM.position.copy(lA).addScaledVector(lB,.5);lineM.scale.set(1,l,1);lineM.quaternion.setFromUnitVectors(UP3,lB.normalize())}}
+ {const q=[P,F].find(p=>p?.r.boom&&(p.act=='dunk'&&p.dk.far&&p.dk.hang==null||ball.st=='fly'&&ball.to===p));lineM.visible=!!q&&mode=='play';if(lineM.visible){q.c.a.hand[0].getWorldPosition(lA);scene.worldToLocal(lA);lB.copy(ball.st=='fly'?ball.p:H).sub(lA);const l=lB.length();lineM.position.copy(lA).addScaledVector(lB,.5);lineM.scale.set(1,l,1);lineM.quaternion.setFromUnitVectors(UP3,lB.normalize())}}
  rim.rotation.x+=(0-rim.rotation.x)*min(1,dt*9);net.scale.lerp(tv.set(1,1,1),min(1,dt*5));hoop.position.x=still?0:sin(t*60)*shake*.12;
  const bl=honkT>0?sin(honkT*18)>0?1.6:0:wx==2?.7:0;lamps.forEach(l=>l.material.emissiveIntensity=bl);
  let i=0;for(let j=parts.length;j--;){const q=parts[j];q.l-=dt;if(q.l<=0){parts.splice(j,1);continue}q.vy-=12*dt;q.x+=q.vx*dt;q.y=max(.1,q.y+q.vy*dt);q.z+=q.vz*dt;po.position.set(q.x,q.y,q.z);po.rotation.set(q.l*9,q.l*7,0);po.scale.setScalar(q.s*min(1,q.l/q.m*1.6));po.updateMatrix();pm.setMatrixAt(i,po.matrix);pm.setColorAt(i++,pc.set(q.c))}pm.count=i;pm.instanceMatrix.needsUpdate=true;if(pm.instanceColor)pm.instanceColor.needsUpdate=true;
@@ -595,27 +595,28 @@ tap('nsh',async()=>{if(!mp)return;const u=location.origin+location.pathname+'?jo
  try{await navigator.clipboard.writeText(u);$('nsh').textContent='Link copied!';setTimeout(()=>$('nsh').textContent='Share invite',1600)}catch{$('np').textContent=u}})}
 
 /* ───────── Quest: the driveway as a tabletop model ───────── */
-const VRS=.02,VC=new T.Vector3(2,0,6);let vrTurn=0,tableY=.78,vrPrev={},vrOn=false,vrMsg='',vrMsgT=0,vrTxt='';
+const VRZ=[.02,.03,.045],VC=new T.Vector3(0,0,18);let vzi=clamp(store.get('vrz',1)|0,0,2),VRS=VRZ[vzi],vrTurn=0,tableY=.78,vrPrev={},vrOn=false,vrMsg='',vrMsgT=0,vrTxt='';
 ren.xr.enabled=true;ren.xr.setReferenceSpaceType('local-floor');
-const plinth=new T.Mesh(new T.CylinderGeometry(50,49,5,64),[toon('#5a3f2c'),toon('#fff',{map:(()=>{const g=grass.clone();g.repeat.set(10,10);g.needsUpdate=true;return g})()}),toon('#5a3f2c')]);plinth.position.set(VC.x,-2.53,VC.z);plinth.receiveShadow=true;plinth.visible=false;scene.add(plinth);
+const plinth=new T.Mesh(new T.CylinderGeometry(50,49,5,64),[toon('#5a3f2c'),toon('#fff',{map:(()=>{const g=grass.clone();g.repeat.set(10,10);g.needsUpdate=true;return g})()}),toon('#5a3f2c')]);plinth.position.set(2,-2.53,6);plinth.receiveShadow=true;plinth.visible=false;scene.add(plinth);
 const dome=new T.Mesh(new T.SphereGeometry(40,24,12),new T.MeshBasicMaterial({map:sky,side:T.BackSide,fog:false,depthWrite:false}));dome.visible=false;stage.add(dome);
 const bc=document.createElement('canvas');bc.width=1024;bc.height=300;const bt=new T.CanvasTexture(bc);bt.colorSpace=T.SRGBColorSpace;
 const board=new T.Mesh(new T.PlaneGeometry(1,.293),new T.MeshBasicMaterial({map:bt,transparent:true,fog:false,toneMapped:false}));board.visible=false;stage.add(board);
 const mc=document.createElement('canvas');mc.width=48;mc.height=192;const mt=new T.CanvasTexture(mc);
 const meter3=new T.Sprite(new T.SpriteMaterial({map:mt,depthTest:false,fog:false,toneMapped:false}));meter3.renderOrder=40;meter3.visible=false;scene.add(meter3);
 const QC=window.QuestControls?QuestControls(T,stage,{width:.62}):null;
-if(QC){QC.panel.visible=false;QC.panel.rotation.x=-1;QC.set({left:{stick:'Move',grip:'Hold: right stick sets table height',trigger:'Shoot / steal / jump'},right:{trigger:'Hold to shoot, let go in the green',lower:'Same as trigger',upper:'Special move',stick:'Turn the table'}})}
+if(QC){QC.panel.visible=false;QC.panel.rotation.x=-1;QC.set({left:{stick:'Move',grip:'Hold: right stick sets table height',trigger:'Shoot / steal / jump',lower:'Shrink the table',upper:'Grow the table'},right:{trigger:'Hold to shoot, let go in the green',lower:'Same as trigger',upper:'Special move',stick:'Turn the table'}})}
 const hands=[0,1].map(i=>{const c=ren.xr.getController(i);stage.add(c);c.addEventListener('connected',e=>c.userData.side=e.data.handedness);c.addEventListener('disconnected',()=>c.userData.side=null);return c});
-function placeTable(){scene.rotation.y=vrTurn;const s=sin(vrTurn),c=cos(vrTurn);scene.position.set(-(VC.x*c+VC.z*s)*VRS,tableY,-1.22-(-VC.x*s+VC.z*c)*VRS);board.position.set(0,tableY+.66,-2.35);if(QC){QC.panel.position.set(-1.15,tableY+.6,-1.9);QC.panel.rotation.set(0,.54,0)}}
+function placeTable(){scene.scale.setScalar(VRS);scene.rotation.y=vrTurn;const s=sin(vrTurn),c=cos(vrTurn),d=.32+22*VRS;scene.position.set(-(VC.x*c+VC.z*s)*VRS,tableY,-d-(-VC.x*s+VC.z*c)*VRS);board.position.set(0,tableY+.35+20*VRS,-d-32*VRS);if(QC){QC.panel.position.set(-1.15,tableY+.6,-1.9);QC.panel.rotation.set(0,.54,0)}}
 function vrMode(on){vrOn=on;scene.scale.setScalar(on?VRS:1);vrTurn=0;if(on)placeTable();else{scene.position.set(0,0,0);scene.rotation.y=0}
  farM.forEach(m=>m.visible=!on);for(const[m,n]of forest)m.count=on?n:m.userData.n;plinth.visible=dome.visible=board.visible=on;
  if(QC){QC.panel.visible=on;if(!on)for(const k in QC.cards)QC.cards[k].mesh.visible=false}
  sun.castShadow=!on;flood.intensity=0;stage.fog=on?null:fogO;stage.background=on?null:WX[wx].sky;cam.near=on?.02:.5;cam.far=on?80:420;cam.updateProjectionMatrix();vrTxt='';if(!on)meter3.visible=false}
+function vrZoom(k){vzi=clamp(vzi+k,0,2);store.set('vrz',vzi);VRS=VRZ[vzi];placeTable();vrMsg=['Small table','Medium table','Big table'][vzi];vrMsgT=1.2}
 function xrEnd(){try{if(ren.xr.isPresenting)ren.xr.getSession().end()}catch{}}
 $('vr').addEventListener('click',async()=>{audio();try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});s.addEventListener('end',()=>{vrMode(false);size()});vrMode(true);await ren.xr.setSession(s)}catch(e){vrMode(false);pop('Couldn’t start VR')}});
 function vrInput(){let x=0,y=0,trig=false;const se=ren.xr.getSession();if(!se)return;
  for(const src of se.inputSources){const g=src.gamepad;if(!g)continue;const ax=g.axes[2]||0,ay=g.axes[3]||0,b=i=>!!g.buttons[i]?.pressed,once=(k,v,f)=>{if(v&&!vrPrev[k])f();vrPrev[k]=v};
-  if(src.handedness=='left'){if(hypot(ax,ay)>.15){x=ax;y=ay}vrPrev.lift=b(1);if(b(0))trig=true}
+  if(src.handedness=='left'){if(hypot(ax,ay)>.15){x=ax;y=ay}vrPrev.lift=b(1);if(b(0))trig=true;once('x',b(4),()=>vrZoom(-1));once('y',b(5),()=>vrZoom(1))}
   else{if(b(0)||b(4))trig=true;once('b',b(5),()=>{if(mode=='play')doSpecial();else if(mode=='end')$('e2').click()});
    if(vrPrev.lift){if(abs(ay)>.5){tableY=clamp(tableY-Math.sign(ay)*.006,.2,1.5);placeTable()}}
    else{if(abs(ax)<.3)vrPrev.flick=0;else if(abs(ax)>.7&&!vrPrev.flick){vrPrev.flick=1;vrTurn+=Math.sign(ax)*PI/4;placeTable()}}}}
