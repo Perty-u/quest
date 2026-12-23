@@ -1,6 +1,6 @@
 /* Everything you can read, buy, fight or be told. Numbers and words live here; behaviour lives in the other files */
 import{PORTS,LAMPS}from'./world.js';
-export const REV='Rev 2';
+export const REV='Rev 3';
 
 /* ===== difficulty: bullet speed, damage taken, how many enemies, enemy hull, healing, how often they fire, gold lost, shots per volley ===== */
 export const DIFF={easy:{n:'Easy',d:'Slow shots, a tough ship, and nothing lost if you sink',bs:.7,dm:.42,num:.8,hp:.72,heal:2.4,cd:1.4,loss:0,vol:.7,core:.75},
@@ -53,8 +53,8 @@ export const ZONE=[
 
 /* ===== weapons that fire themselves. each entry says what the next level does ===== */
 export const WEAPONS={
- broad:{n:'Broadside',i:'cannon',d:'Cannons on both sides fire at whatever is alongside',up:['','One more gun a side','Shots go through the first ship','One more gun a side, faster reload','Every volley fires twice'],lore:'The way to win a sea fight for three hundred years: get alongside, fire everything.'},
- bow:{n:'Bow chasers',i:'bow',d:'Long guns that fire at anything ahead of you',up:['','Two shots at once','Hits harder, goes through two ships','Three shots at once','Goes through everything'],lore:'For the ship that is running away. Point and be patient.'},
+ broad:{n:'Broadside',i:'cannon',d:'Cannons on both sides fire at whatever is alongside',up:['','One more gun a side','Shots skip off the water and fly on','One more gun a side, faster reload','Every volley fires twice'],lore:'The way to win a sea fight for three hundred years: get alongside, fire everything.'},
+ bow:{n:'Bow chasers',i:'bow',d:'Long guns that fire at anything ahead of you',up:['','Two shots at once','Hits harder, skips off the water','Three shots at once','Goes through everything'],lore:'For the ship that is running away. Point and be patient.'},
  swivel:{n:'Swivel guns',i:'swivel',d:'Small, quick guns that hit the nearest enemy, any direction',up:['','Fires faster','Hits harder','Fires at two enemies','A steady stream of shot'],lore:'Mounted on the rail and aimed by hand. Loud for their size.'},
  mortar:{n:'Mortar',i:'mortar',d:'Lobs a shell into the thick of them. Big blast',up:['','Bigger blast','Two shells','Hits much harder','Three shells'],lore:'It throws a bomb up so that it can come down.'},
  keg:{n:'Powder kegs',i:'keg',d:'Rolls barrels off the stern. Lead enemies over them',up:['','Two barrels at a time','Bigger blast','Three barrels, dropped more often','Barrels scatter small bombs'],lore:'Never look back to see if it worked. You will hear it.'},
