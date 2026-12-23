@@ -9,7 +9,7 @@ export const U={
  uSky0:{value:new THREE.Color()},uSky1:{value:new THREE.Color()},uSky2:{value:new THREE.Color()},
  uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uShade:{value:new THREE.Color()},uLight:{value:new THREE.Color()},
  uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},
- uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
+ uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uSunV:{value:new THREE.Vector3(...SUN)},uLay:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
 };
 /* a small tiling texture: R soft blotches, G vertical strokes, B fine grain */
 {const S=256,d=new Uint8Array(S*S*4),h=(x,y,p,s)=>{x=((x%p)+p)%p;y=((y%p)+p)%p;let n=x*374761393+y*668265263+s*144269;n=(n^(n>>>13))*1274126177;n=n^(n>>>16);return(n>>>0)/4294967296};
@@ -21,7 +21,7 @@ export const U={
  const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;U.uNoise.value=t}
 
 const GU=`
-uniform float uCut,uT,uWet,uBow,uStar,uNight,uGreen,uBeat;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
+uniform vec3 uSunV;uniform float uLay,uCut,uT,uWet,uBow,uStar,uNight,uGreen,uBeat;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
 `;
 export const GLSL=GU+`/* mist: flat steps, thick in the valleys, thin around high ground so peaks stand clear */
 vec3 mist(vec3 c,vec3 w){float d=distance(w,uEye);float f=smoothstep(uFog.x,uFog.y,d);
@@ -90,6 +90,9 @@ void main(){vec3 n=normalize(vN);
   gl_FragColor=vec4(mist(uShade*.30,vW),1.);
  #else
  vec3 c=vC*uTint;float l=dot(n,uSun);
+ #ifndef RIG
+  c=mix(c,vec3(.90,.93,.98),uLay*(1.-uGlow)*smoothstep(.42,.72,n.y));
+ #endif
  #ifdef STONE
   float st=texture2D(uNoise,vec2((vW.x+vW.z)*.09,vW.y*.05)).g;c*=mix(.93,1.05,smoothstep(.45,.55,st));
  #endif
@@ -140,7 +143,8 @@ void main(){vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz-vec2(${F
   float hw=smoothstep(.30,.42,m.b);t=mix(t,vec3(.95,.90,.78),hw*(1.-smoothstep(.10,.10+w,abs(rd-3.55))));
   t=mix(t,vec3(1.,.77,.27),smoothstep(.72,.80,m.b)*(1.-smoothstep(.16,.16+w,rd)));c=mix(c,t,road);}
  else if(vK>3.9&&vK<4.1){vec2 g=abs(fract(vW.xz*.5)-.5);float jn=smoothstep(.47-fwidth(vW.x)*.5,.49,max(g.x,g.y));c*=1.-.10*jn*near;}
- float puddle=uWet*smoothstep(.62,.66,b)*smoothstep(.93,.97,n.y)*(1.-snow);
+ c=mix(c,vec3(.93,.95,.99),uLay*(1.-road*.6)*(1.-steep*.7)*smoothstep(.02,.35,uLay*1.15-b*.55+.05));
+ float puddle=uWet*(1.-uLay)*smoothstep(.62,.66,b)*smoothstep(.93,.97,n.y)*(1.-snow);
  float sh=smoothstep(.34,.60,m.r);vec3 o=lit(c,dot(n,uSun),sh);
  o=mix(o,uSky1*.92,puddle*.55);
  gl_FragColor=vec4(mist(o,vW),1.);}`});
@@ -209,7 +213,7 @@ export const sky=()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),n
  void main(){vec3 n=normalize(v);float y=n.y;float a=atan(n.z,n.x);
   float g=clamp(y*1.55,0.,1.);float q=g*11.,e=fwidth(q)+.10;g=mix(g,(floor(q)+smoothstep(.5-e,.5+e,fract(q)))/11.,.75);
   vec3 c=mix(uSky2,uSky1,smoothstep(0.,.36,g));c=mix(c,uSky0,smoothstep(.30,.95,g));
-  float s=dot(n,uSun);c=mix(c,mix(uSky2,vec3(1.,.95,.80),.55),smoothstep(.930,.935,s)*.40*(1.-uWet)*(1.-uNight*.85));c=mix(c,vec3(1.,.96,.84),smoothstep(.9850,.9858,s)*(1.-uWet*.9));
+  float s=dot(n,uSunV);c=mix(c,mix(uSky2,vec3(1.,.95,.80),.55),smoothstep(.930,.935,s)*.40*(1.-uWet)*(1.-uNight*.85));c=mix(c,vec3(1.,.96,.84),smoothstep(.9850,.9858,s)*(1.-uWet*.9));
   if(uNight>.2){vec2 sp=vec2(a*38.,y*46.),si=floor(sp);float sr=fract(sin(dot(si,vec2(41.3,289.1)))*4583.5);c=mix(c,vec3(1.,.97,.88),(uNight-.2)*1.2*step(.955,sr)*(1.-smoothstep(.05,.11,length(fract(sp)-.5)))*smoothstep(.08,.3,y));}
   /* cloud bars */
   vec2 p=vec2(a/6.28319,y*3.1);float w=textureGrad(uNoise,p*vec2(2.,.95)+vec2(uT*.0011,.13),vec2(.002),vec2(.002)).r*.62+textureGrad(uNoise,p*vec2(5.,2.6)+vec2(uT*.0018,.4),vec2(.002),vec2(.002)).r*.38;
@@ -219,7 +223,7 @@ export const sky=()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),n
   /* far ridges */
   for(int i=0;i<3;i++){float k=float(i);float r=.020-.007*k+.004*sin(a*(4.+k*3.)+k*2.1)+.0022*sin(a*(17.+k*9.)+k)+.0014*sin(a*(57.+k*19.));float ef=fwidth(y)+.0008;
    c=mix(c,mix(mix(uSky2,uFogB,.6),uFogA*vec3(.80,.86,.92),.34+.30*k),smoothstep(r+ef,r-ef,y)*.9);}
-  if(uBow>0.){float o=dot(n,normalize(vec3(-uSun.x,-.30,-uSun.z)));float b=(o-.735)/.040;if(b>0.&&b<1.&&y>-.02){vec3 rc=clamp(vec3(1.6-abs(b-.02)*3.6,1.5-abs(b-.45)*4.2,1.6-abs(b-.92)*3.6),0.,1.);c=mix(c,rc*.55+c*.62,uBow*.55*smoothstep(0.,.12,b)*smoothstep(1.,.88,b));}}
+  if(uBow>0.){float o=dot(n,normalize(vec3(-uSunV.x,-.30,-uSunV.z)));float b=(o-.735)/.040;if(b>0.&&b<1.&&y>-.02){vec3 rc=clamp(vec3(1.6-abs(b-.02)*3.6,1.5-abs(b-.45)*4.2,1.6-abs(b-.92)*3.6),0.,1.);c=mix(c,rc*.55+c*.62,uBow*.55*smoothstep(0.,.12,b)*smoothstep(1.,.88,b));}}
   gl_FragColor=vec4(c,1.);}`}));m.frustumCulled=false;m.renderOrder=-10;return m};
 
 /* ---------- building shapes ---------- */

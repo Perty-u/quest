@@ -62,7 +62,9 @@ export const TY=14.4;
 export const TRACK=(()=>{const p=[[-46.4,-214]];for(let z=-190;z<=30;z+=20)p.push([-46.4,z]);p.push([-46.4,38],[-45,42.6],[-40,44]);for(let x=-24;x<=22;x+=15)p.push([x,44]);p.push([28.4,45.4],[30,51]);for(let z=62;z<=104;z+=14)p.push([30,z]);p.push([28.6,110.4],[23,112]);for(let x=10;x>=-40;x-=16)p.push([x,112]);p.push([-48,110.6],[-49.6,105]);for(let z=90;z>=-210;z-=20)p.push([-49.6,z]);p.push([-51.8,-220],[-48,-227],[-44.2,-220],[-46.4,-214]);return curve(p,5)})();
 {let l=0;TRACK.s=TRACK.map((q,i)=>i?l+=Math.hypot(q[0]-TRACK[i-1][0],q[1]-TRACK[i-1][1]):0);TRACK.L=l}
 export const trackAt=s=>{s=((s%TRACK.L)+TRACK.L)%TRACK.L;let a=0,b=TRACK.length-1;while(b-a>1){const m=a+b>>1;TRACK.s[m]<=s?a=m:b=m}const t=(s-TRACK.s[a])/(TRACK.s[b]-TRACK.s[a]||1),p=TRACK[a],q=TRACK[b];return[lerp(p[0],q[0],t),lerp(p[1],q[1],t)]};
-export const trackD=(x,z)=>x<-56||x>34||z>116||z<-232?99:(x>-52&&x<-44&&z<36&&z>-208)?Math.min(Math.abs(x+46.4),Math.abs(x+49.6)):lineD(x,z,TRACK);
+/* nearest place on the loop, as a distance along it */
+export const trackS=(x,z)=>{let b=1e9,s=0;for(let i=1;i<TRACK.length;i++){const p=TRACK[i-1],q=TRACK[i],dx=q[0]-p[0],dz=q[1]-p[1],l=dx*dx+dz*dz||1,t=clamp(((x-p[0])*dx+(z-p[1])*dz)/l,0,1),d=Math.hypot(x-p[0]-dx*t,z-p[1]-dz*t);if(d<b){b=d;s=lerp(TRACK.s[i-1],TRACK.s[i],t)}}return s};
+export const trackD=(x,z)=>x<-58||x>38||z>120||z<-234?99:(x>-52&&x<-44&&z<36&&z>-208)?Math.min(Math.abs(x+46.4),Math.abs(x+49.6)):lineD(x,z,TRACK);
 /* ---- Devil's Lake: a glacial lake between two walls of pink quartzite ---- */
 export const DL={x:-458,z:-200,rx:44,rz:74,y:14,h:60};
 export const dlU=(x,z)=>{const a=(x-DL.x)/DL.rx,b=(z-DL.z)/DL.rz,q=Math.hypot(a,b)||1e-4;return{d:(q-1)*Math.hypot(DL.rx*a/q,DL.rz*b/q),c:Math.abs(a/q),e:a>0?1:-1,b:b/q}};
@@ -135,9 +137,17 @@ export const DECKS=[
  {n:'Kinzie Street',k:'basc',a:[-96,-36],b:[-57,-36],hw:4.2,H:8.4,ramp:6},
  {n:'Chicago Avenue',k:'basc',a:[-110,-108],b:[-72,-108],hw:4.2,H:8.4,ramp:6},
  {n:'Fullerton',k:'basc',a:[-135,-186],b:[-95,-186],hw:4.2,H:8.4,ramp:6},
- {n:'Station ramp',k:'ramp',a:[-34,47.7],b:[16,47.7],hw:1.75},
- {n:'Addison ramp',k:'ramp',a:[-53.4,-130],b:[-53.4,-184.2],hw:1.75},
+ {n:'Station ramp',k:'ramp',a:[-34,47.9],b:[16,47.9],hw:2.1},
+ {n:'Addison ramp',k:'ramp',a:[-53.6,-130],b:[-53.6,-183],hw:2.1},
+ {n:'Irving ramp',k:'ramp',a:[-88,-190],b:[-52,-190],hw:2.1},
+ {n:'Fullerton ramp',k:'ramp',a:[0,-160],b:[-44,-160],hw:2.1},
+ {n:'Merchandise ramp',k:'ramp',a:[0,-34],b:[-44,-34],hw:2.1},
+ {n:'Quincy ramp',k:'ramp',a:[-4,61.8],b:[-47.4,61.8],hw:2.1},
+ {n:'Wabash ramp',k:'ramp',a:[34.3,132],b:[34.3,95],hw:2.1},
+ {n:'Harrison ramp',k:'ramp',a:[67,115.8],b:[23,115.8],hw:1.9},
 ];
+/* the ramps up to the L open out at the bottom so they are easy to find with a front wheel */
+export const deckHw=(d,u)=>d.k==='ramp'&&u<9?d.hw+1.7*Math.pow(1-clamp(u/9,0,1),1.3):d.hw;
 export const deckU=(d,x,z)=>{const dx=d.b[0]-d.a[0],dz=d.b[1]-d.a[1],L=Math.hypot(dx,dz);return[((x-d.a[0])*dx+(z-d.a[1])*dz)/L,((x-d.a[0])*-dz+(z-d.a[1])*dx)/L,L]};
 /* kickers: x, z, heading the rider travels (0 = north, + turns left like yaw), length, height, half width, kind */
 export const KICKS=[

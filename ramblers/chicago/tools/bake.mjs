@@ -127,7 +127,7 @@ for(let k=0;k<260;k++){const a=R()*6.283,q=L.LAGOON,x=q.x+Math.cos(a)*(q.rx-.6),
 /* corn, with a maze in it */
 for(const c of L.CORN)for(let x=c.x0+1.2;x<c.x1;x+=2.5)for(let z=c.z0+1;z<c.z1;z+=2.5){if(nearRoad(x,z)<6.5||L.inR(L.MAZE,x,z)&&MZ(x,z)||L.ovalD(x,z)<5.6||L.PADS.some(p=>Math.hypot(x-p.x,z-p.z)<10))continue;put('corn',x+(R()-.5)*.4,z+(R()-.5)*.4,.85+R()*.3,R(),L.inR(L.MAZE,x,z,2)?1:0)}
 /* street trees */
-for(const x of[52.6,63.2])for(let z=-150;z<148;z+=9.5)if(Math.abs(z)>25&&nearRoad(x,z)>4.4&&!L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<8))put('street',x,z,.62+R()*.25,R(),R()<.4?1:0);
+for(const x of[52.6,63.2])for(let z=-150;z<148;z+=9.5)if(Math.abs(z)>25&&nearRoad(x,z)>4.4&&deckD(x,z)>1.4&&!L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<8))put('street',x,z,.62+R()*.25,R(),R()<.4?1:0);
 for(const x of L.SX)if(x<50)for(let z=-250;z<236;z+=13){if(Math.abs(z)<30||x===-48&&z>-226&&z<116||x===30&&z>40&&z<116||z>38&&z<50||z>106&&z<118||L.duneK(x,z)>.1)continue;const X=x+4.7;if(nearRoad(X,z)>4.4&&L.inCity(X,z)&&R()<.55&&!L.KICKS.some(k=>segD(X,z,k,[k[0]-Math.sin(k[2])*26,k[1]-Math.cos(k[2])*26])<3.2)&&deckD(X,z)>2&&RD[Math.round((X-X0)/CELL)+W*Math.round((z-Z0)/CELL)]>4)put('street',X,z,.55+R()*.3,R(),R()<.4?1:0)}
 /* ---------- 8. colour ---------- */
 const hex=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255],mix=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
