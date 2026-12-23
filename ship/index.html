@@ -1261,8 +1261,8 @@ stage.add(tub,hudM,menuM);
 /* the labelled controllers: always up at the near edge, and a card beside each real one when you look */
 const QC=QuestControls(T3,stage,{width:.54,fix:m=>{m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'ui';return m}});
 let keyWas='';function drawKeys(){const open=!!veil(),k=open?'open':'sea';if(k===keyWas)return;keyWas=k;const t='Choose what you point at',g='Move the table';
- QC.set(open?{left:{trigger:t,upper:'Close',grip:g},right:{trigger:t,grip:g}}
-  :{left:{trigger:'Boost, or choose',stick:'Steer. Hold click: menu',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Boost, or choose',stick:'Turn. Up/down: zoom',upper:'SPECIAL WEAPON',lower:'Dock',grip:g}})}rig.add(decal,stage);
+ QC.set(open?{left:{menu:'Pause',trigger:t,upper:'Close',grip:g},right:{trigger:t,grip:g}}
+  :{left:{trigger:'Boost, or choose',stick:'Steer',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Boost, or choose',stick:'Turn. Up/down: zoom',upper:'SPECIAL WEAPON',lower:'Dock',grip:g}})}rig.add(decal,stage);
 const hands=[0,1].map(i=>{const c=RND.xr.getController(i);const line=new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(),new T3.Vector3(0,0,-1)]),new T3.LineBasicMaterial({color:0xffe2a0,fog:false,depthTest:false,transparent:true,opacity:.8}));line.material.onBeforeCompile=()=>{};line.material.customProgramCacheKey=()=>'uil';line.renderOrder=40;line.scale.z=.12;
  const tip=new T3.Mesh(new T3.SphereGeometry(.012,12,8),uiMat({color:0xffd25e}));c.add(line,tip);c.userData.line=line;rig.add(c);c.addEventListener('connected',e=>c.userData.src=e.data);c.addEventListener('disconnected',()=>c.userData.src=null);return c});
 

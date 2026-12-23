@@ -888,7 +888,7 @@ const hudM=new THREE.Mesh(new THREE.PlaneGeometry(.6,.2),new THREE.MeshBasicMate
 const stage=new THREE.Group();rig.add(stage);stage.add(hudM);
 const QC=window.QuestControls?QuestControls(THREE,stage,{width:.7}):null;
 if(QC)for(const m of[QC.panel,QC.cards.left.mesh,QC.cards.right.mesh])m.material.map.colorSpace=THREE.SRGBColorSpace;
-if(QC)QC.set({left:{stick:'Move. Hold click: menu',trigger:'Boost',upper:'Next goal',lower:'Travel'},right:{stick:'Turn. Up/down: zoom. Click: behind me',trigger:'Boost',upper:'Chute or let go',lower:'Jump, trick or leap'}});
+if(QC)QC.set({left:{menu:'Pause',stick:'Move',trigger:'Boost',upper:'Next goal',lower:'Travel'},right:{stick:'Turn. Up/down: zoom. Click: behind me',trigger:'Boost',upper:'Chute or let go',lower:'Jump, trick or leap'}});
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);c.addEventListener('connected',e=>c.userData.src=e.data);const d=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),new THREE.MeshBasicMaterial({color:0xffd23a,fog:false}));c.add(d);rig.add(c);return c});
 function drawVR(){if(!vrDirty)return;vrDirty=false;const x=hx;x.clearRect(0,0,768,256);x.fillStyle='rgba(20,32,38,.92)';x.beginPath();x.roundRect(0,0,768,256,28);x.fill();x.textBaseline='top';
   x.fillStyle='#ffd976';x.font='700 30px Outfit,sans-serif';x.fillText($('gz').textContent,28,20);x.fillStyle='#fff';x.font='800 38px Outfit,sans-serif';let line='',y=62;for(const w of $('gt').textContent.split(' ')){if(x.measureText(line+w).width>710){x.fillText(line,28,y);y+=44;line=''}line+=w+' '}x.fillText(line,28,y);

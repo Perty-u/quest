@@ -1,5 +1,5 @@
 /* One look for every game: a big "Enter VR" button and an "All games" button on home and pause
-   screens. Headset: hold the left stick click to leave VR and land on that screen. */
+   screens. Headset: the left menu button leaves VR and lands on that screen. */
 window.GameShell=(()=>{
  const home=new URL('../',document.currentScript.src).href;
  const css=document.createElement('style');css.textContent=`
@@ -18,9 +18,9 @@ window.GameShell=(()=>{
  if(navigator.xr){
   navigator.xr.isSessionSupported('immersive-vr').then(ok=>{canVR=ok;for(const b of vrButtons)b.hidden=!ok}).catch(()=>{});
   const ask=navigator.xr.requestSession.bind(navigator.xr);
-  navigator.xr.requestSession=async(...a)=>{const s=await ask(...a);session=s;let held=0;
-   const watch=t=>{if(session!==s)return;const down=[...s.inputSources].some(i=>i.handedness==='left'&&i.gamepad&&i.gamepad.buttons[3]&&i.gamepad.buttons[3].pressed);
-    if(!down)held=0;else if(!held)held=t;else if(t-held>700){s.end();return}s.requestAnimationFrame(watch)};
+  navigator.xr.requestSession=async(...a)=>{const s=await ask(...a);session=s;
+   /* The Quest browser normally ends VR itself on the menu button. Where it reports the button to the page instead (slot 7), end it here. */
+   const watch=()=>{if(session!==s)return;if([...s.inputSources].some(i=>i.handedness==='left'&&i.gamepad&&i.gamepad.buttons[7]&&i.gamepad.buttons[7].pressed)){s.end();return}s.requestAnimationFrame(watch)};
    s.requestAnimationFrame(watch);s.addEventListener('end',()=>{session=null;setTimeout(()=>ends.forEach(f=>f()),120)});vrButtons.forEach(b=>b.hidden=true);s.addEventListener('end',()=>vrButtons.forEach(b=>b.hidden=!canVR));starts.forEach(f=>f());return s};
  }
  /* vr: returns the game's own Enter VR button, which this one presses */
