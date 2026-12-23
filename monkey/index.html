@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Monkey Motorcar</title>
-<meta name="claude:search" content="A first-person 3D feeding game. You are a tiny circus monkey in a tiny car driving between circus tents, feeding giant elephants, giraffes, zebras, birds and acrobats by throwing snacks or holding them out. Plays by touch on a phone, with a VR mode for headsets.">
+<meta name="claude:search" content="A first-person 3D feeding game. You are a tiny circus monkey in a tiny car driving through a zoo and circus, feeding giant elephants, giraffes, hippos, lions, tigers, bears, penguins and birds, and firing a T-shirt cannon at excited fans. Plays by touch on a phone, with a VR mode for headsets.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#12102a;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
@@ -17,11 +17,12 @@ canvas{display:block}
 #card #vr{display:none}
 #card{overflow-y:auto;justify-content:safe center}
 </style></head><body>
-<div id="hud"></div><button id="skip">Next tent ▸</button><button id="horn">HONK</button>
-<div id="card"><h1>Monkey Motorcar</h1><p id="msg">Four tents. Everyone is hungry.</p>
+<div id="hud"></div><button id="skip">Next area ▸</button>
+<div id="card"><h1>Monkey Motorcar</h1><p id="msg">A zoo and circus. Everyone is hungry.</p>
 <p><b>Flick or tap</b> to throw.<br><b>Press and hold</b> to hold food out.<br><b>Drag the wheel</b> to steer.</p>
-<p style="font-size:13px;opacity:.8">In VR: trigger, swing and let go to throw. Reach out to hand-feed. Stick steers, grip honks, B or Y skips a tent.</p>
-<button id="go">Drive</button><button id="vr" hidden>Enter VR</button></div>
+<p style="font-size:13px;opacity:.8">In VR: either trigger: swing and let go to throw. Reach out to hand-feed. Stick steers, B or Y skips ahead one area. Trigger fires the T-shirt cannon.</p>
+<button id="go">Drive</button><button id="vr" hidden>Enter VR</button>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../shared/controls.js"></script>
 <script src="../shared/shell.js"></script>
@@ -29,8 +30,9 @@ canvas{display:block}
 <script>
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;R.xr.setReferenceSpaceType('local');document.body.prepend(R.domElement);
-const S=new T.Scene();S.background=new T.Color(0x12102a);S.fog=new T.Fog(0x12102a,30,95);
-const rig=new T.Group();S.add(rig);const cam=new T.PerspectiveCamera(75,1,.05,300);rig.add(cam);
+const S=new T.Scene();S.background=new T.Color(0x12102a);S.fog=new T.Fog(0x12102a,50,158);
+const MK=.6,EYE=1.7*MK,HEAD=new T.Vector3(0,EYE,4);
+const rig=new T.Group();rig.scale.setScalar(MK);S.add(rig);const cam=new T.PerspectiveCamera(75,1,.05,300);rig.add(cam);
 S.add(new T.HemisphereLight(0xfff1dd,0x554466,.9));const sun=new T.DirectionalLight(0xffe2b0,.55);sun.position.set(5,12,6);S.add(sun);
 
 const mats={},geos={};
@@ -38,15 +40,29 @@ const M=c=>typeof c=='number'?(mats[c]||(mats[c]=new T.MeshLambertMaterial({colo
 const B=c=>mats['b'+c]||(mats['b'+c]=new T.MeshBasicMaterial({color:c}));
 const geo=(k,f)=>geos[k]||(geos[k]=f());
 function mesh(g,c,p,x=0,y=0,z=0){const m=new T.Mesh(g,M(c));m.position.set(x,y,z);p.add(m);return m}
-const SPH=geo('s',()=>new T.SphereGeometry(1,14,10)),BOX=geo('b',()=>new T.BoxGeometry(1,1,1));
-const ball=(r,c,p,x,y,z)=>{const m=mesh(SPH,c,p,x,y,z);m.scale.setScalar(r);return m};
+const SPH=geo('s',()=>new T.SphereGeometry(1,20,14)),LOW=geo('l',()=>new T.SphereGeometry(1,10,8)),BOX=geo('b',()=>new T.BoxGeometry(1,1,1));
+const ball=(r,c,p,x,y,z)=>{const m=mesh(r<.14?LOW:SPH,c,p,x,y,z);m.scale.setScalar(r);return m};
 const oval=(a,b,c,col,p,x,y,z)=>{const m=mesh(SPH,col,p,x,y,z);m.scale.set(a,b,c);return m};
 const box=(w,h,d,c,p,x,y,z)=>{const m=mesh(BOX,c,p,x,y,z);m.scale.set(w,h,d);return m};
-const cyl=(a,b,h,c,p,x,y,z,n=10)=>mesh(geo([a,b,h,n].join(),()=>new T.CylinderGeometry(a,b,h,n)),c,p,x,y,z);
+const cyl=(a,b,h,c,p,x,y,z,n=14)=>mesh(geo([a,b,h,n].join(),()=>new T.CylinderGeometry(a,b,h,n)),c,p,x,y,z);
 function many(p,g,mat,n,f){const im=new T.InstancedMesh(g,mat,n),o=new T.Object3D(),col=new T.Color();
  for(let i=0;i<n;i++){o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);const c=f(i,o);o.updateMatrix();im.setMatrixAt(i,o.matrix);if(c!==undefined)im.setColorAt(i,col.setHex(c))}
  im.frustumCulled=false;p.add(im);return im}
 const white=new T.MeshLambertMaterial({color:0xffffff}),glow=new T.MeshBasicMaterial({color:0xffffff});
+
+const vmat=new T.MeshLambertMaterial({vertexColors:true});
+let baked=[];
+function bake(g,keep=true){g.updateMatrix();const list=g.children.filter(m=>m.isMesh&&!m.isInstancedMesh&&m.material.isMeshLambertMaterial&&!m.material.map&&!m.userData.live);
+ if(list.length<2)return g;const P=[],N=[],C=[];
+ for(const m of list){m.updateMatrix();const q=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();q.applyMatrix4(m.matrix);
+  const p=q.attributes.position.array,n=q.attributes.normal.array,c=m.material.color;for(let i=0;i<p.length;i++){P.push(p[i]);N.push(n[i])}for(let i=0;i<p.length/3;i++)C.push(c.r,c.g,c.b);q.dispose();g.remove(m)}
+ const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(P,3));o.setAttribute('normal',new T.Float32BufferAttribute(N,3));o.setAttribute('color',new T.Float32BufferAttribute(C,3));
+ if(keep)baked.push(o);g.add(new T.Mesh(o,vmat));return g}
+const cone=(a,h,c,p,x,y,z,rx=0,rz=0)=>{const m=cyl(.001,a,h,c,p,x,y,z,8);m.rotation.set(rx,0,rz);return m};
+function eye(p,x,y,z,r,iris=0x3a2416){ball(r,0xffffff,p,x,y,z);ball(r*.66,iris,p,x*.97,y,z+r*.55);ball(r*.4,0x0c0810,p,x*.96,y,z+r*.85);ball(r*.17,0xffffff,p,x*.96+r*.22,y+r*.3,z+r*1.15)}
+// put a head so that its mouth sits exactly on the point m, facing the monkey
+const tv=new T.Vector3();
+function place(head,m,lip){head.position.copy(m);head.lookAt(HEAD);tv.set(lip[0],lip[1],lip[2]).multiply(head.scale).applyQuaternion(head.quaternion);head.position.sub(tv)}
 
 // ---------- food ----------
 function food(kind,p){const g=new T.Group();p.add(g);
@@ -54,26 +70,46 @@ function food(kind,p){const g=new T.Group();p.add(g);
  if(kind==1){const c=cyl(.055,.008,.24,0xf2832b,g,0,0,0);c.rotation.z=1.2;for(const a of[-.4,0,.4])oval(.03,.09,.02,0x4fae3f,g,-.13,.06+a*.08,a*.05)}
  if(kind==2){for(let i=0;i<7;i++)ball(.028,[0xffe08a,0xc98a3a,0xfff3c8][i%3],g,rnd(-.06,.06),rnd(-.02,.05),rnd(-.06,.06))}
  if(kind==3){for(let i=0;i<3;i++){const s=oval(.04,.13,.04,0xffd93b,g,i*.045-.045,0,0);s.rotation.z=.9+i*.12}ball(.03,0x6b4a1e,g,-.11,.08,0)}
+ if(kind==4){const m=oval(.09,.075,.07,0x9a4a22,g,.04,0,0);cyl(.018,.018,.16,0xfff3d6,g,-.08,0,0).rotation.z=1.57;ball(.028,0xfff3d6,g,-.16,0,0)}
+ if(kind==5){const m=oval(.13,.08,.08,0x2f8f3a,g,0,-.02,0);oval(.115,.055,.085,0xff4f66,g,0,.02,0);for(let i=0;i<4;i++)ball(.011,0x2a1010,g,-.06+i*.04,.075,.02)}
+ if(kind==6){oval(.13,.05,.03,0x9fc4d8,g,0,0,0);const tl=cyl(.001,.055,.08,0x6f9ab5,g,-.16,0,0,6);tl.rotation.z=-1.57;ball(.012,0x101018,g,.08,.015,.03)}
+ if(kind==7){const c=[0xff3d7f,0x2ee6c4,0xffc21a,0x6a8dff][Math.random()*4|0];const roll=cyl(.075,.075,.2,c,g,0,0,0);roll.rotation.z=1.57;cyl(.078,.078,.04,0xffffff,g,0,0,0).rotation.z=1.57;g.userData.c=c}
  return g}
+function cannon(p){const g=new T.Group();p.add(g);const b=cyl(.075,.095,.42,0xc22a3a,g,0,0,-.08);b.rotation.x=1.57;
+ for(const z of[-.28,.1])mesh(new T.TorusGeometry(.088,.018,8,20),0xffcc33,g,0,0,z);ball(.07,0xffffff,g,0,0,-.28);cyl(.03,.035,.14,0x2b1a14,g,0,-.12,.04);ball(.085,0xffcc33,g,0,0,.13);return g}
 
 // ---------- world ----------
 const TENTS=[
- {name:'Elephant tent',food:0,z:-24,a:0xd4263c,b:0xfff3d6,floor:0xc99455,sky:0x4a1830},
- {name:'Giraffe and zebra tent',food:1,z:-104,a:0x2f9e6b,b:0xf7e8b0,floor:0xb9b46a,sky:0x1f4a3a},
- {name:'Aviary tent',food:2,z:-184,a:0x2e86d4,b:0xe8f6ff,floor:0x6fae78,sky:0x1e3f73},
- {name:'Acrobat tent',food:3,z:-264,a:0x6a3fc0,b:0xffd9f0,floor:0x4a3a7a,sky:0x221248}];
-const END=-312;
+ {kind:'elephant',name:'Elephant tent',sign:'ELEPHANTS',food:0,a:0xd4263c,b:0xfff3d6,floor:0xc99455,sky:0x4a1830,stop:8},
+ {kind:'savanna',name:'Savanna',sign:'SAVANNA',food:1,zoo:1,a:0x2f9e6b,b:0xf7e8b0,floor:0xc9b35e,sky:0xe58a4e,stop:6},
+ {kind:'hippo',name:'Hippo pond',sign:'HIPPOS',food:5,zoo:1,a:0x2b8f8a,b:0xd8f3e6,floor:0x86a85c,sky:0x4f9fc4,stop:7},
+ {kind:'cats',name:'Lions, tigers and bears',sign:'LIONS, TIGERS, BEARS',food:4,zoo:1,a:0xb5611f,b:0xffe2a8,floor:0xb58b5c,sky:0xc25a4a,stop:8},
+ {kind:'cove',name:'Penguin cove',sign:'PENGUINS + SEALS',food:6,zoo:1,a:0x3a7bd5,b:0xffffff,floor:0xdcefff,sky:0x35609c,stop:7},
+ {kind:'aviary',name:'Aviary tent',sign:'AVIARY',food:2,a:0x2e86d4,b:0xe8f6ff,floor:0x6fae78,sky:0x1e3f73,stop:6},
+ {kind:'acro',name:'Acrobat tent',sign:'ACROBATS',food:3,a:0x6a3fc0,b:0xffd9f0,floor:0x4a3a7a,sky:0x221248,stop:6,tip:'Throw while they flip'},
+ {kind:'shirts',name:'T-shirt blast',sign:'T-SHIRT BLAST',food:7,a:0xe0218a,b:0xfff04a,floor:0x3a2f55,sky:0x2a0f45,stop:8,tip:'Blast the fans going wild'}];
+TENTS.forEach((t,i)=>t.z=-24-60*i);
+const LAST=TENTS.length-1,END=TENTS[LAST].z-40,here=()=>TENTS[ti].kind;
 function plane(w,d,c,p,x,y,z){const m=mesh(new T.PlaneGeometry(w,d),c,p,x,y,z);m.rotation.x=-Math.PI/2;return m}
-plane(160,420,0x35502f,S,0,-.04,-170);plane(8,420,0x8a6f52,S,0,-.01,-170);
-many(S,SPH,glow,500,(i,o)=>{o.position.set(rnd(-90,90),rnd(18,70),rnd(-380,30));o.scale.setScalar(rnd(.08,.18));return 0xfff6d8});
+plane(160,640,0x35502f,S,0,-.04,-270);plane(8,640,0x8a6f52,S,0,-.01,-270);
+many(S,SPH,glow,500,(i,o)=>{o.position.set(rnd(-90,90),rnd(18,70),rnd(-560,30));o.scale.setScalar(rnd(.08,.18));return 0xfff6d8});
 // fairground lamps between tents, and a ferris wheel
-for(const t of TENTS){const g=S;for(let k=0;k<5;k++)for(const s of[-1,1]){const z=t.z+40-k*6;cyl(.08,.08,3.4,0x333344,g,s*4.6,1.7,z);ball(.28,B([0xfff2a8,0xff8fa3,0x8fe6ff][k%3]),g,s*4.6,3.5,z)}}
+for(const t of TENTS){const g=S;for(let k=0;k<5;k++)for(const s of[-1,1]){const z=t.z+35-k*2.5;cyl(.08,.08,3.4,0x333344,g,s*4.6,1.7,z);ball(.28,B([0xfff2a8,0xff8fa3,0x8fe6ff][k%3]),g,s*4.6,3.5,z)}}
 const ferris=new T.Group();ferris.position.set(-30,17,-70);ferris.rotation.y=.6;S.add(ferris);
 mesh(new T.TorusGeometry(13,.25,6,48),B(0xff8fa3),ferris);
 for(let i=0;i<10;i++){const a=i/10*6.283;const s=box(26,.12,.12,0x8888aa,ferris,0,0,0);s.rotation.z=a/2;ball(1,B([0xffcc33,0x7be0ff][i%2]),ferris,Math.cos(a)*13,Math.sin(a)*13,0)}
 
+function gate(g,t){const c=document.createElement('canvas');c.width=768;c.height=128;const q=c.getContext('2d');q.fillStyle='#ffcc33';q.fillRect(0,0,768,128);q.fillStyle='#4a0a18';q.fillRect(10,10,748,108);q.fillStyle='#fff';q.font='bold 66px system-ui';q.textAlign='center';q.textBaseline='middle';q.fillText(t.sign,384,68,720);
+ mesh(new T.PlaneGeometry(8.4,1.4),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}),g,0,8.9,23.6)}
+function zoo(g,t){
+ for(const s of[-1,1]){many(g,BOX,white,24,(i,o)=>{o.position.set(s*10.5,1.1,23-i*2);o.scale.set(.18,2.2,.18);return t.b});
+  for(const y of[1,1.9])box(.12,.14,48,t.a,g,s*10.5,y,0);
+  for(let i=0;i<6;i++){const z=20-i*8+rnd(-1,1),x=s*rnd(12.5,15);cyl(.3,.45,4,0x7a5232,g,x,2,z);oval(2.2,rnd(1.6,2.8),2.2,[0x3f9e4a,0x55b85a,0x2f8a55][i%3],g,x,5,z)}
+  many(g,SPH,white,26,(i,o)=>{o.position.set(s*rnd(7.8,10),.15,rnd(-22,22));o.scale.set(rnd(.3,.9),rnd(.2,.6),rnd(.3,.9));return 0x9a938a});
+  cyl(.35,.45,10,t.a,g,s*4.8,5,23.4)}
+ box(10.4,.4,.4,t.a,g,0,9.9,23.4)}
 function tent(t){const g=new T.Group();g.position.z=t.z;S.add(g);
- plane(30,48,t.floor,g,0,.01,0);
+ plane(30,48,t.floor,g,0,.01,0);gate(g,t);if(t.zoo){zoo(g,t);return g}
  for(const s of[-1,1]){
   many(g,BOX,white,24,(i,o)=>{o.position.set(s*14.5,6,23-i*2);o.scale.set(.4,12,2);return i%2?t.a:t.b});
   for(let r=0;r<3;r++)box(1.8,1+r*.3,46,0x4a3550,g,s*(9+r*1.8),.5+r*1.1,0);
@@ -96,55 +132,65 @@ function tent(t){const g=new T.Group();g.position.z=t.z;S.add(g);
 let eaters=[],groups=[],ti=0;
 function eater(g,need,o){const e=Object.assign({need,fed:0,chew:0,mouth:V(),rest:V(),hit:.9,speed:3,reach:true,g},o);eaters.push(e);
  e.pips=new T.Group();S.add(e.pips);e.dots=[];for(let i=0;i<need;i++)e.dots.push(ball(.14,B(0xffe14a),e.pips,(i-(need-1)/2)*.4,0,0));return e}
-const chain=(n,c)=>[...Array(n)].map(()=>ball(.1,c,S,0,-9,0));
+function chain(n,c){const list=[...Array(n)].map(()=>({position:V(0,-9,0),s:.1}));const im=new T.InstancedMesh(SPH,M(c),n);im.frustumCulled=false;S.add(im);list.im=im;return list}
+const mo=new T.Object3D();
+function flush(list){list.forEach((q,k)=>{mo.position.copy(q.position);mo.scale.setScalar(q.s);mo.updateMatrix();list.im.setMatrixAt(k,mo.matrix)});list.im.instanceMatrix.needsUpdate=true}
 function bend(list,a,b,c,r0,r1){list.forEach((s,k)=>{const u=k/(list.length-1),q=(1-u)*(1-u),r=2*u*(1-u),w=u*u;
- s.position.set(a.x*q+b.x*r+c.x*w,a.y*q+b.y*r+c.y*w,a.z*q+b.z*r+c.z*w);s.scale.setScalar(r0+(r1-r0)*u)})}
+ s.position.set(a.x*q+b.x*r+c.x*w,a.y*q+b.y*r+c.y*w,a.z*q+b.z*r+c.z*w);s.s=r0+(r1-r0)*u});flush(list)}
 
-function elephant(x,z,cloth){const Z=.68,side=Math.sign(x);const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(Z);S.add(g);const G=0x8f93a8,P=0xe79aa5;
- oval(4.2,4,5.2,G,g,0,7,-5);
- for(const lx of[-2.6,2.6])for(const lz of[-8,-2]){cyl(1.15,1.35,6,G,g,lx,3,lz);for(const t of[-.6,0,.6])ball(.3,0xf1e6d0,g,lx+t,.25,lz+1.2)}
- const head=new T.Group();head.position.set(0,9.6,-1);g.add(head);ball(2.7,G,head,0,0,0);
- const ears=[-1,1].map(k=>{const e=new T.Group();e.position.set(k*2,.3,-.3);head.add(e);oval(2.1,2.6,.34,G,e,k*1.6,0,0);oval(1.45,1.85,.2,P,e,k*1.6,0,.28);return e});
- for(const k of[-1,1]){ball(.52,0xffffff,head,k*1.15,.55,2.3);ball(.27,0x201018,head,k*1.12,.5,2.75);const tk=cyl(.05,.3,2.4,0xfff6e0,head,k*1.7,-1.9,2.1);tk.rotation.set(-.7,0,k*.25)}
+function elephant(x,z,cloth){const Z=.68,side=Math.sign(x);const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(Z);S.add(g);const G=0x9397ac,D=0x7d8197,P=0xeaa0ab,I=0xf6ead2;
+ oval(4.1,3.9,5,G,g,0,7,-5);oval(3.4,2.9,3,G,g,0,7.7,-2.2);oval(3.6,3.2,2.8,G,g,0,6.6,-8);
+ for(const lx of[-2.5,2.5])for(const lz of[-8,-2]){cyl(1.25,1.05,3.4,G,g,lx,4.6,lz);cyl(1.05,1.3,3,G,g,lx,1.7,lz);oval(1.45,.5,1.45,D,g,lx,.4,lz);for(const t of[-.65,0,.65])oval(.3,.34,.2,I,g,lx+t,.34,lz+1.34)}
+ cyl(.18,.3,3.6,D,g,0,6.6,-10.4).rotation.x=.4;ball(.5,0x4a4456,g,0,4.8,-11.1);
+ const head=new T.Group();head.position.set(0,9.6,-1);g.add(head);
+ ball(2.6,G,head,0,0,0);ball(1.5,G,head,-.95,1.5,.5);ball(1.5,G,head,.95,1.5,.5);ball(1,G,head,-1.5,-.9,1.4);ball(1,G,head,1.5,-.9,1.4);
+ const ears=[-1,1].map(k=>{const e=new T.Group();e.position.set(k*2,.3,-.3);head.add(e);oval(2.1,2.5,.3,G,e,k*1.6,.1,0);oval(1.3,1.3,.3,G,e,k*1.8,-1.7,0);oval(1.5,1.9,.18,P,e,k*1.55,.1,.24);oval(.9,.8,.18,P,e,k*1.7,-1.6,.24);bake(e);return e});
+ for(const k of[-1,1]){eye(head,k*1.2,.45,2.3,.5);const lid=oval(.62,.28,.45,D,head,k*1.2,1,2.35);lid.rotation.z=k*.12;
+  for(const [y,zz,a,w] of[[-1.7,2.2,-.55,.34],[-2.6,2.9,-1.05,.24],[-3.05,3.75,-1.45,.15]])cyl(w*.5,w,1.3,I,head,k*1.65,y,zz).rotation.x=a}
+ box(2.4,.22,2,cloth,head,0,2.75,0);cyl(.12,.95,1.8,cloth,head,0,3.7,0);cyl(.62,.7,.25,0xffcc33,head,0,3.4,0);ball(.32,0xffcc33,head,0,4.65,0);
  // mouth: dark opening, pink lip and tongue, and a jaw that drops
  const cave=oval(1.3,1,.5,B(0x3a0a18),head,0,-1.9,2.15),lip=mesh(new T.TorusGeometry(1,.17,8,28),0xd9677c,head,0,-1.9,2.62),
   tongue=oval(.75,.25,.55,0xff7f93,head,0,-2.3,2.45),jaw=oval(1.25,.5,.9,G,head,0,-2.6,1.9);
- box(2.6,.25,2.2,cloth,head,0,2.6,0);cyl(0,.9,1.8,cloth,head,0,3.6,0);ball(.3,0xffcc33,head,0,4.6,0);
- const tr=chain(24,G),carried=food(0,S);carried.scale.setScalar(3.2);carried.visible=false;
+ for(const m of[cave,lip,tongue,jaw])m.userData.live=1;bake(head);bake(g);
+ const tr=chain(44,G),carried=food(0,S);carried.scale.setScalar(2.4);carried.visible=false;
  const world=(a,b,c)=>V(x+a*Z,b*Z,z+c*Z);
- const tip=world(side*2,4,5);let open=.2;
- const e=eater(g,3,{rest:V(x-side*1,2.6,z+5),hit:1.2,pipAt:world(0,14.6,1),parts:[...tr,carried],maw:world(0,7.7,1.6),
-  anim(t){e.rest.set(x-side*1+Math.sin(t*1.2+x)*.5,(honk>0?1.8:2.5)+Math.sin(t*1.9+x)*.4,z+5);
+ const tip=world(side*2,4,5),root=world(side*.3,9,1.6);let open=.2;
+ const e=eater(g,3,{rest:V(x-side*1,2.2,z+5),hit:1.2,pipAt:world(0,14.6,1),parts:[tr.im,carried],maw:world(0,7.7,1.6),
+  anim(t){e.rest.set(x-side*1+Math.sin(t*1.2+x)*.5,2.2+Math.sin(t*1.9+x)*.4,z+5);
    ears.forEach((q,k)=>q.rotation.y=(k?-1:1)*Math.sin(t*2.2+x)*.35);
-   const eating=e.chew>0,carry=e.chew>.7,offered=e.mouth.distanceTo(e.rest)>1.2,coming=shots.some(q=>q.owner===e);
-   // open wide for incoming food, chew afterwards, and beg while waiting
+   const eating=e.chew>0,carry=e.chew>.7,offered=e.held,coming=shots.some(q=>q.owner===e);
    const want=carry||coming||offered?1:eating?.15+.55*Math.abs(Math.sin(t*14)):e.done?.12:.4+.45*Math.max(0,Math.sin(t*2+x));
    open+=(want-open)*Math.min(1,clockDt*10);
    cave.scale.set(1.3,.12+open*1.15,.5);lip.scale.set(1.3,.12+open*1.15,1);tongue.position.y=-2-open*.75;tongue.visible=open>.3;jaw.position.y=-2.45-open*1.15;
-   const to=carry?e.maw:e.done?world(side*3,12.5+Math.sin(t*3),4):eating?world(side*3,4.5,4):e.mouth;
-   tip.lerp(to,Math.min(1,clockDt*(carry?9:4)));
+   // the end of the trunk goes exactly where the food is
+   if(e.held&&!carry)tip.copy(e.mouth);else tip.lerp(carry?e.maw:e.done?world(side*3,12.5+Math.sin(t*3),4):eating?world(side*3,4.5,4):e.mouth,Math.min(1,clockDt*(carry?9:4)));
    carried.visible=carry&&tip.distanceTo(e.maw)>.5;carried.position.copy(tip);
-   bend(tr,world(side*.3,9,1.6),V((x+tip.x)/2+side*2.4,6.2*Z+(carry?-1:0),z+5.5*Z),tip,.8,.3)}});
+   bend(tr,root,V((x+tip.x)/2+side*2.4,6.2*Z+(carry?-1:0),z+5.5*Z),tip,.8,.17);
+   tr.forEach((q,k)=>{if(k%3==1&&k<40)q.s*=1.07});flush(tr)}});
  e.mouth.copy(e.rest)}
 
-function giraffe(x,z,phase){const g=new T.Group();g.position.set(x,0,z);S.add(g);const Y=0xf2b94b,Br=0x8a5324,s=-Math.sign(x);
- oval(1.5,1.7,2.4,Y,g,0,5.6,-1.5);
- for(const lx of[-.9,.9])for(const lz of[-3,0]){cyl(.3,.22,5,Y,g,lx,2.5,lz);cyl(.28,.32,.35,Br,g,lx,.18,lz)}
- for(let i=0;i<22;i++){const a=rnd(0,6.28),b=rnd(-.8,.9);ball(rnd(.25,.42),Br,g,Math.cos(a)*Math.sqrt(1-b*b)*1.33,5.6+b*1.5,-1.5+Math.sin(a)*Math.sqrt(1-b*b)*2.13)}
- const neck=chain(24,Y),spots=chain(8,Br);
+function patches(){const c=document.createElement('canvas');c.width=256;c.height=128;const q=c.getContext('2d');q.fillStyle='#f6cc6a';q.fillRect(0,0,256,128);q.fillStyle='#a5612a';
+ for(let j=0;j<4;j++)for(let i=0;i<8;i++){const x=i*32+(j%2)*16+16,y=j*32+16;q.beginPath();for(let k=0;k<6;k++){const a=k/6*6.283,d=rnd(11,15);q[k?'lineTo':'moveTo'](x+Math.cos(a)*d,y+Math.sin(a)*d)}q.fill()}
+ return new T.CanvasTexture(c)}
+const GM=new T.MeshLambertMaterial({map:patches()});
+function giraffe(x,z,phase){const g=new T.Group();g.position.set(x,0,z);S.add(g);const Y=0xf2b94b,Br=0x7a4a20,s=-Math.sign(x);
+ oval(1.35,1.6,2.3,GM,g,0,5.5,-1.5);oval(1,1.4,1.1,GM,g,0,6.1,-.1);
+ for(const lx of[-.85,.85])for(const lz of[-3,0]){cyl(.42,.22,2.6,GM,g,lx,3.9,lz);ball(.27,Y,g,lx,2.6,lz);cyl(.2,.17,2.4,0xf7dda4,g,lx,1.4,lz);cyl(.24,.34,.4,0x3a2416,g,lx,.2,lz)}
+ cyl(.07,.12,2.4,Y,g,0,4.6,-3.8).rotation.x=.3;oval(.22,.55,.22,0x3a2416,g,0,3.2,-4.15);bake(g);
+ const neck=chain(34,GM),mane=chain(16,Br);
  const head=new T.Group();S.add(head);
- oval(.55,.55,.8,Y,head,0,0,0);oval(.4,.34,.55,0xe9cf94,head,0,-.18,.7);
- for(const k of[-1,1]){ball(.17,0xffffff,head,k*.42,.2,.35);ball(.09,0x1a1020,head,k*.46,.2,.49);cyl(.06,.06,.55,Y,head,k*.2,.7,-.2);ball(.14,Br,head,k*.2,1,-.2);oval(.34,.15,.08,Y,head,k*.75,.25,-.3);ball(.05,Br,head,k*.16,-.1,1.22)}
- const tongue=oval(.11,.07,.5,0x5a3a7a,head,0,-.46,1.05);tongue.visible=false;
- const base=V(x,6.4,z),pos=V(x*.6,8,z+3);
- const e=eater(g,2,{rest:V(x*.3,3,z+6),hit:1,pipAt:V(x*.8,11,z+2),parts:[head,...neck,...spots],
-  anim(t){e.rest.set(x*.3+Math.sin(t*.9+phase)*.9,(honk>0?2.2:3.1)+Math.sin(t*1.4+phase)*.9,z+6);
-   const to=e.done?V(x*.8,9.5+Math.sin(t*3)*.4,z+2):e.chew>0?V(x*.6,5.5,z+3):e.mouth;
-   // the head sits just behind the mouth
-   pos.lerp(to.clone().add(V(-s*.2,.45,-1.1)),Math.min(1,clockDt*3));head.position.copy(pos);head.lookAt(rig.position.x,1.5,rig.position.z);
-   const mid=V((base.x+pos.x)/2,Math.max(base.y,pos.y)+2.2,(base.z+pos.z)/2);
-   bend(neck,base,mid,pos,.62,.36);spots.forEach((q,k)=>{q.position.copy(neck[2+k*2].position).add(V(s*.3,.2,.25));q.scale.setScalar(.22)});
-   tongue.visible=e.mouth.distanceTo(hand0)<1.3&&!e.done}});
+ oval(.52,.55,.7,Y,head,0,.05,0);oval(.38,.34,.6,0xf0d294,head,0,-.14,.7);oval(.3,.16,.3,0x6b4a3a,head,0,-.3,1.08);
+ for(const k of[-1,1]){eye(head,k*.4,.24,.42,.17);oval(.2,.07,.14,0x8a5324,head,k*.42,.45,.45);for(const d of[-.08,.04,.16])cone(.015,.14,0x1a1020,head,k*.4+d*k,.43,.6,.8,-k*d*2);
+  cyl(.07,.1,.55,Y,head,k*.2,.72,-.15);ball(.14,0x4a2c14,head,k*.2,1.02,-.15);const ear=oval(.36,.15,.08,Y,head,k*.72,.3,-.25);ear.rotation.z=k*.35;oval(.22,.08,.05,0xe9a39a,head,k*.74,.31,-.18);ball(.045,0x3a2416,head,k*.15,-.04,1.25)}
+ const tongue=oval(.11,.06,.34,0x6a4a8a,head,0,-.34,1.15);tongue.userData.live=1;tongue.visible=false;bake(head);
+ const base=V(x,6.3,z),lipAt=[0,-.3,1.3];
+ const e=eater(g,2,{rest:V(x*.3,2.8,z+6),hit:1,pipAt:V(x*.8,11,z+2),parts:[head,neck.im,mane.im],
+  anim(t){e.rest.set(x*.3+Math.sin(t*.9+phase)*.9,2.8+Math.sin(t*1.4+phase)*.8,z+6);
+   const to=e.done?V(x*.8,9.5+Math.sin(t*3)*.4,z+3):e.chew>0?V(x*.6,5.5,z+4):e.mouth;
+   if(!e.pos)e.pos=to.clone();if(e.held)e.pos.copy(to);else e.pos.lerp(to,Math.min(1,clockDt*5));place(head,e.pos,lipAt);
+   const p=head.position,mid=V((base.x+p.x)/2,Math.max(base.y,p.y)+2.2,(base.z+p.z)/2);
+   bend(neck,base,mid,p,.6,.31);mane.forEach((q,k)=>{q.position.copy(neck[k*2].position);q.position.z-=neck[k*2].s*.85;q.position.y+=neck[k*2].s*.45;q.s=.15});flush(mane);
+   tongue.visible=e.held}});
  e.mouth.copy(e.rest)}
 
 function stripes(){const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d');q.fillStyle='#fff';q.fillRect(0,0,128,128);q.fillStyle='#161218';
@@ -152,33 +198,41 @@ function stripes(){const c=document.createElement('canvas');c.width=c.height=128
  return new T.CanvasTexture(c)}
 const ZM=new T.MeshLambertMaterial({map:stripes()});
 function zebra(x,z,phase){const g=new T.Group();g.position.set(x,0,z);S.add(g);const s=-Math.sign(x);g.rotation.y=s*.7;
- oval(.65,.7,1.15,ZM,g,0,1.45,-.3);
- for(const lx of[-.34,.34])for(const lz of[-1,.4]){cyl(.14,.11,1.1,ZM,g,lx,.55,lz);cyl(.13,.15,.16,0x161218,g,lx,.08,lz)}
- const tail=cyl(.05,.12,.9,0x161218,g,0,1.4,-1.5);tail.rotation.x=.5;
- const neck=chain(12,ZM),mane=chain(8,0x161218);const head=new T.Group();S.add(head);
- oval(.32,.34,.55,ZM,head,0,0,0);oval(.23,.21,.3,0x2a2228,head,0,-.1,.48);
- for(const k of[-1,1]){ball(.1,0xffffff,head,k*.25,.14,.2);ball(.055,0x111111,head,k*.28,.14,.28);const ear=oval(.09,.24,.06,ZM,head,k*.2,.45,-.2);ear.rotation.z=-k*.25}
- g.updateMatrixWorld();const base=V(x+s*.3,1.8,z+.2),pos=V(x*.8,2.3,z+1);
- const e=eater(g,1,{rest:V(x*.45,1.45,z+2.2),hit:.75,pipAt:V(x,3.4,z),parts:[head,...neck,...mane],
-  anim(t){e.rest.set(x*.45+Math.sin(t*1.6+phase)*.3,1.45+Math.sin(t*2.3+phase)*.25+(honk>0?.3:0),z+2.2);
-   const to=e.done?V(x*.9,2.6+Math.abs(Math.sin(t*5+phase))*.3,z+.6):e.mouth;
-   pos.lerp(to.clone().add(V(-s*.15,.15,-.6)),Math.min(1,clockDt*4));head.position.copy(pos);head.lookAt(rig.position.x,1.3,rig.position.z);
-   bend(neck,base,V((base.x+pos.x)/2,Math.max(base.y,pos.y)+.6,(base.z+pos.z)/2),pos,.36,.24);
-   mane.forEach((q,k)=>{q.position.copy(neck[1+k].position).add(V(0,.3,-.05));q.scale.setScalar(.11)})}});
+ oval(.62,.66,.9,ZM,g,0,1.42,-.3);oval(.56,.62,.55,ZM,g,0,1.5,.3);oval(.6,.66,.6,ZM,g,0,1.46,-.9);
+ for(const lx of[-.34,.34])for(const lz of[-1,.4]){cyl(.2,.1,.7,ZM,g,lx,.9,lz);ball(.11,0xf2f0ee,g,lx,.56,lz);cyl(.095,.085,.45,ZM,g,lx,.34,lz);cyl(.11,.15,.17,0x161218,g,lx,.085,lz)}
+ cyl(.04,.07,.7,0xf2f0ee,g,0,1.35,-1.55).rotation.x=.35;oval(.12,.32,.12,0x161218,g,0,.9,-1.68);bake(g);
+ const neck=chain(20,ZM),mane=chain(14,0x161218);const head=new T.Group();S.add(head);
+ oval(.3,.33,.46,ZM,head,0,.02,0);oval(.22,.24,.34,ZM,head,0,-.07,.38);oval(.21,.18,.22,0x2a2228,head,0,-.12,.62);
+ for(const k of[-1,1]){eye(head,k*.23,.16,.24,.1);ball(.04,0x0c0810,head,k*.11,-.07,.82);const ear=cone(.11,.42,0xf2f0ee,head,k*.2,.46,-.18,0,-k*.3);cone(.06,.28,0x2a2228,head,k*.2,.45,-.12,0,-k*.3)}
+ for(let i=0;i<4;i++)cone(.07,.24,0x161218,head,0,.38-i*.02,-.02-i*.1,-.3);bake(head);
+ g.updateMatrixWorld();const base=V(x+s*.3,1.75,z+.2),lipAt=[0,-.14,.8];
+ const e=eater(g,1,{rest:V(x*.45,1.25,z+2.6),hit:.75,pipAt:V(x,3.4,z),parts:[head,neck.im,mane.im],
+  anim(t){e.rest.set(x*.45+Math.sin(t*1.6+phase)*.3,1.25+Math.sin(t*2.3+phase)*.2,z+2.6);
+   const to=e.done?V(x*.9,2.6+Math.abs(Math.sin(t*5+phase))*.3,z+1.2):e.mouth;
+   if(!e.pos)e.pos=to.clone();if(e.held)e.pos.copy(to);else e.pos.lerp(to,Math.min(1,clockDt*6));place(head,e.pos,lipAt);
+   const ddx=e.pos.x-e.rest.x,ddz=e.pos.z-e.rest.z,near=Math.min(1,Math.hypot(ddx,ddz)),dx=e.done?0:ddx-.65*(x-e.rest.x)*near,dz=e.done?0:ddz;g.position.set(x+dx,0,z+dz);
+   const p=head.position,b=V(base.x+dx,base.y,base.z+dz);bend(neck,b,V((b.x+p.x)/2,Math.max(b.y,p.y)+.6,(b.z+p.z)/2),p,.34,.21);
+   mane.forEach((q,k)=>{q.position.copy(neck[3+k].position);q.position.y+=neck[3+k].s*.95;q.s=.09});flush(mane)}});
  e.mouth.copy(e.rest)}
 
-function bird(i,z){const col=[0xff4d5e,0xffc93c,0x35c4ff,0x52d273,0xff86d0,0xff8a3d][i%6];const g=new T.Group();S.add(g);
- oval(.17,.17,.27,col,g,0,0,0);ball(.14,col,g,0,.16,.2);const k=cyl(0,.055,.15,0xffa21f,g,0,.14,.38);k.rotation.x=Math.PI/2;
- for(const s of[-1,1])ball(.03,0x111111,g,s*.09,.2,.3);const tail=oval(.09,.025,.22,col,g,0,.02,-.36);
- const wings=[-1,1].map(s=>{const w=new T.Group();w.position.set(s*.12,.05,0);g.add(w);oval(.3,.025,.15,col,w,s*.27,0,0);return w});
- const e=eater(g,1,{hit:.6,speed:4.5,pipAt:null,parts:[g],
-  anim(t){const a=t*(.5+i*.07)+i*1.05;e.rest.set(Math.sin(a)*(1.6+i%3*.7),2.2+Math.sin(a*2+i)*.7+(i%2)*.7-(honk>0?.5:0),z+3+Math.cos(a)*1.6);
-   const perched=e.mouth.distanceTo(hand0)<.5||e.mouth.distanceTo(hand1)<.5;
-   const to=e.done?V(Math.sin(a)*5,6+Math.sin(a*2),z+Math.cos(a)*4):e.mouth;
-   const prev=g.position.clone();g.position.lerp(to,Math.min(1,clockDt*5));
-   if(perched||e.chew>0)g.lookAt(rig.position.x,1.4,rig.position.z);else if(prev.distanceTo(g.position)>.002)g.lookAt(g.position.clone().multiplyScalar(2).sub(prev));
+function bird(i,z){const col=[0xff4d5e,0xffc93c,0x35c4ff,0x52d273,0xff86d0,0xff8a3d][i%6],dk=[0xb52a44,0xd98f14,0x1c7fc4,0x2a9450,0xc94a98,0xc75a1a][i%6],SC=.85;const g=new T.Group();g.scale.setScalar(SC);S.add(g);
+ oval(.16,.17,.25,col,g,0,0,0);oval(.12,.13,.17,0xfff1d0,g,0,-.05,.1);ball(.14,col,g,0,.17,.18);
+ cone(.06,.16,0xffa21f,g,0,.15,.37,Math.PI/2);cone(.035,.08,0xd9801a,g,0,.09,.33,Math.PI/2);
+ for(const s of[-1,1]){eye(g,s*.085,.21,.27,.035);oval(.04,.025,.03,0xff9a9a,g,s*.12,.14,.25);cyl(.012,.012,.12,0xd9801a,g,s*.07,-.2,0);box(.06,.015,.1,0xd9801a,g,s*.07,-.26,.03)}
+ for(let k=-1;k<=1;k++){const c=cone(.028,.16,dk,g,k*.045,.33,.14,-.4,-k*.4);const t=oval(.045,.016,.2,k?dk:col,g,k*.07,.01,-.35);t.rotation.y=k*.3}
+ const wings=[-1,1].map(s=>{const w=new T.Group();w.position.set(s*.12,.05,0);g.add(w);oval(.2,.03,.14,col,w,s*.17,0,0);for(let k=0;k<3;k++){const f=oval(.17,.018,.045,dk,w,s*.33,-.005,.07-k*.075);f.rotation.y=s*(.1+k*.2)}bake(w);return w});
+ bake(g);const off=V(0,.12,.44).multiplyScalar(SC);
+ const e=eater(g,1,{hit:.6,speed:6,pipAt:null,parts:[g],
+  anim(t){const a=t*(.5+i*.07)+i*1.05;e.rest.set(Math.sin(a)*(1.6+i%3*.7),1.8+Math.sin(a*2+i)*.6+(i%2)*.6,z+3+Math.cos(a)*1.6);
+   if(!e.pos)e.pos=e.rest.clone();const to=e.done?V(Math.sin(a)*5,6+Math.sin(a*2),z+Math.cos(a)*4):e.mouth;
+   const prev=e.pos.clone();if(e.held)e.pos.copy(to);else e.pos.lerp(to,Math.min(1,clockDt*7));
+   const perched=e.held||e.chew>0;
+   if(perched||e.pos.distanceTo(hand0)<.6){g.position.copy(e.pos);g.lookAt(HEAD)}else if(prev.distanceTo(e.pos)>.002){g.position.copy(e.pos);g.lookAt(e.pos.clone().multiplyScalar(2).sub(prev))}
+   // the beak, not the belly, goes to the food
+   g.position.copy(e.pos).sub(off.clone().applyQuaternion(g.quaternion));
+   g.rotateX(perched?Math.max(0,Math.sin(t*18))*.08:0);
    wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*(perched?.15:Math.sin(t*16+i)*.8))}});
- e.rest.set(0,3,z+3);e.mouth.copy(e.rest);g.position.copy(e.rest)}
+ e.rest.set(0,3,z+3);e.mouth.copy(e.rest)}
 function aviary(z,g){for(const [x,dz] of[[-5,-4],[5,-6],[-6,5],[6,3],[0,-9]]){cyl(.3,.45,5,0x7a5232,g,x,2.5,dz);for(let i=0;i<5;i++)ball(rnd(.9,1.5),[0x3f9e4a,0x55b85a,0x2f8a55][i%3],g,x+rnd(-1,1),5+rnd(-.5,1.3),dz+rnd(-1,1));cyl(.09,.09,2.4,0x7a5232,g,x*.72,3,dz).rotation.z=1.57}
  many(g,SPH,white,80,(i,o)=>{o.position.set((i%2?1:-1)*rnd(3.6,8),.2,rnd(-22,22));o.scale.setScalar(rnd(.12,.25));return[0xff7aa8,0xffe05c,0xffffff][i%3]});
  for(let i=0;i<6;i++)bird(i,z)}
@@ -188,43 +242,169 @@ function acrobat(i,z){const suit=[0xff3d7f,0x2ee6c4,0xffc21a][i],x=[-3,3,0][i],d
  oval(.34,.55,.28,suit,body,0,0,0);ball(.3,0xd99a72,body,0,.85,0);ball(.27,0x3a2416,body,0,1,-.08);for(const s of[-1,1]){ball(.06,0x111111,body,s*.11,.9,.27);
   const a=cyl(.08,.08,.8,0xd99a72,body,s*.4,.55,.1);a.rotation.z=-s*.7;ball(.13,0xffffff,body,s*.68,.86,.12);const l=cyl(.11,.09,.9,suit,body,s*.2,-.85,0);l.rotation.z=s*.18}
  const ropes=[-1,1].map(s=>cyl(.03,.03,1,0xdddddd,g,0,0,0)),bar=cyl(.06,.06,1.5,0xffcc33,g,0,0,0);bar.rotation.z=1.57;
- const ring=mesh(new T.TorusGeometry(.95,.08,8,32),B(0xffee55),g);
  const e=eater(g,1,{hit:1,reach:false,pipAt:null,parts:[g],open:false,
   anim(t){const w=t*1.25+ph,a=Math.sin(w)*.62;const c=V(pivot.x+Math.sin(a)*L*.55,pivot.y-Math.cos(a)*L,pivot.z+Math.sin(a)*L*.7);
    e.open=!e.done&&Math.abs(Math.sin(w))>.82;
    body.position.copy(c);body.rotation.set(e.open||e.done?t*5:0,0,0);e.mouth.copy(c);e.rest.copy(c);
-   ring.position.copy(c);ring.visible=e.open;ring.lookAt(rig.position.x,1.7,rig.position.z);
    bar.position.set(c.x,c.y+1.05,c.z);ropes.forEach((r,k)=>{const top=V(pivot.x+(k?.75:-.75),15,pivot.z),bot=V(c.x+(k?.75:-.75),c.y+1.05,c.z);
     r.position.copy(top).add(bot).multiplyScalar(.5);r.scale.y=top.distanceTo(bot);r.quaternion.setFromUnitVectors(V(0,1,0),top.sub(bot).normalize())})}})}
 function acrobats(z,g){cyl(2.6,3,.5,0xd4263c,g,0,.25,-8,24);mesh(new T.TorusGeometry(2.6,.15,8,32),B(0xffcc33),g,0,.55,-8).rotation.x=1.57;
  for(const s of[-1,1]){cyl(.2,.2,15,0xbbbbcc,g,s*7,7.5,-1);box(2,.2,2,0xd4263c,g,s*6.4,9,-1)}
  for(let i=0;i<3;i++)acrobat(i,z)}
 
+// ---------- zoo animals ----------
+const tigerMat=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d');q.fillStyle='#f28a22';q.fillRect(0,0,128,128);q.fillStyle='#1d120c';
+ for(let i=0;i<9;i++){const x=i*15+4;q.beginPath();q.moveTo(x,0);q.quadraticCurveTo(x+14,40,x+2,74);q.quadraticCurveTo(x+4,36,x-5,0);q.fill();q.fillRect(x+5,100,4,28)}
+ return new T.MeshLambertMaterial({map:new T.CanvasTexture(c)})})();
+const KINDS={
+ lion:{body:0xe0a84e,head:0xecb85c,muzzle:0xfff0d0,size:1.4,y:1.8,need:3},
+ tiger:{body:tigerMat,head:tigerMat,face:0xf28a22,muzzle:0xfff6ea,size:1.4,y:1.8,need:3},
+ bear:{body:0x7a4a2a,head:0x8a5632,muzzle:0xd9b48a,size:1.7,y:3,need:3},
+ hippo:{body:0x93839f,head:0xa290ad,muzzle:0xcf9db0,size:1.6,y:1.5,need:3}};
+// a body that stays put and a head with a dropping jaw that can come to your hand
+function beast(kind,x,z,phase){const K=KINDS[kind],Z=K.size,hip=kind=='hippo',bear=kind=='bear',lion=kind=='lion',tiger=kind=='tiger',side=Math.sign(x);
+ const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(Z);g.rotation.y=-side*.45;S.add(g);const fc=K.face||K.head,paw=tiger?0xf28a22:K.body;
+ if(bear){oval(.95,1.3,.85,K.body,g,0,1.5,-.6);oval(.75,.7,.7,K.body,g,0,2.3,-.5);oval(.6,.85,.3,K.muzzle,g,0,1.35,.14);
+  for(const s of[-1,1]){oval(.45,.5,.8,K.body,g,s*.7,.45,-.3);oval(.33,.28,.45,K.body,g,s*.75,.28,.5);oval(.22,.2,.06,K.muzzle,g,s*.75,.27,.94);for(const t of[-.18,0,.18])ball(.075,K.muzzle,g,s*.75+t,.48,.9);
+   oval(.3,.8,.3,K.body,g,s*.98,1.75,-.1).rotation.z=s*.35;ball(.26,K.body,g,s*1.22,1.05,.08);for(const t of[-.11,0,.11])cone(.035,.14,0xfff3d6,g,s*1.22+t,.86,.24,2.6)}}
+ else{const b=hip?[1.25,.95,1.65]:[.72,.7,1.3];oval(b[0],b[1],b[2],K.body,g,0,hip?1.05:1.2,-1.2);oval(b[0]*.9,b[1]*1.05,b[2]*.5,K.body,g,0,hip?1.12:1.3,-.3);
+  for(const lx of[-.55,.55])for(const lz of[-2,-.3]){const X=lx*(hip?1.4:1);cyl(hip?.34:.26,hip?.3:.16,hip?.6:.95,K.body,g,X,hip?.34:.55,lz);oval(hip?.36:.25,.15,hip?.38:.33,paw,g,X,.13,lz+.1);for(const t of[-.13,0,.13])ball(hip?.08:.06,hip?0xf6ead2:K.muzzle,g,X+t,.11,lz+(hip?.45:.4))}
+  if(hip){cyl(.04,.1,.5,K.body,g,0,1.3,-2.95).rotation.x=.3}else{for(let i=0;i<8;i++){const u=i/7;ball(.11-u*.02,tiger&&i%2?0x1d120c:paw,g,0,1.5+Math.sin(u*2.6)*.8,-2.45-u*.85)}ball(.2,lion?0x8a4a1c:0x1d120c,g,0,1.95,-3.38)}}
+ bake(g);
+ const head=new T.Group(),jaw=new T.Group();head.scale.setScalar(Z);S.add(head);head.add(jaw);
+ if(hip){oval(.66,.5,.55,K.head,head,0,.22,-.15);oval(.5,.34,.4,K.head,head,0,.2,.3);oval(.74,.3,.5,K.muzzle,head,0,.14,.7);
+  for(const s of[-1,1]){ball(.2,K.head,head,s*.38,.6,-.12);eye(head,s*.38,.66,.04,.1);oval(.14,.08,.12,K.head,head,s*.38,.77,.04);oval(.11,.18,.07,K.head,head,s*.6,.74,-.38);oval(.06,.11,.03,0xe79aa5,head,s*.6,.74,-.32);
+   ball(.13,K.muzzle,head,s*.32,.36,.98);ball(.055,0x4a2a44,head,s*.32,.43,1.07);cyl(.05,.08,.26,0xfff6e0,head,s*.47,-.12,1)}}
+ else{if(lion){for(let j=0;j<2;j++)for(let i=0;i<18;i++){const a=i/18*6.283+j*.17,d=j?.64:.8;const tuft=cone(.2-j*.02,.55-j*.08,[0x8a4a1c,0xa45c22,0x754016][(i+j)%3],head,Math.cos(a)*d,Math.sin(a)*d*.95,-.3+j*.14,0,a-Math.PI/2)}ball(.74,0x8a4a1c,head,0,0,-.35)}
+  oval(.62,.58,.52,K.head,head,0,.1,0);for(const s of[-1,1]){oval(.3,.24,.3,tiger?K.muzzle:K.head,head,s*.36,-.1,.18);oval(.2,.16,.22,K.muzzle,head,s*.13,-.08,.52)}
+  oval(.17,.12,.2,fc,head,0,.12,.52);oval(.11,.075,.08,bear?0x1a0e0a:0x5a2a24,head,0,.05,.73);box(.02,.11,.02,0x4a2418,head,0,-.04,.74);
+  for(const s of[-1,1]){eye(head,s*.25,.27,.43,.115,bear?0x3a2416:0x9a6a12);const br=oval(.14,.035,.08,bear?0x5a341c:0x7a4416,head,s*.26,.44,.47);br.rotation.z=-s*.06;
+   const ex=s*(bear?.5:.44);ball(bear?.23:.18,fc,head,ex,.64,-.08);ball(bear?.13:.11,bear?K.muzzle:0xe79aa5,head,ex,.64,.07);cone(.045,.17,0xffffff,head,s*.17,-.27,.6,Math.PI);
+   if(!bear)for(const [dy,a] of[[-.03,.12],[-.1,-.02],[-.17,-.16]]){const w=cyl(.006,.006,.5,0xffffff,head,s*.5,dy,.52);w.rotation.z=Math.PI/2+s*a}}
+  if(tiger)for(const [sx,sy,a] of[[-.14,.55,.3],[0,.6,0],[.14,.55,-.3]]){const m=box(.045,.17,.03,0x1d120c,head,sx,sy,.38);m.rotation.set(-.5,0,a)}}
+ const cave=oval(.01,.01,.01,B(0x3a0a18),head,0,-.3,.3);
+ jaw.position.set(0,-.3,-.1);const jw=hip?.66:.32;oval(jw,hip?.17:.11,hip?.6:.42,K.face||K.head,jaw,0,-.08,hip?.6:.4);oval(jw*.75,.06,hip?.48:.3,0xff7f93,jaw,0,.02,hip?.6:.42);
+ for(const s of[-1,1])cone(.04,.13,0xfff6e0,jaw,s*jw*.6,.06,hip?1.05:.7);bake(jaw);bake(head);
+ const neck=bear||hip?[]:chain(14,K.body);let open=.2;
+ const rest=V(x*.6,K.y,z+(bear?1.8:2.8)),base=V(x*.85,hip?1.3:1.7+(bear?.6:0),z),lipAt=hip?[0,-.08,1.15]:[0,-.3,.68];
+ const e=eater(g,K.need,{rest:rest.clone(),hit:1.15,pipUp:hip?2.2:2,parts:neck.im?[head,neck.im]:[head],
+  anim(t){e.rest.set(rest.x+Math.sin(t*1.1+phase)*.35,rest.y+Math.sin(t*1.7+phase)*.2,rest.z);
+   const carry=e.chew>.5,eating=e.chew>0,coming=shots.some(q=>q.owner===e);
+   const want=carry||coming||e.held?1:eating?.1+.3*Math.abs(Math.sin(t*14)):e.done?.05:.2+.7*Math.max(0,Math.sin(t*1.7+phase*2));
+   open+=(want-open)*Math.min(1,clockDt*10);jaw.rotation.x=open*(hip?1:.75);cave.scale.set(jw*.9,open*(hip?.42:.26),hip?.55:.3);cave.position.set(0,-.3-open*.1,hip?.45:.3);
+   const to=e.done?base.clone().add(V(0,.4+Math.abs(Math.sin(t*3+phase))*.3,2)):e.mouth;
+   if(!e.pos)e.pos=to.clone();if(e.held)e.pos.copy(to);else e.pos.lerp(to,Math.min(1,clockDt*5));head.scale.setScalar(Z*(.68+.32*Math.max(0,Math.min(1,(e.pos.distanceTo(HEAD)-1.5)/4))));place(head,e.pos,lipAt);
+   if(neck.length){const p=head.position;bend(neck,base,V((base.x+p.x)/2,(base.y+p.y)/2+.3,(base.z+p.z)/2),p,.52*Z,.32*Z)}}});
+ e.mouth.copy(e.rest)}
+function penguin(x,z,i){const g=new T.Group();g.position.set(x,0,z);S.add(g);const K=0x1b2233,W=0xffffff,O=0xffa21f;
+ oval(.38,.55,.36,K,g,0,.62,0);oval(.3,.48,.2,W,g,0,.58,.22);oval(.2,.1,.12,0xffd35a,g,0,.98,.27);
+ for(const s of[-1,1]){oval(.19,.06,.26,O,g,s*.19,.06,.2);for(const t of[-.09,0,.09])cone(.035,.13,O,g,s*.19+t,.05,.46,Math.PI/2)}cone(.12,.3,K,g,0,.2,-.38,-1.9);
+ const wings=[-1,1].map(s=>{const w=new T.Group();w.position.set(s*.34,.88,0);g.add(w);oval(.07,.36,.16,K,w,s*.04,-.28,0);return w});bake(g);
+ const head=new T.Group();S.add(head);ball(.29,K,head,0,0,0);for(const s of[-1,1]){oval(.14,.17,.09,W,head,s*.12,.03,.21);oval(.07,.11,.05,0xffd35a,head,s*.25,-.06,.1);eye(head,s*.11,.07,.26,.07,K)}
+ cone(.08,.27,O,head,0,-.04,.38,Math.PI/2);const low=cone(.06,.2,0xe0821a,head,0,-.11,.34,Math.PI/2);low.userData.live=1;bake(head);
+ const neck=chain(9,K),base=V(x,1.05,z),lipAt=[0,-.07,.5];
+ const e=eater(g,2,{hit:.75,speed:5,pipUp:.8,parts:[g,head,neck.im],
+  anim(t){e.rest.set(x*.8+Math.sin(t*1.4+i)*.25,1.4+Math.sin(t*3+i)*.1,z+.6);
+   const to=e.done?V(x,1.6,z+.6):e.mouth;if(!e.pos)e.pos=to.clone();if(e.held)e.pos.copy(to);else e.pos.lerp(to,Math.min(1,clockDt*6));
+   place(head,e.pos,lipAt);g.position.set(head.position.x,e.done?Math.abs(Math.sin(t*6+i))*.4:Math.max(0,head.position.y-1.4),head.position.z-.06);g.lookAt(HEAD.x,g.position.y,HEAD.z);
+   const b=V(g.position.x,base.y+g.position.y,g.position.z),p=head.position;bend(neck,b,V((b.x+p.x)/2,(b.y+p.y)/2,(b.z+p.z)/2),p,.24,.2);
+   wings.forEach((w,n)=>w.rotation.z=(n?1:-1)*(.35+.6*Math.abs(Math.sin(t*(e.chew>0?14:4)+i))));low.position.y=-.11-(e.done?0:.08*Math.max(0,Math.sin(t*5+i)))}});
+ e.mouth.copy(e.rest)}
+function seal(x,z,i){const g=new T.Group();g.position.set(x,0,z);g.scale.setScalar(1.3);S.add(g);const C=0x767d8e,L=0xa7adba;
+ ball(.8,i?0xd4263c:0x2ec4b6,g,0,.8,0);for(const a of[0,1.57])mesh(new T.TorusGeometry(.8,.07,8,28),0xffffff,g,0,.8,0).rotation.y=a;
+ oval(.48,.95,.48,C,g,0,2.2,-.1).rotation.x=.25;oval(.33,.6,.2,L,g,0,2.1,.3).rotation.x=.25;oval(.24,.14,.5,C,g,0,1.55,-.75);for(const s of[-1,1])oval(.28,.06,.2,C,g,s*.25,1.5,-1.2).rotation.y=s*.5;
+ for(const [a,b,c] of[[-.35,2.5,-.3],[.3,2.2,-.45],[-.2,1.9,-.5]])ball(.09,0x5a6072,g,a,b,c);
+ const fl=[-1,1].map(s=>{const f=oval(.5,.07,.2,C,g,s*.62,2,.2);f.userData.live=1;return f});bake(g);
+ const head=new T.Group();head.scale.setScalar(1.3);S.add(head);ball(.33,C,head,0,.02,0);for(const s of[-1,1]){oval(.14,.11,.14,L,head,s*.09,-.09,.3);eye(head,s*.16,.12,.25,.08,0x151018);for(const [y,a] of[[-.06,.1],[-.11,-.08]])cyl(.005,.005,.4,0xffffff,head,s*.33,y,.36).rotation.z=Math.PI/2+s*a}
+ ball(.06,0x151018,head,0,-.03,.45);const chin=oval(.13,.055,.15,L,head,0,-.25,.26);chin.userData.live=1;bake(head);
+ const neck=chain(10,C),base=V(x,3.4,z),lipAt=[0,-.19,.42];
+ const e=eater(g,2,{hit:.85,pipUp:1.2,parts:[head,neck.im],
+  anim(t){e.rest.set(x*.7+Math.sin(t*1.3+i*3)*.4,2.9+Math.sin(t*2+i)*.3,z+1.1);
+   if(!e.pos)e.pos=e.rest.clone();if(e.held)e.pos.copy(e.mouth);else e.pos.lerp(e.mouth,Math.min(1,clockDt*5));place(head,e.pos,lipAt);chin.position.y=-.25-(e.done?0:.12*Math.max(0,Math.sin(t*4+i)));
+   const p=head.position;bend(neck,base,V((base.x+p.x)/2,(base.y+p.y)/2+.3,(base.z+p.z)/2),p,.47,.34);
+   fl.forEach((f,n)=>f.rotation.z=(n?1:-1)*(.3+(e.done||e.chew>0?Math.abs(Math.sin(t*12))*.8:Math.sin(t*2)*.2)))}});
+ e.mouth.copy(e.rest)}
+function water(g,x,z,a,b){const m=mesh(new T.CircleGeometry(1,28),0x3aa7c9,g,x,.04,z);m.rotation.x=-1.57;m.scale.set(a,b,1);const rim=mesh(new T.TorusGeometry(1,.04,6,32),0xbfeaf5,g,x,.06,z);rim.rotation.x=-1.57;rim.scale.set(a,b,1)}
+
+// ---------- T-shirt fans ----------
+// [row, seat] of each wild fan
+const WILD=[[0,2],[0,9],[1,5],[1,11],[2,1],[2,7],[3,4],[3,10],[4,2],[4,8]];
+const seatX=c=>(c-6)*1.15,seatY=r=>.9+r*.95,seatZ=(z,r)=>z-6-r*1.6;
+function bleachers(g){const rows=5;
+ for(let r=0;r<rows;r++){const y=seatY(r),d=seatZ(0,r);box(15.6,.14,.6,0xb9bec6,g,0,y,d);box(15.6,.08,.5,0x8f969f,g,0,y-.5,d+.55);
+  box(15.6,.5,.06,0x3d4250,g,0,y-.3,d-.3);for(const x of[-7.6,-3.8,0,3.8,7.6])box(.14,y,.14,0x6b727d,g,x,y/2,d)}
+ for(const x of[-7.9,7.9]){const rail=box(.1,.1,9.2,0xd8dde3,g,x,3.9,seatZ(0,2));rail.rotation.x=.54}
+ const seats=[];for(let r=0;r<rows;r++)for(let c=0;c<13;c++)if(!WILD.some(w=>w[0]==r&&w[1]==c))seats.push([seatX(c)+rnd(-.12,.12),seatY(r),seatZ(0,r)]);
+ const n=seats.length,calm=(geom,f)=>many(g,geom,white,n,(k,o)=>f(k,o,seats[k]));
+ calm(SPH,(k,o,p)=>{o.position.set(p[0],p[1]+.45,p[2]);o.scale.set(.3,.42,.22);return[0x5b6b8c,0x7a6a5a,0x6f8a78,0x8a6478,0x9a9aa6,0x55607a][k*5%6]});
+ calm(SPH,(k,o,p)=>{o.position.set(p[0],p[1]+1.02,p[2]+.02);o.scale.setScalar(.23);return[0xf2c29b,0xc98a63,0x8d5a3b][k%3]});
+ calm(SPH,(k,o,p)=>{o.position.set(p[0],p[1]+1.16,p[2]-.06);o.scale.set(.24,.14,.24);return[0x2a1a10,0x6b4a2a,0xc9a23a,0x3a3a42][k*3%4]});
+ calm(BOX,(k,o,p)=>{o.position.set(p[0],p[1]+.14,p[2]+.3);o.scale.set(.4,.16,.45);return 0x343a4c})}
+function fan(i,z){const [row,col]=WILD[i],x=seatX(col),y=seatY(row),zz=seatZ(z,row),skin=[0xf2c29b,0xc98a63,0x8d5a3b][i%3];
+ const g=new T.Group();g.position.set(x,y,zz);S.add(g);const who=new T.Group();g.add(who);
+ const torso=oval(.45,.6,.3,[0xf4f4f4,0xd8d8e8,0xbfc4d8][i%3],who,0,.6,0);ball(.34,skin,who,0,1.45,0);ball(.3,[0x2a1a10,0xc9a23a,0xb5432a][i%3],who,0,1.66,-.1);
+ for(const s of[-1,1]){ball(.06,0x111111,who,s*.13,1.52,.31)}const mouth=oval(.12,.08,.05,B(0x3a0a18),who,0,1.3,.33);
+ const arms=[-1,1].map(s=>{const a=new T.Group();a.position.set(s*.4,.95,0);who.add(a);cyl(.09,.09,.8,skin,a,0,.4,0);ball(.14,skin,a,0,.82,0);return a});
+ const mid=V(x,y+1,zz);
+ const e=eater(g,1,{hit:1.15,reach:false,parts:[g],open:false,pipUp:1.7,
+  anim(t){const wild=Math.sin(t*1.1+i*2.4)>.15;e.open=!e.done&&wild;
+   who.position.y=(e.open||e.done)?Math.abs(Math.sin(t*8+i))*.55:0;mouth.scale.y=e.open?.14:.05;
+   arms.forEach((a,n)=>a.rotation.z=(n?-1:1)*(e.open||e.done?.35+Math.sin(t*12+i+n)*.4:2.6));
+   e.mouth.copy(mid);e.mouth.y+=who.position.y;e.rest.copy(e.mouth)},
+  wear(c){torso.material=M(c)}})}
+let bits=[];
+function confetti(p){for(let i=0;i<22;i++){const m=box(.09,.09,.02,B([0xff3d7f,0x2ee6c4,0xffc21a,0x6a8dff,0xffffff][i%5]),S,p.x,p.y,p.z);bits.push({m,v:V(rnd(-3,3),rnd(1,5),rnd(-2,2)),life:1.1})}}
+
 // ---------- level state ----------
 let world=null;
 function build(){
  if(world){for(const o of[...S.children])if(!world.has(o))S.remove(o)}
- world=new Set(S.children);eaters=[];groups=[];
- TENTS.forEach((t,i)=>{const before=new Set(S.children),first=eaters.length;const g=tent(t);
-  if(i==0){elephant(-3.9,t.z-4,0xd4263c);elephant(3.9,t.z-4.6,0x2ec4b6)}
-  if(i==1){giraffe(-4.6,t.z-6,0);giraffe(4.6,t.z-8,2);zebra(-2.7,t.z-.5,0);zebra(2.7,t.z+.2,1.5);zebra(2.5,t.z-3.6,3);
-   for(const [x,z] of[[-7,-12],[7,4],[-7,9]]){cyl(.3,.5,5,0x8a5a32,g,x,2.5,z);oval(2.6,.8,2.6,0x5da04a,g,x,5.4,z)}
+ world=new Set(S.children);eaters=[];groups=[];baked.forEach(o=>o.dispose());baked=[];
+ TENTS.forEach((t,i)=>{const before=new Set(S.children),first=eaters.length;const g=tent(t),k=t.kind,z=t.z;
+  if(k=='elephant'){elephant(-3.9,z-4,0xd4263c);elephant(3.9,z-4.6,0x2ec4b6)}
+  if(k=='savanna'){giraffe(-4.6,z-6,0);giraffe(4.6,z-8,2);zebra(-2.7,z-.5,0);zebra(2.7,z+.2,1.5);zebra(2.5,z-3.6,3);
+   for(const [x,d] of[[-7,-12],[7,4],[-7,9]]){cyl(.3,.5,5,0x8a5a32,g,x,2.5,d);oval(2.6,.8,2.6,0x5da04a,g,x,5.4,d)}
    many(g,geo('cone',()=>new T.ConeGeometry(.12,.6,5)),M(0xd9c95a),160,(n,o)=>{o.position.set((n%2?1:-1)*rnd(3.4,8),.3,rnd(-21,21))})}
-  if(i==2)aviary(t.z,g);
-  if(i==3)acrobats(t.z,g);
+  if(k=='hippo'){water(g,0,-2,8,8);beast('hippo',-3.3,z-2,0);beast('hippo',3.3,z-3,2)}
+  if(k=='cats'){for(const [x,d,h] of[[-4.5,-2,.8],[4.5,-2,.8],[0,-6,1.1],[-7,-9,3],[7,-9,3]])oval(2.4,h,2.4,0x8f8578,g,x,h*.3,d);
+   beast('lion',-3.5,z-.5,0);beast('tiger',3.5,z-.5,2);beast('bear',.01,z-5,4)}
+  if(k=='cove'){water(g,0,-6,9,7);for(const x of[-4,4])oval(1.8,.3,1.8,0xffffff,g,x,.1,-3);for(const [x,d] of[[-8,-10],[8,-11],[0,-15]]){cyl(0,2.6,5,0xeaf8ff,g,x,2.5,d,7)}
+   seal(-4,z-3,0);seal(4,z-3.4,1);penguin(-2.3,z,0);penguin(-.8,z-1.6,1);penguin(.9,z-1.4,2);penguin(2.3,z+.1,3)}
+  if(k=='aviary')aviary(z,g);
+  if(k=='acro')acrobats(z,g);
+  if(k=='shirts'){for(const x of[-9,9]){cyl(.2,.2,10,0xfff04a,g,x,5,-12);ball(.6,B(0x7be0ff),g,x,10.3,-12)}bleachers(g);for(let n=0;n<10;n++)fan(n,z)}
   eaters.slice(first).forEach(e=>e.tent=i);
   groups.push(S.children.filter(o=>!before.has(o)))})}
-const stopZ=i=>TENTS[i].z+(i?6:8);
-function show(){const z=rig.position.z;groups.forEach((list,i)=>{const on=z-TENTS[i].z<65&&TENTS[i].z-z<34;
+const stopZ=i=>TENTS[i].z+TENTS[i].stop+1;
+function show(){const z=rig.position.z;groups.forEach((list,i)=>{const on=z-TENTS[i].z<(run&&arrived()?40:72)&&TENTS[i].z-z<32;
  list.forEach(o=>{if(on!==!o.userData.off){o.userData.off=!on;o.visible=on}})});eaters.forEach(e=>{e.on=!e.g.userData.off})}
 
 // ---------- car and hands ----------
 const car=new T.Group(),hood=new T.Group(),wheel=new T.Group();car.add(hood,wheel);
-oval(.85,.3,.9,0xd4263c,hood,0,0,0);box(.12,.04,1.2,0xffcc33,hood,0,.3,0);ball(.09,0xffcc33,hood,0,.3,-.7);
-for(const s of[-1,1]){ball(.14,B(0xfff7c0),hood,s*.55,.14,-.65);cyl(.3,.3,.18,0x222222,hood,s*.95,-.12,-.3).rotation.z=Math.PI/2}
-mesh(new T.TorusGeometry(.17,.028,10,30),0x2b1a14,wheel);box(.32,.03,.03,0xffcc33,wheel,0,0,0);ball(.04,0xffcc33,wheel,0,0,0);
-function arm(p){const g=new T.Group();p.add(g);const a=cyl(.042,.058,.42,0x7a4a2b,g,0,-.04,.24);a.rotation.x=1.45;ball(.065,0xffffff,g,0,-.02,.02);for(const t of[-.042,0,.042])ball(.027,0xffffff,g,t,.015,-.045);
- g.items=[0,1,2,3].map(k=>{const f=food(k,g);f.position.set(0,.065,-.03);return f});return g}
+const RED=0xd4263c,DRED=0x9c1830,GOLD=0xffcc33,CHROME=0xdfe4ea,WOOD=0x8a5a2c;
+// nose of the car
+oval(.5,.27,.72,RED,hood,0,.02,-.12);oval(.56,.25,.4,RED,hood,0,-.02,.3);
+for(const x of[-.012,.012])oval(.018,.272,.722,GOLD,hood,x*7,.024,-.12);oval(.04,.285,.73,GOLD,hood,0,.022,-.12);
+oval(.25,.21,.05,CHROME,hood,0,0,-.84);for(let i=-3;i<=3;i++)box(.022,.34-Math.abs(i)*.045,.03,0x2b2f38,hood,i*.062,0,-.885);
+ball(.045,GOLD,hood,0,.3,-.55);for(let k=0;k<3;k++)cone(.025,.11,GOLD,hood,(k-1)*.05,.37-Math.abs(k-1)*.02,-.55,0,(1-k)*.5);
+for(const s of[-1,1]){
+ // headlights, fenders, whitewall wheels
+ cyl(.02,.02,.22,CHROME,hood,s*.46,.07,-.62);oval(.11,.11,.13,RED,hood,s*.46,.2,-.62);ball(.082,B(0xfff3b0),hood,s*.46,.2,-.71);
+ for(let i=0;i<=8;i++){const a=.25+i/8*2.4;oval(.15,.055,.1,DRED,hood,s*.75,-.14+Math.sin(a)*.33,-.34-Math.cos(a)*.33)}
+ const tyre=mesh(new T.TorusGeometry(.19,.085,10,24),0x1c1c22,hood,s*.76,-.16,-.34);tyre.rotation.y=Math.PI/2;
+ const ww=mesh(new T.TorusGeometry(.135,.028,8,24),0xf4f4f4,hood,s*.82,-.16,-.34);ww.rotation.y=Math.PI/2;
+ ball(.06,CHROME,hood,s*.84,-.16,-.34);for(let k=0;k<4;k++)box(.02,.25,.025,CHROME,hood,s*.81,-.16,-.34).rotation.x=k*.785;
+ box(.22,.05,.55,DRED,hood,s*.58,-.2,.16);
+ // cockpit sides
+ cyl(.06,.06,.7,GOLD,hood,s*.57,.17,.62).rotation.x=Math.PI/2;box(.09,.3,.7,RED,hood,s*.57,0,.62);ball(.06,GOLD,hood,s*.57,.17,.27)}
+box(1.14,.14,.12,WOOD,hood,0,.13,.55);cyl(.035,.035,1.14,GOLD,hood,0,.21,.55).rotation.z=Math.PI/2;
+for(const [x,c] of[[.2,0xfff6d8],[.36,0xfff6d8]]){ball(.062,CHROME,hood,x,.15,.6);ball(.047,c,hood,x,.15,.632);box(.008,.04,.008,RED,hood,x,.17,.682).rotation.z=x*2}
+bake(hood,false);
+mesh(new T.TorusGeometry(.17,.026,10,36),WOOD,wheel);for(let k=0;k<3;k++){const a=k*2.094+1.571,sp=box(.16,.022,.02,CHROME,wheel,Math.cos(a)*.08,Math.sin(a)*.08,0);sp.rotation.z=a}ball(.045,GOLD,wheel,0,0,0);ball(.02,RED,wheel,0,0,.04);bake(wheel,false);
+function arm(p){const g=new T.Group();p.add(g);const F=0x7a4a2b,SKIN=0xd9a878;
+ cyl(.034,.052,.4,F,g,0,-.04,.25).rotation.x=1.45;cyl(.046,.046,.05,0xd4263c,g,0,-.022,.085).rotation.x=1.45;
+ oval(.05,.032,.058,SKIN,g,0,-.012,.015);for(const t of[-.032,0,.032]){oval(.014,.014,.04,SKIN,g,t,.002,-.042);ball(.014,SKIN,g,t,.018,-.072)}oval(.017,.017,.036,SKIN,g,-.055,.004,-.004).rotation.y=.7;bake(g,false);
+ g.items=[0,1,2,3,4,5,6].map(k=>{const f=food(k,g);f.position.set(0,.065,-.03);return f});const c=cannon(g);c.position.set(0,.1,-.06);c.rotation.x=.12;g.items.push(c);return g}
 const paw=arm(wheel);paw.position.set(-.16,-.02,.04);paw.items.forEach(f=>f.visible=false);
 const hands=[arm(S),arm(S)];const hand0=V(),hand1=V(99,99,99),HP=[hand0,hand1];
 let vr=false,by=-1,bx=.3;
@@ -236,30 +416,34 @@ addEventListener('resize',resize);
 
 // sign for VR
 const sc=document.createElement('canvas');sc.width=768;sc.height=128;const sg=sc.getContext('2d'),st=new T.CanvasTexture(sc);
-const sign=new T.Mesh(new T.PlaneGeometry(1.2,.2),new T.MeshBasicMaterial({map:st,transparent:true,depthTest:false,fog:false}));sign.renderOrder=9;sign.position.set(0,-.3,-1.95);sign.rotation.x=-.6;sign.visible=false;rig.add(sign);
+const sign=new T.Mesh(new T.PlaneGeometry(1.2,.2),new T.MeshBasicMaterial({map:st,transparent:true,depthTest:false,fog:false}));sign.renderOrder=9;sign.position.set(0,-.74,-.78);sign.rotation.x=-.8;sign.scale.setScalar(.55);sign.visible=false;rig.add(sign);
 let signText='';function say(s){if(s==signText)return;signText=s;$('hud').textContent=s;sg.clearRect(0,0,768,128);sg.fillStyle='rgba(20,10,40,.7)';sg.fillRect(0,0,768,128);sg.fillStyle='#fff';sg.font='bold 40px system-ui';sg.textAlign='center';sg.textBaseline='middle';sg.fillText(s,384,64,740);st.needsUpdate=true}
 
 // ---------- sound ----------
 let ac;function tone(f,d,type='square',slide=1,v=.07){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}
-const honkNow=()=>{tone(330,.18);setTimeout(()=>tone(262,.3),170);honk=2.5};
+
 
 // ---------- game ----------
 let run=false,over=false,steer=0,time=0,honk=0,shots=[],clockDt=0;
 const reload=[0,0];
-function start(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();shots.forEach(s=>S.remove(s.m));shots=[];build();
- ti=0;rig.position.set(0,vr?1.7:1.7,4);time=0;run=true;over=false;$('card').style.display='none'}
-function skip(){if(!run)return;eaters.filter(e=>e.tent==ti).forEach(e=>{e.fed=e.need;e.done=true});shots.forEach(s=>S.remove(s.m));shots=[];
- if(ti<3){ti++;rig.position.z=stopZ(ti)+9}else rig.position.z=END}
-$('go').onclick=start;$('horn').onclick=honkNow;$('skip').onclick=skip;
-function feed(e){e.fed++;e.chew=e.maw?1.5:.8;tone(e.tent==2?900:160,.15,'square',.7);setTimeout(()=>tone(e.tent==2?1200:120,.15,'square',.7),180);
- if(e.fed>=e.need){e.done=true;if(e.tent==3)tone(500,.5,'triangle',2,.12);else if(e.tent!=2)tone(280,.8,'sawtooth',2.1,.1)}}
+function start(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();shots.forEach(s=>S.remove(s.m));shots=[];bits=[];speed=0;build();
+ ti=0;rig.position.set(0,EYE,4);time=0;run=true;over=false;$('card').style.display='none'}
+// skip goes to the next place you have not reached yet, and never past it
+let speed=0,skipAt=0;
+function skip(){if(!run||performance.now()-skipAt<700)return;skipAt=performance.now();shots.forEach(s=>S.remove(s.m));shots=[];
+ if(arrived()){eaters.filter(e=>e.tent==ti).forEach(e=>{e.fed=e.need;e.done=true;e.chew=0});if(ti==LAST){rig.position.z=END;return}ti++}
+ rig.position.z=stopZ(ti)+1.5;speed=0}
+$('go').onclick=start;$('skip').onclick=skip;
+function feed(e){e.fed++;e.chew=e.maw?1.5:.8;const k=TENTS[e.tent].kind,hi=k=='aviary'||k=='cove';
+ tone(hi?900:160,.15,'square',.7);setTimeout(()=>tone(hi?1200:120,.15,'square',.7),180);
+ if(e.fed>=e.need){e.done=true;if(k=='acro'||k=='shirts')tone(500,.5,'triangle',2,.12);else if(k=='cats')tone(110,.7,'sawtooth',.6,.14);else if(!hi)tone(280,.8,'sawtooth',2.1,.1)}}
 const hungry=()=>eaters.filter(e=>e.tent==ti&&!e.done);
-const arrived=()=>rig.position.z-stopZ(ti)<6;
+const arrived=()=>rig.position.z-stopZ(ti)<3;
 // aim: pick the hungry creature nearest the line of the throw
-const spots=()=>hungry().filter(e=>e.tent!=3||e.open).flatMap(e=>(e.maw?[e.mouth,e.maw]:[e.mouth]).map(p=>({e,p})));
+const spots=()=>hungry().filter(e=>e.open!==false).flatMap(e=>(e.maw?[e.mouth,e.maw]:[e.mouth]).map(p=>({e,p})));
 function aimed(from,dir,max){let best=null,bd=max;for(const a of spots()){const d=a.p.clone().sub(from).angleTo(dir);if(d<bd){bd=d;best=a}}return best}
-function launch(from,v,target){const k=TENTS[ti].food,m=food(k,S);m.scale.setScalar(1.8);m.position.copy(from);
- const s={m,v,life:3,target:target&&target.p,owner:target&&target.e,t:0};if(target){s.t=Math.max(.3,from.distanceTo(target.p)/18)}shots.push(s);tone(500,.12,'sine',2,.05)}
+function launch(from,v,target){const k=TENTS[ti].food,m=food(k,S);m.scale.setScalar(k==7?1.8:1.35);m.position.copy(from);if(k==7){tone(90,.25,'sawtooth',.4,.2);confetti(from)}
+ const s={m,v,life:3,c:m.userData.c,target:target&&target.p,owner:target&&target.e,t:0};if(target){s.t=Math.max(.2,from.distanceTo(target.p)/(k==7?28:18))}shots.push(s);tone(500,.12,'sine',2,.05)}
 
 // touch
 let p0=null,mode='',finger=null;const cv=R.domElement,ray=new T.Raycaster();
@@ -269,21 +453,22 @@ cv.onpointermove=e=>{if(!p0)return;finger={x:e.clientX,y:e.clientY};if(mode=='st
 cv.onpointercancel=()=>{p0=null;steer=0;mode=''};
 cv.onpointerup=e=>{if(p0&&run&&(mode=='touch'||mode=='flick'))toss(e.clientX,e.clientY,p0.y-e.clientY);p0=null;steer=0;mode=''};
 function toss(x,y,flick){if(reload[0]>0)return;reload[0]=.3;if(flick>30)y-=Math.min(flick*.5,innerHeight*.12);
- const from=hand0.clone(),r=rayAt(x,y);let best=null,bd=95;
+ const shirt=here()=='shirts',from=hand0.clone(),r=rayAt(x,y);let best=null,bd=95;
  for(const a of spots()){const q=a.p.clone().project(cam);const d=Math.hypot((q.x+1)/2*innerWidth-x,(1-q.y)/2*innerHeight-y);if(q.z<1&&d<bd){bd=d;best=a}}
  let dist=12;if(best)dist=from.distanceTo(best.p);else{const h=hungry()[0];if(h)dist=from.distanceTo(h.mouth)}
- const to=r.at(dist,V()),t=Math.max(.3,dist/18),v=to.sub(from).divideScalar(t);v.y+=.5*12*t;launch(from,v,best)}
+ const to=r.at(dist,V()),t=Math.max(.2,dist/(shirt?28:18)),v=to.sub(from).divideScalar(t);v.y+=.5*12*t;launch(from,v,best)}
 
 // VR
 const ctr=[0,1].map(i=>{const grip=R.xr.getControllerGrip(i),c=R.xr.getController(i);rig.add(grip,c);const o={grip,ray:c,hist:[],held:false,src:null,on:false,btn:{}};
  c.addEventListener('connected',ev=>{o.src=ev.data;o.on=true});c.addEventListener('disconnected',()=>{o.on=false});
- c.addEventListener('selectstart',()=>{o.held=true;o.hist.length=0;if(over||!run)start()});
+ c.addEventListener('selectstart',()=>{o.held=true;o.hist.length=0;if(over||!run){start();o.held=false}else if(here()=='shirts'){fire(i);o.held=false}});
  c.addEventListener('selectend',()=>{if(o.held&&run)throwVR(o,i);o.held=false});return o});
-function throwVR(o,i){const h=o.hist;if(reload[i]>0||h.length<2)return;const a=h[0],b=h[h.length-1],v=b.p.clone().sub(a.p).divideScalar(Math.max(.02,b.t-a.t));
- if(v.length()<.5)return;reload[i]=.3;const from=HP[i].clone();v.multiplyScalar(5.5);const best=aimed(from,v.clone().normalize(),.4);launch(from,v,best)}
-const QC=QuestControls(T,rig,{width:1.1});QC.panel.position.set(-1.45,.4,-1.3);QC.panel.scale.setScalar(.6);QC.panel.rotation.set(0,.82,0);QC.panel.visible=false;
-const throwing='Hold, swing, let go: throw';
-QC.set({left:{menu:'Pause',trigger:throwing,stick:'Steer',upper:'Next tent',grip:'Honk'},right:{trigger:throwing,stick:'Steer',upper:'Next tent',grip:'Honk'}});
+function fire(i){if(reload[i]>0||!hands[i].visible)return;reload[i]=.35;const from=HP[i].clone(),dir=V(0,0,-1).applyQuaternion(hands[i].quaternion);
+ const best=aimed(from,dir,.22);launch(from,dir.multiplyScalar(26),best)}
+function throwVR(o,i){const h=o.hist;if(reload[i]>0||!hands[i].visible)return;const v=V();if(h.length>1){const a=h[0],b=h[h.length-1];v.copy(b.p).sub(a.p).divideScalar(Math.max(.02,b.t-a.t))}
+ reload[i]=.3;const from=HP[i].clone();if(v.length()<.7)v.set(0,.1,-1).applyQuaternion(hands[i].quaternion).multiplyScalar(2.3);v.multiplyScalar(5.5);const best=aimed(from,v.clone().normalize(),.4);launch(from,v,best)}
+const QC=QuestControls(T,rig,{width:1.1});QC.panel.position.set(0,-.98,-.6);QC.panel.rotation.x=-1.05;QC.panel.scale.setScalar(.72);QC.panel.visible=false;
+function labels(){const t={trigger:here()=='shirts'?'Fire the T-shirt cannon':'Hold, swing, let go: throw',stick:'Steer',upper:'Next area'};QC.set({left:{menu:'Pause',...t},right:t})}
 navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').hidden=false});
 $('vr').onclick=async()=>{try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});vr=true;await R.xr.setSession(ses);
  rig.add(car);hood.position.set(0,-.85,-1.25);hood.scale.setScalar(.75);wheel.position.set(-.22,-.5,-.6);sign.visible=true;paw.visible=false;start();
@@ -292,11 +477,11 @@ $('vr').onclick=async()=>{try{const ses=await navigator.xr.requestSession('immer
 
 // ---------- loop ----------
 GameShell.row($('card'),()=>$('vr'));
-const GM=GameShell.menu({title:'Monkey Motorcar',vr:()=>$('vr'),closed:true,hideButton:()=>!run});
+const GMENU=GameShell.menu({title:'Monkey Motorcar',vr:()=>$('vr'),closed:true,hideButton:()=>!run});
 {const mark=document.createElement('div');mark.hidden=true;mark.style.cssText='position:fixed;width:34px;height:34px;margin:-17px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none;z-index:5';document.body.appendChild(mark);
 let ax=.5,ay=.45,steering=false,holding=false;const drop=()=>{if(holding){p0=null;mode='';holding=false}if(steering){steer=0;steering=false}};
 addEventListener('pointerdown',()=>mark.hidden=true);
-Pad.game({help:'Left stick: steer · Right stick: aim · A or RT: throw · hold LT or X: hold food out · B: honk · Y or RB: next tent · Start: pause',
+Pad.game({help:'Left stick: steer · Right stick: aim · A or RT: throw · hold LT or X: hold food out · B or Y: next area · Start: pause',
  menu:()=>Pad.shown('card'),release(){drop();mark.hidden=true},
  play(p){if(!run)return;if(p.used){mark.hidden=false;ac&&ac.resume()}
   if(p.lx){steer=p.lx;steering=true}else if(steering){steer=0;steering=false}
@@ -304,52 +489,60 @@ Pad.game({help:'Left stick: steer · Right stick: aim · A or RT: throw · hold 
   const x=ax*innerWidth,y=ay*innerHeight;mark.style.left=x+'px';mark.style.top=y+'px';
   if(p.hit(0)||p.hit(7))toss(x,y,0);
   const h=p.held(6)||p.held(2);if(h){holding=true;mode='touch';p0={x,y,t:-1e9};finger={x,y:y+50}}else if(holding){holding=false;p0=null;mode=''}
-  if(p.hit(1))honkNow();if(p.hit(3)||p.hit(5))skip()}});}
+  if(p.hit(1)||p.hit(3)||p.hit(5))skip()}});}
 let last=performance.now(),clock=0;
-function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;GM.button.hidden=!run||!!vr;if(GM.frozen())return;clock+=dt;clockDt=dt;honk-=dt;reload[0]-=dt;reload[1]-=dt;
- QC.panel.visible=vr;if(vr)QC.update(R.xr.getCamera(cam),ctr.filter(c=>c.on&&c.src).map(c=>({hand:c.src.handedness,obj:c.ray})));else for(const k in QC.cards)QC.cards[k].mesh.visible=false;
+function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;GMENU.button.hidden=!run||!!vr;if(GMENU.frozen())return;clock+=dt;clockDt=dt;honk-=dt;reload[0]-=dt;reload[1]-=dt;
+ QC.panel.visible=vr;if(run||vr)labels();if(vr)QC.update(R.xr.getCamera(cam),ctr.filter(c=>c.on&&c.src).map(c=>({hand:c.src.handedness,obj:c.ray})));if(!vr||arrived())for(const k in QC.cards)QC.cards[k].mesh.visible=false;
  if(vr){steer=0;let k=0;for(const c of ctr){const gp=c.src&&c.src.gamepad;if(gp){const x=gp.axes[2]||0;if(Math.abs(x)>.2)steer=x;
-    for(const [n,f] of[[1,honkNow],[5,skip]]){const down=!!(gp.buttons[n]&&gp.buttons[n].pressed);if(down&&!c.btn[n])f();c.btn[n]=down}}}}
+    for(const [n,f] of[[5,skip]]){const down=!!(gp.buttons[n]&&gp.buttons[n].pressed);if(down&&!c.btn[n])f();c.btn[n]=down}}}}
  if(run){time+=dt;rig.position.x=Math.max(-2.2,Math.min(2.2,rig.position.x+steer*2.6*dt));
-  const left=hungry().length,tz=left?stopZ(ti):(ti<3?stopZ(ti+1):END);const gap=rig.position.z-tz;
-  if(!left&&ti<3&&!eaters.some(e=>e.tent==ti&&e.chew>0))ti++;
-  else if(gap>0.02)rig.position.z-=Math.min(6.5,gap*.8+.5)*dt;
-  if(ti==3&&!hungry().length&&rig.position.z<=END+.3){run=false;over=true;$('msg').innerHTML='<b>Everyone is full!</b> '+Math.round(time)+' seconds.';$('go').textContent='Again';if(!vr)$('card').style.display='flex'}}
- rig.position.y=1.7;cam.rotation.x=vr?cam.rotation.x:.1;
- rig.updateMatrixWorld(true);show();
+  const left=hungry().length,busy=eaters.some(e=>e.tent==ti&&e.chew>.3);
+  if(!left&&!busy&&ti<LAST)ti++;
+  const tz=ti==LAST&&!hungry().length?END:stopZ(ti),gap=rig.position.z-tz,want=gap>.02?Math.min(15,gap*1.5+.6):0;
+  speed+=Math.max(-24*dt,Math.min(11*dt,want-speed));rig.position.z-=Math.min(Math.max(gap,0),speed*dt);
+  if(ti==LAST&&!hungry().length&&rig.position.z<=END+.3){run=false;over=true;$('msg').innerHTML='<b>Everyone is happy!</b> '+Math.round(time)+' seconds.';$('go').textContent='Again';if(!vr)$('card').style.display='flex'}}
+ rig.position.y=EYE;cam.rotation.x=vr?cam.rotation.x:.15;
+ rig.updateMatrixWorld(true);cam.getWorldPosition(HEAD);show();
  // hands
  const k=TENTS[ti].food;
  hands.forEach((h,i)=>{let on=true;
-  if(vr){const c=ctr[i];on=c.on;if(on){c.grip.getWorldPosition(h.position);c.ray.getWorldQuaternion(h.quaternion);HP[i].set(0,.07,-.03).applyQuaternion(h.quaternion).add(h.position);
+  if(vr){const c=ctr[i];on=c.on;if(on){c.grip.getWorldPosition(h.position);c.ray.getWorldQuaternion(h.quaternion);h.scale.setScalar(MK*.8);HP[i].set(0,.07,-.03).multiplyScalar(MK).applyQuaternion(h.quaternion).add(h.position);
      c.hist.push({p:c.grip.position.clone().applyQuaternion(rig.quaternion),t:clock});while(c.hist.length>2&&clock-c.hist[0].t>.1)c.hist.shift()}}
   else{on=i==0;if(on){const holding=mode=='touch'&&p0&&performance.now()-p0.t>220;let p=V(bx*.42,by+.24-(reload[0]>0?reload[0]*.3:0),-1.3);
      if(holding){const r=rayAt(finger.x,finger.y-50);p=cam.worldToLocal(r.at(2.1,V()))}
-     cam.localToWorld(p);h.position.lerp(p,holding?Math.min(1,dt*12):1);cam.getWorldQuaternion(h.quaternion);h.scale.setScalar(holding?1.5:1);HP[0].set(0,.07,-.03).multiplyScalar(h.scale.x).applyQuaternion(h.quaternion).add(h.position);h.offer=holding}}
+     cam.localToWorld(p);h.position.lerp(p,holding?Math.min(1,dt*12):1);cam.getWorldQuaternion(h.quaternion);h.scale.setScalar(MK*(holding?1.4:1));HP[0].set(0,.07,-.03).multiplyScalar(h.scale.x).applyQuaternion(h.quaternion).add(h.position);h.offer=holding}}
   h.visible=on;if(!on)HP[i].set(99,99,99);h.items.forEach((f,n)=>f.visible=n==k&&reload[i]<=0)});
  // creatures: each offered hand draws the nearest hungry mouth
- const taken=new Map();
+ const taken=new Map();const nib=[0,0];
  if(run&&arrived())hands.forEach((h,i)=>{if(!h.visible||reload[i]>0)return;
    // in VR an arm has to be stretched out, so relaxed hands don't feed anyone
-   const head=cam.getWorldPosition(V());const offering=vr?head.z-HP[i].z>.5&&HP[i].y>head.y-.45:h.offer;if(!offering)return;
+   const head=cam.getWorldPosition(V());const offering=vr?head.z-HP[i].z>.42*MK&&HP[i].y>head.y-.5*MK:h.offer;if(!offering)return;
    let best=null,bd=1e9;for(const e of hungry()){if(!e.reach||taken.has(e)||e.chew>0)continue;const d=e.rest.distanceTo(HP[i]);if(d<bd){bd=d;best=e}}
    if(best)taken.set(best,i)});
+ hands.forEach(h=>h.items.forEach((f,n)=>{if(n<7)f.scale.setScalar(1)}));
  for(const e of eaters){if(!e.on){e.pips.visible=false;continue}e.chew-=dt;
   const i=taken.get(e);
-  if(e.reach){const to=i!==undefined?HP[i]:e.rest;e.mouth.lerp(to,Math.min(1,dt*(i!==undefined?e.speed*.6:e.speed)));
-   if(i!==undefined&&e.mouth.distanceTo(HP[i])<.22){e.hold=(e.hold||0)+dt;if(e.hold>.45){e.hold=0;reload[i]=.7;feed(e)}}else e.hold=0}
-  e.anim(clock);
-  e.pips.visible=e.tent==ti&&!e.done&&arrived();if(e.pips.visible){e.pips.position.copy(e.pipAt||V().copy(e.tent==2?e.g.position:e.mouth).add(V(0,e.tent==3?1.6:.55,0)));e.pips.lookAt(rig.position);e.dots.forEach((d,n)=>d.visible=n>=e.fed);if(!e.pipAt)e.pips.scale.setScalar(e.tent==2?.6:1)}}
+  e.held=false;
+  if(e.reach){if(i===undefined){e.mouth.lerp(e.rest,1-Math.exp(-dt*e.speed));e.hold=0}
+   else{e.mouth.lerp(HP[i],1-Math.exp(-dt*7));
+    if(e.mouth.distanceTo(HP[i])<.3){e.mouth.copy(HP[i]);e.held=true;const was=e.hold||0;e.hold=was+dt;nib[i]=Math.min(1,e.hold/.9);
+     if(was*5%1>e.hold*5%1)tone(220+Math.random()*120,.07,'square',.6,.05);
+     if(e.hold>.9){e.hold=0;nib[i]=0;reload[i]=.6;feed(e)}}
+    else e.hold=0}}
+  e.anim(clock);if(i!==undefined&&nib[i]&&k<7)hands[i].items[k].scale.setScalar(1-nib[i]*.65);
+  e.pips.visible=e.tent==ti&&!e.done&&e.open!==false&&arrived();if(e.pips.visible){const kd=TENTS[e.tent].kind;e.pips.position.copy(e.pipAt||V().copy(kd=='aviary'?e.g.position:e.mouth).add(V(0,e.pipUp||(kd=='acro'?1.6:.55),0)));e.pips.lookAt(rig.position);e.dots.forEach((d,n)=>d.visible=n>=e.fed);e.pips.scale.setScalar((kd=='aviary'?.6:1)*Math.min(1,e.pips.position.distanceTo(HEAD)/9))}}
  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.t-=dt;s.v.y-=12*dt;
   // acrobats move, so only open ones are homed on, and only at launch speed
   if(s.target&&!s.owner.done&&s.t>.04)s.v.copy(s.target).sub(s.m.position).divideScalar(s.t).add(V(0,6*s.t,0));
   s.m.position.addScaledVector(s.v,dt);s.m.rotation.z+=7*dt;
-  const e=hungry().find(e=>e.mouth.distanceTo(s.m.position)<e.hit||(e.maw&&e.maw.distanceTo(s.m.position)<1.1));if(e)feed(e);
+  const e=hungry().find(e=>e.mouth.distanceTo(s.m.position)<e.hit||(e.maw&&e.maw.distanceTo(s.m.position)<1.1));if(e){if(e.wear){e.wear(s.c);confetti(s.m.position)}feed(e)}
   if(e||s.life<0||s.m.position.y<0){S.remove(s.m);shots.splice(i,1)}}
+ for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.life-=dt;b.v.y-=7*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=9*dt;b.m.rotation.y+=7*dt;if(b.life<0){S.remove(b.m);bits.splice(i,1)}}
  wheel.rotation.z=-steer*1.2;ferris.rotation.z+=dt*.15;
- const sky=TENTS.find(t=>Math.abs(rig.position.z-t.z)<23);S.background.lerp(new T.Color(sky?sky.sky:0x12102a),Math.min(1,dt*3));S.fog.color.copy(S.background);
+ const sky=TENTS.find(t=>Math.abs(rig.position.z-t.z)<25);S.background.lerp(new T.Color(sky?sky.sky:0x12102a),Math.min(1,dt*3));S.fog.color.copy(S.background);
  const t=TENTS[ti],total=eaters.filter(e=>e.tent==ti),fed=total.filter(e=>e.done).length;
- say(!run?(over?'Everyone is full! Pull the trigger to go again':''):!arrived()?'Driving to the '+t.name.toLowerCase()+'…':!hungry().length?'All full. Onward!':ti==3?'Throw when the ring lights up ('+fed+'/'+total.length+')':t.name+': '+fed+'/'+total.length+' full');
- $('skip').style.display=$('horn').style.display=run&&!vr?'block':'none';
+ say(!run?(over?'Everyone is happy! Pull the trigger to go again':''):!arrived()?'Next: '+t.name+'…':!hungry().length?'All happy. Onward!':(t.tip||t.name)+' ('+fed+'/'+total.length+')');
+ $('skip').textContent='Next area ▸';$('skip').style.display=run&&!vr?'block':'none';
  R.render(S,cam)}
-build();resize();rig.position.set(0,1.7,stopZ(0)+9);R.setAnimationLoop(loop);
+build();resize();rig.position.set(0,EYE,stopZ(0)+9);R.setAnimationLoop(loop);
 </script></body></html>
