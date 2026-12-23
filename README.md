@@ -7,6 +7,9 @@
   VR: left stick steer, triggers gas, A jump/trick, B boost (chute off the mountain top), right stick snap turn (click: face truck), X reset, Y steering mode, left grip + right stick table height, X/Y shrink/grow the table.
 - `ship/` Ship Game, Quest version (Rev 10)
 - `ramblers/yosemite2/` Ramblers Yosemite 2.0, a rebuild in the Cascadia style that sits beside the original in `ramblers/yosemite/`. Same file layout as Cascadia; after changing `layout.js`, rebake with its own `tools/bake.mjs`.
+- `ramblers/chicago/` Ramblers Chicago. The river, the Loop, the harbor, giant dunes, a chain of lakes, Devil's Lake and a corner of Milwaukee. Same file layout as Cascadia.
+  Baked building shadows come from `tools/towers.json` (`JSON.stringify(G.W.blocks)` in the running game). After changing `layout.js` or the buildings, rebake with its own `tools/bake.mjs`.
+  VR: as Cascadia, plus left grip helicopter down, Y next stamp, swap boat, helicopter cockpit or home run derby.
 - `ramblers/cascadia/` Ramblers Cascadia. The Columbia Gorge, Portland, the coast, Mount Hood and Smith Rock in one map, drawn like a park poster.
   `layout.js` is the map plan. After changing it run `npm i pngjs` somewhere and `NODE_LIBS=<that folder> node ramblers/cascadia/tools/bake.mjs`, which rebuilds `world.bin` and `map.png`.
   `engine.js` shaders and model tools, `world.js` land and buildings, `models.js` people, rides and animals, `life.js` wildlife and dogs, `game.js` riding, camera, sound and VR.

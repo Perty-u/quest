@@ -1,0 +1,180 @@
+/* Ramblers Chicago: where everything is. Used by the game and by tools/bake.mjs.
+   +x is east, -z is north, one unit is about a metre. The real map, squeezed hard: Wisconsin to the north west, Indiana to the south east. */
+export const X0=-598,Z0=-390,CELL=2.6,NX=430,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
+export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;                 /* tiles, and grid cells per tile */
+export const SUN=(()=>{const v=[-.60,.60,-.45],l=Math.hypot(...v);return v.map(a=>a/l)})();
+export const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+export const hash=(x,z)=>{let n=(x|0)*374761393+(z|0)*668265263;n=(n^(n>>>13))*1274126177;n=n^(n>>>16);return(n>>>0)/4294967296};
+export function noise(x,z){const i=Math.floor(x),j=Math.floor(z),f=x-i,g=z-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return lerp(lerp(hash(i,j),hash(i+1,j),u),lerp(hash(i,j+1),hash(i+1,j+1),u),v)}
+export const fbm=(x,z)=>noise(x,z)*.55+noise(x*2.1+7,z*2.1)*.27+noise(x*4.3,z*4.3+3)*.18;
+export function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+export const segD=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t)};
+export const lineD=(x,z,p)=>{let d=1e9;for(let i=1;i<p.length;i++)d=Math.min(d,segD(x,z,p[i-1],p[i]));return d};
+/* round off a hand-drawn polyline */
+export function curve(p,step=4){const out=[];for(let i=0;i<p.length-1;i++){const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)],n=Math.max(1,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/step));
+  for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=q=>.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t2+(3*b[q]-a[q]-3*c[q]+d[q])*t3);out.push([f(0),f(1)])}}out.push(p[p.length-1].slice());return out}
+
+const inR=(q,x,z,m=0)=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m;export{inR};
+/* ---- Lake Michigan: land is west and south of this line ---- */
+export const SHORE=curve([[38,-392],[52,-340],[70,-290],[92,-240],[104,-200],[112,-160],[116,-134],[122,-122],[135,-117],[138,-105],[138,-79],[135,-67],[122,-62],[120,-48],[120,0],[120,60],[121,130],[127,165],[128,215],[134,248],[158,272],[194,274],[232,256],[280,233],[335,216],[400,207],[470,202],[522,200]],8);
+/* the far shore: a corner of Milwaukee, with a ballpark in it */
+export const SHORE2=curve([[322,-396],[326,-362],[338,-326],[352,-288],[376,-258],[412,-244],[456,-240],[496,-246],[522,-250]],8);
+const POLY=[...SHORE,[1200,200],[1200,1200],[-1200,1200],[-1200,-1200],[38,-1200]];
+const POLY2=[...SHORE2,[1200,-250],[1200,-1200],[322,-1200]];
+const inP=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+export const inMke=(x,z)=>x>318&&z<-236&&inP(POLY2,x,z);
+export const onLand=(x,z)=>inP(POLY,x,z)||inMke(x,z);
+export const shoreSd=(x,z)=>(onLand(x,z)?1:-1)*Math.min(lineD(x,z,SHORE),x>180&&z<-90?lineD(x,z,SHORE2):1e9);
+/* the harbour stops at the breakwaters; past them it is open lake */
+export const BREAK=[[[262,-58],[262,60]],[[257,-92],[232,-184]],[[257,92],[238,156]]];
+export const harborX=z=>z<-58?lerp(262,230,clamp((-58-z)/128,0,1)):z>60?lerp(262,236,clamp((z-60)/98,0,1)):262;
+/* the river: main stem, north branch, south branch */
+export const FORK=[-60,.25];
+export const RIVER=[{p:[[136,.25],[-60,.25]],w:14.75},{p:curve([[-60,.25],[-74,-28],[-87,-70],[-94,-120],[-111,-170],[-122,-215],[-124,-255]],6),w:14.5},{p:curve([[-60,.25],[-67.5,30],[-68.5,80],[-68,140],[-73,190],[-99,230],[-142,262],[-182,285]],6),w:14.5}];
+export const riverSd=(x,z)=>{let d=1e9;for(const r of RIVER)d=Math.min(d,lineD(x,z,r.p)-r.w);return d};
+export const PIER={x0:114,x1:232,z0:-35,z1:-19,y:4.2};                 /* Navy Pier */
+export const ISLE=[[150,186],[158,200],[163,222],[162,246],[156,262]];  /* Northerly Island, once an airport */
+export const LAGOON={x:80,z:-206,rx:11,rz:25,y:3.6};
+/* ---- the city ---- */
+export const CITYY=6;
+export const CITY=[{x0:-53,x1:36,z0:19,z1:240},{x0:36,x1:118,z0:19,z1:264},{x0:-90,x1:116,z0:-262,z1:-14},{x0:-152,x1:-83,z0:-60,z1:166}];
+export const inCity=(x,z,m=0)=>CITY.some(c=>x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m)&&!(x>20&&z<-160);
+export const DOG={x0:12,x1:62,z0:-258,z1:-218};export const inDog=(x,z,m=0)=>inR(DOG,x,z,m);
+export const PARKS=[{x0:63,x1:119,z0:46,z1:150},{x0:16,x1:110,z0:-262,z1:-162},{x0:62,x1:126,z0:151,z1:171},{x0:112,x1:128,z0:171,z1:250}];
+export const WALK={x0:-50,x1:106,z0:14.6,z1:19.2,y:1.5};
+/* the concrete beach: a wide promenade, broad steps and a slab at the water */
+export const CONC={x0:118,x1:137,z0:-114,z1:-70};
+export const concH=(x,z)=>inR(CONC,x,z)?4.4-3.2*clamp((x-123)/6.7,0,1):-99;                 /* the Riverwalk */
+/* streets, spaced so a block is about fifteen metres of building */
+export const SX=[-48,-22,4,30,58],SZS=[24,44,66,88,112,136],SZN=[-39,-60,-84,-108,-132,-154];
+/* ---- the stadium: a tilted bowl dropped inside old colonnades ---- */
+export const STAD={x:78,z:215,a:31,b:43,r:21,y:5.4};
+export const sdBox=(u,v,a,b,r)=>{const x=Math.abs(u)-a+r,y=Math.abs(v)-b+r;return Math.min(Math.max(x,y),0)+Math.hypot(Math.max(x,0),Math.max(y,0))-r};
+export const stadD=(x,z)=>-sdBox(x-STAD.x,z-STAD.z,STAD.a,STAD.b,STAD.r);          /* + inside */
+/* suites pile up on the east, the open grandstand leans out on the west, and the ends stay low */
+export const stadRim=(x,z)=>{const u=(x-STAD.x)/STAD.a,v=(z-STAD.z)/STAD.b,side=1-sm(.50,.86,Math.abs(v));return lerp(7.5,u>0?27:22,side*sm(.25,.62,Math.abs(u)))};
+export const GATE=5;
+export function stadH(x,z){const d=stadD(x,z);if(d<0)return null;const u=x-STAD.x;const k=Math.abs(u)<GATE&&d<18?0:1;return STAD.y+k*stadRim(x,z)*Math.pow(clamp(1-(d-1.6)/16,0,1),1.12)}
+export const STAGE={x:78,z:218,y:7.4,main:[186,196]};                                  /* star stage in the middle of the field, main stage by the north goal */
+/* ---- Marina City: two corn cobs, with a spiral you can ride ---- */
+export const COBS=[[-7.5,-24.5],[12.5,-24.5]],COB={r0:3.6,r1:8.4,P:3.7,n:6.5,top:76};
+/* ---- the L ---- */
+export const TY=14.4;
+export const TRACK=(()=>{const p=[[-46.4,-214]];for(let z=-190;z<=30;z+=20)p.push([-46.4,z]);p.push([-46.4,38],[-45,42.6],[-40,44]);for(let x=-24;x<=22;x+=15)p.push([x,44]);p.push([28.4,45.4],[30,51]);for(let z=62;z<=104;z+=14)p.push([30,z]);p.push([28.6,110.4],[23,112]);for(let x=10;x>=-40;x-=16)p.push([x,112]);p.push([-48,110.6],[-49.6,105]);for(let z=90;z>=-210;z-=20)p.push([-49.6,z]);p.push([-51.8,-220],[-48,-227],[-44.2,-220],[-46.4,-214]);return curve(p,5)})();
+{let l=0;TRACK.s=TRACK.map((q,i)=>i?l+=Math.hypot(q[0]-TRACK[i-1][0],q[1]-TRACK[i-1][1]):0);TRACK.L=l}
+export const trackAt=s=>{s=((s%TRACK.L)+TRACK.L)%TRACK.L;let a=0,b=TRACK.length-1;while(b-a>1){const m=a+b>>1;TRACK.s[m]<=s?a=m:b=m}const t=(s-TRACK.s[a])/(TRACK.s[b]-TRACK.s[a]||1),p=TRACK[a],q=TRACK[b];return[lerp(p[0],q[0],t),lerp(p[1],q[1],t)]};
+export const trackD=(x,z)=>x<-56||x>34||z>116||z<-232?99:(x>-52&&x<-44&&z<36&&z>-208)?Math.min(Math.abs(x+46.4),Math.abs(x+49.6)):lineD(x,z,TRACK);
+/* ---- Devil's Lake: a glacial lake between two walls of pink quartzite ---- */
+export const DL={x:-458,z:-200,rx:44,rz:74,y:14,h:60};
+export const dlU=(x,z)=>{const a=(x-DL.x)/DL.rx,b=(z-DL.z)/DL.rz,q=Math.hypot(a,b)||1e-4;return{d:(q-1)*Math.hypot(DL.rx*a/q,DL.rz*b/q),c:Math.abs(a/q),e:a>0?1:-1,b:b/q}};
+export const PROW=[-503,-196];                                             /* a clean dive from the west bluff */
+/* ---- the Chain O' Lakes ---- */
+export const CHAINY=9;
+export const CHAIN=[[-40,-336,40,35,'Long Lake'],[-128,-338,38,34,'Columbia Lake'],[-212,-346,36,32,'Rainbow Lake'],[-290,-336,33,36,'Round Lake']];
+export const LINKS=[[0,1],[1,2],[2,3]];
+export const chainSd=(x,z)=>{let d=1e9;CHAIN.forEach(([a,b,rx,rz],i)=>{const t=Math.atan2(z-b,x-a),w=1+.07*Math.sin(t*3+i*2)+.04*Math.sin(t*5+i);d=Math.min(d,(Math.hypot((x-a)/rx,(z-b)/rz)/w-1)*Math.min(rx,rz))});for(const[i,j]of LINKS)d=Math.min(d,segD(x,z,CHAIN[i],CHAIN[j])-7);return d};
+export const ISLETS=[[-128,-348,5.4],[-226,-360,4.4],[-30,-318,4.4]];
+/* ---- Indiana Dunes ---- */
+export const BALDY={x:424,z:288,r:82,h:63};
+/* how much this spot is sand sea: 0 none, 1 all. It has crept west into the South Side */
+export const duneK=(x,z)=>{if(z<196&&x<440||z<180)return 0;const z0=lerp(244,270,sm(16,38,x)*(1-sm(124,150,x)));return Math.max(sm(-92,-40,x)*sm(z0,z0+22,z),sm(176,212,x))};
+/* ---- the ballpark in Milwaukee: home plate at (x,z), centre field to the north ---- */
+export const BP={x:446,z:-286,y:6};
+const BPP=(()=>{const p=[];for(let i=0;i<=12;i++){const a=(45-i*7.5)*Math.PI/180,R=50+12*Math.pow(Math.cos(a*2),1);p.push([Math.sin(a)*R,-Math.cos(a)*R])}return[...p,[-39,-31],[-13,3],[-7,9],[7,9],[13,3],[39,-31]].map(q=>[q[0]+BP.x,q[1]+BP.z])})();
+export const bpFence=a=>50+12*Math.cos(clamp(a,-.785,.785)*2);
+/* distance outside the playing field, negative on the grass */
+export const bpD=(x,z)=>(inP(BPP,x,z)?-1:1)*lineD(x,z,[...BPP,BPP[0]]);
+export const bpDep=(x,z)=>lerp(22,12,sm(-18,-44,z-BP.z));
+export const bpGate=(x,z)=>Math.abs(x-BP.x)<4.5&&z>BP.z+6;
+export const inBP=(x,z,m=0)=>x>380&&x<512&&z>-372&&z<-246&&bpD(x,z)<bpDep(x,z)+m;
+export function bpH(x,z){if(x<380||x>512||z<-372||z>-246)return null;const d=bpD(x,z);if(d<0)return BP.y+.02;if(d>bpDep(x,z))return null;return bpGate(x,z)?BP.y+.02:BP.y+1.4+d*.62}
+export const CORN=[{x0:-300,x1:-206,z0:-8,z1:78},{x0:-420,x1:-336,z0:14,z1:92},{x0:-300,x1:-212,z0:168,z1:240}];
+export const MAZE={x0:-292,x1:-216,z0:0,z1:70};
+/* ---- roads: kind 0 highway, 1 street ---- */
+export const ROADS=[
+ {n:'lsd',p:curve([[40,-352],[58,-322],[76,-278],[90,-232],[100,-190],[107,-150],[111,-100],[111,-50],[111,0],[111,50],[111,110],[106,140],[88,150.5],[60,151],[42,160],[38,186],[38,236],[44,268],[62,306],[104,344],[170,362],[250,366],[330,368],[410,368],[470,366],[514,362]])},
+ {n:'i90',p:curve([[-150,-36],[-184,-52],[-232,-96],[-286,-122],[-330,-116],[-352,-104],[-378,-112],[-400,-90],[-430,-74],[-458,-84]])},
+ {n:'north',p:curve([[40,-352],[24,-296],[-30,-262],[-96,-266],[-160,-278],[-214,-290],[-262,-276],[-280,-210],[-286,-122]])},
+ {n:'r66',p:curve([[-150,88],[-190,96],[-232,116],[-300,128],[-368,122],[-430,140],[-490,186],[-540,248]])},
+ {n:'farm',p:curve([[-330,-116],[-318,-60],[-322,10],[-314,70],[-300,128]])},
+ {n:'south',p:curve([[-300,128],[-296,200],[-260,262],[-200,318],[-116,320],[-40,300],[4,272],[44,268]])},
+];
+for(const x of SX){ROADS.push({n:'st',st:1,p:[[x,22],[x,148]]});ROADS.push({n:'st',st:1,p:[[x,-154],[x,x===4?-39:-21]]});if(x<20)ROADS.push({n:'st',st:1,p:[[x,-262],[x,-154]]})}
+for(const x of[-48,-22,4])ROADS.push({n:'st',st:1,p:[[x,148],[x,238]]});
+for(const z of SZS)ROADS.push({n:'st',st:1,p:[[-50,z],[z===24||z===136?110:58,z]]});
+for(const z of SZN)ROADS.push({n:'st',st:1,p:[[z>-80?-56:-70,z],[108,z]]});
+for(const z of[-186,-210,-236])ROADS.push({n:'st',st:1,p:[[-84,z],[12,z]]});
+for(const z of[160,184,208,234])ROADS.push({n:'st',st:1,p:[[-54,z],[36,z]]});
+for(const x of[-146,-120])ROADS.push({n:'st',st:1,p:[[x,-52],[x,160]]});ROADS.push({n:'st',st:1,p:[[-94,8],[-94,160]]});
+for(const z of[-36,-12,12,44,66,88,112,136,158])ROADS.push({n:'st',st:1,p:[[-148,z],[z===-36?-96:z===-12?-88:-87,z]]});
+export const TRAILS=[
+ {n:'lake',p:curve([[60,-300],[84,-252],[98,-206],[106,-160],[113,-130],[119.5,-112],[120.5,-92],[119.5,-70],[116,-50]],5)},
+ {n:'dog',p:curve([[18,-212],[24,-224],[40,-232],[52,-248],[30,-250],[20,-238],[24,-224]])},
+ {n:'park',p:curve([[66,-170],[64,-190],[64,-214],[72,-236],[90,-226],[94,-200],[88,-176],[66,-170]])},
+ {n:'grant',p:curve([[62,50],[76,58],[90,70],[90,90],[88,98]])},{n:'grant2',p:curve([[88,126],[88,140],[84,151]])},{n:'grant3',p:[[60,112],[72,112]]},
+ {n:'eastb',p:curve([[-430,-108],[-408,-116],[-392,-130],[-386,-152],[-392,-172],[-390,-196],[-384,-220],[-390,-244],[-402,-266],[-420,-286],[-446,-292]])},
+ {n:'westb',p:curve([[-470,-108],[-500,-116],[-520,-136],[-530,-160],[-528,-186],[-532,-214],[-524,-240],[-506,-262],[-484,-286],[-458,-292]])},
+ {n:'northb',p:curve([[-446,-292],[-458,-296],[-484,-286]])},
+ {n:'dune',p:curve([[288,350],[300,334],[322,322],[346,318]])},
+];
+/* bridges you can ride: from a to b, H deck height, ramp length in from each end */
+export const DECKS=[
+ {n:'Lake Shore Drive',k:'plain',a:[111,-38],b:[111,38],hw:5,H:9.8,ramp:24},
+ {n:'DuSable Bridge',k:'basc',a:[58,-21.5],b:[58,22],hw:5.4,H:8.6,ramp:7,grand:1},
+ {n:'State Street',k:'basc',a:[30,-21.5],b:[30,22],hw:4.4,H:8.4,ramp:7},
+ {n:'Clark Street',k:'basc',a:[-22,-21.5],b:[-22,22],hw:4.4,H:8.4,ramp:7},
+ {n:'Wells Street',k:'basc',a:[-48,-21.5],b:[-48,22],hw:4.6,H:8.4,ramp:7},
+ {n:'Lake Street',k:'basc',a:[-87,44],b:[-50,44],hw:4.2,H:8.4,ramp:6},
+ {n:'Adams Street',k:'basc',a:[-87,88],b:[-50,88],hw:4.2,H:8.4,ramp:6},
+ {n:'Harrison Street',k:'basc',a:[-87,136],b:[-50,136],hw:4.2,H:8.4,ramp:6},
+ {n:'Kinzie Street',k:'basc',a:[-96,-36],b:[-57,-36],hw:4.2,H:8.4,ramp:6},
+ {n:'Chicago Avenue',k:'basc',a:[-110,-108],b:[-72,-108],hw:4.2,H:8.4,ramp:6},
+ {n:'Fullerton',k:'basc',a:[-135,-186],b:[-95,-186],hw:4.2,H:8.4,ramp:6},
+ {n:'Station ramp',k:'ramp',a:[-34,47.7],b:[16,47.7],hw:1.75},
+ {n:'Addison ramp',k:'ramp',a:[-53.4,-130],b:[-53.4,-184.2],hw:1.75},
+];
+export const deckU=(d,x,z)=>{const dx=d.b[0]-d.a[0],dz=d.b[1]-d.a[1],L=Math.hypot(dx,dz);return[((x-d.a[0])*dx+(z-d.a[1])*dz)/L,((x-d.a[0])*-dz+(z-d.a[1])*dx)/L,L]};
+/* kickers: x, z, heading the rider travels (0 = north, + turns left like yaw), length, height, half width, kind */
+export const KICKS=[
+ [58,-92,0,6,2,2.4,'diy'],[4,78,3.1416,6,2,2.4,'diy'],[-22,-72,0,6,2,2.4,'diy'],[44,24,1.5708,6,2,2.2,'diy'],[-9,88,1.5708,6,2.1,2.4,'diy'],[30,-70,3.1416,6,2,2.4,'diy'],[58,64,0,6,2,2.4,'diy'],[4,-112,0,6,2.1,2.4,'diy'],[30,126,0,6,2,2.4,'diy'],[84,-84,1.5708,6,2,2.4,'diy'],
+ [-10,16.6,1.5708,5,1.7,1.8,'diy'],[76,16.6,-1.5708,5,1.7,1.8,'diy'],[-120,70,0,6,2.2,2.4,'diy'],[-134,112,1.5708,6,2.1,2.4,'diy'],[4,196,3.1416,6,2.2,2.4,'diy'],[-9,208,1.5708,6,2.1,2.4,'diy'],[82,142,.2,5,1.7,2.2,'diy'],[136.2,-92,-1.5708,8,2.4,2.8,'pier'],
+ [26,-246,-1.4,3,.9,1.3,'wood'],[46,-224,1.6,3,.9,1.3,'wood'],[36,-240,2.6,2.6,.8,1.2,'wood'],[54,-236,.3,3,1,1.3,'wood'],[22,-240,.2,2.4,.7,1.2,'wood'],[44,-246,1.2,2.6,.8,1.2,'wood'],[32,-228,-.6,2.6,.8,1.2,'wood'],
+ [-389,-160,.1,7,2.4,2.4,'dirt'],[-391,-190,-.1,7,2.6,2.4,'dirt'],[-386,-226,.2,7,2.8,2.4,'dirt'],[-398,-259,.5,7,2.8,2.4,'dirt'],[-528,-172,0,7,2.6,2.4,'dirt'],[-530,-204,.1,7,2.8,2.4,'dirt'],[-515,-252,-.7,7,2.8,2.4,'dirt'],
+ [150,340,-1.5,15,6,5.5,'sand'],[212,346,-1.57,16,6.4,5.5,'sand'],[330,348,-1.57,16,6.4,5.5,'sand'],[392,346,-1.57,17,7,6,'sand'],[262,262,-1.95,14,5.4,5,'sand'],[348,234,-1.8,14,5.4,5,'sand'],[60,344,-2.4,13,5,5,'sand'],
+];
+/* which of them can be hit from either end */
+export const twoWay=k=>k[6]!=='dirt'&&k[6]!=='pier';
+/* floating ramps, two back to back: x, z of the ridge, heading, length of each side, height, half width */
+export const WRAMPS=[
+ [84,1,1.5708,9,2.9,3.6],[4,-2,1.5708,9,2.9,3.6],[-34,3,-1.5708,9,2.9,3.6],[-68,62,3.1416,9,2.9,3.4],[-68,112,0,9,2.9,3.4],[-82,-54,.27,9,2.9,3.4],[-92.5,-90,3.24,9,2.9,3.4],[-117,-204,.2,9,2.9,3.4],
+ [166,-76,1.57,10,3.3,4.4],[176,40,0,10,3.3,4.4],[206,-128,2.4,10,3.3,4.4],[226,72,1.1,10,3.3,4.4],[196,-52,-.6,10,3.3,4.4],
+ [312,-128,-1.2,14,4.2,6.4],[318,72,-1.57,14,4.2,6.4],[330,-196,.5,14,4.2,6.4],[470,96,.9,14,4.2,6.4],
+ [-52,-346,1.57,11,3.4,4.6],[-28,-342,.2,11,3.4,4.6],[-112,-324,1.4,11,3.4,4.6],[-146,-352,.7,11,3.4,4.6],[-206,-336,1.5,11,3.4,4.6],[-200,-362,-.8,10,3.3,4.4],[-292,-318,.1,11,3.4,4.6],[-296,-352,1.4,11,3.4,4.6],
+ [-446,-166,.1,10,3.2,4.2],[-468,-232,3.0,10,3.2,4.2],
+];
+export const PADS=[{x:218,z:-27,n:'Navy Pier'},{x:12.5,z:-24.5,n:'Marina City',roof:1},{x:-35,z:100,n:'Willis Tower',roof:1},{x:98,z:139,n:'Grant Park'},{x:163,z:226,n:'Meigs Field'},{x:119,z:192,n:'Soldier Field'},{x:86,z:-166,n:'Lincoln Park'},{x:-107,z:26,n:'West Loop',roof:1},{x:-430,z:-96,n:'Devil’s Lake'},{x:-66,z:-290,n:'Chain O’ Lakes'},{x:288,z:350,n:'Indiana Dunes'},{x:398,z:-262,n:'Milwaukee'},{x:20,z:262,n:'South Side'},{x:-226,z:134,n:'Route 66'},{x:44,z:-120,n:'875 North Michigan',roof:1}];
+/* four red stars hang in the sky, a flag to fly through */
+export const STARS=[[-6,212,92],[8,168,112],[24,124,130],[42,82,146]];
+export const LADLE={x:74,z:62};
+/* thirteen friendship bracelets */
+export const BANDS=[[-9,-32,'cob'],[88,112,0],[92,45,0],[150,-27,0],[190,170,0],[-49.6,-120,'L'],[-20,16,0],[34,-206,0],[-9,-249,0],[-503,-196,0],[-128,-348,0],[424,288,0],[-254,34,0]];
+/* a house on the North Shore where somebody is definitely home */
+export const HOUSE={x:47,z:-306};
+export const SHELL={x:92,z:55.6};
+/* travel map */
+export const SPOTS=[
+ {n:'Chicago River',s:'Jet ski the canyon',l:[52,30],x:96,z:0,yaw:1.5708,k:'river'},
+ {n:'Marina City',s:'Ride the corn cob spiral',l:[-64,-22],x:-5.6,z:-41,yaw:3.1416,k:'city'},
+ {n:'Millennium Park',s:'The symphony is rehearsing',l:[94,46],x:60,z:47,yaw:-1.9,k:'city'},
+ {n:'The Ages Tour',s:'Soldier Field, sold out',l:[-66,8],x:78,z:246,yaw:0,k:'stad'},
+ {n:'Navy Pier',s:'Stroll out to the helicopter',l:[34,20],x:196,z:-24,yaw:-1.5708,k:'pier'},
+ {n:'Concrete Beach',s:'Sun, steps, big ramp',l:[74,-18],x:121,z:-92,yaw:-1.5708,k:'city'},
+ {n:'Party Yacht',s:'Big swells past the harbor',l:[86,-6],x:296,z:-60,yaw:-1.5708,k:'lake'},
+ {n:'Milwaukee',s:'Champions, and a home run derby',l:[-10,20],x:446,z:-296,yaw:0,k:'mke'},
+ {n:'Lincoln Park',s:'RC car versus dogs',l:[-22,-4],x:40,z:-226,yaw:.4,k:'park'},
+ {n:'The L',s:'Up the ramp at Addison',l:[-76,0],x:-53.4,z:-126,yaw:0,k:'city'},
+ {n:'Devil’s Lake',s:'Learn to sail, then cliff dive',l:[0,84],x:-458,z:-140,yaw:0,k:'devil'},
+ {n:'Chain O’ Lakes',s:'Pontoon boat stunts',l:[-20,-4],x:-14,z:-344,yaw:1.6,k:'chain'},
+ {n:'The Dunes',s:'Sand dirt bike',x:240,z:352,yaw:-1.35,k:'dunes'},
+ {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},
+];
