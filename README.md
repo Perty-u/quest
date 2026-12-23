@@ -6,3 +6,7 @@
 - `truck/` Monster Valley (moved here from the root). Cartoony arcade monster truck stunt game.
   VR: left stick steer, triggers gas, A jump/trick, B boost (chute off the mountain top), right stick snap turn (click: face truck), X reset, Y steering mode, left grip + right stick table height, X/Y shrink/grow the table.
 - `ship/` Ship Game, Quest version (Rev 10)
+- `ramblers/cascadia/` Ramblers Cascadia. The Columbia Gorge, Portland, the coast, Mount Hood and Smith Rock in one map, drawn like a park poster.
+  `layout.js` is the map plan. After changing it run `npm i pngjs` somewhere and `NODE_LIBS=<that folder> node ramblers/cascadia/tools/bake.mjs`, which rebuilds `world.bin` and `map.png`.
+  `engine.js` shaders and model tools, `world.js` land and buildings, `models.js` people, rides and animals, `life.js` wildlife and dogs, `game.js` riding, camera, sound and VR.
+  VR: left stick move, triggers boost (megaloop in the air), A jump/trick/leap, B glide/let go, X map, Y next stamp or swap skater, right stick turn and zoom.
