@@ -76,7 +76,9 @@ for(const a of profs)for(const e of[0,a.p.length-1])if(L.inCity(...a.p[e],4))for
 {const best=new Float32Array(N).fill(99),ry=new Float32Array(N);
  for(const{p,y}of profs)for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k],R=22,i0=clamp(((Math.min(a[0],b[0])-R-X0)/CELL)|0,0,NX),i1=clamp(((Math.max(a[0],b[0])+R-X0)/CELL)|0,0,NX),j0=clamp(((Math.min(a[1],b[1])-R-Z0)/CELL)|0,0,NZ),j1=clamp(((Math.max(a[1],b[1])+R-Z0)/CELL)|0,0,NZ);
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=X0+i*CELL,z=Z0+j*CELL,dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t),q=j*W+i;if(d<best[q]){best[q]=d;ry[q]=lerp(y[k-1],y[k],t)}}}
- for(let i=0;i<N;i++){roadD[i]=best[i];if(best[i]<20&&h[i]>.3&&RD[i]>1.5&&SD[i]>1.5){const steep=Math.abs(h[i]-ry[i]),w=6+clamp(steep*1.3,3,13);h[i]=lerp(ry[i],h[i],sm(5.6,w,best[i]))}}}
+ for(let i=0;i<N;i++){roadD[i]=best[i];if(best[i]<20&&h[i]>.3&&RD[i]>1.5&&SD[i]>1.5){const steep=Math.abs(h[i]-ry[i]),w=6+clamp(steep*1.3,3,13);h[i]=lerp(ry[i],h[i],sm(5.6,w,best[i]))}
+  /* a road beside the water keeps its full width and both shoulders: the bank is built out under it rather than bitten out of it */
+  if(best[i]<9&&RD[i]>1.5&&ry[i]>.3){const k=sm(6.2,9,best[i]);if(k<1)h[i]=lerp(ry[i],h[i],k)}}}
 /* trails are smoothed underfoot */
 for(let k=0;k<3;k++){const c=h.slice();each((i,x,z)=>{for(const t of L.TRAILS){if(t.n==='lake')continue;const d=lineD(x,z,t.p);if(d<4&&x>X0+9&&x<X1-9&&z>Z0+9&&z<Z1-9&&h[i]>.6&&!lakeY[i]){const a=(c[i-1]+c[i+1]+c[i-W]+c[i+W]+c[i]*2)/6;h[i]=lerp(a,h[i],sm(1.5,4,d))}}})}
 /* the promenade, the stadium floor and the pads stay level */
