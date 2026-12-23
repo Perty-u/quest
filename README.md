@@ -1,4 +1,4 @@
-# Peter's Games
+# Peter's Online Games
 
 `index.html` is the game menu. Do not put a game there.
 
