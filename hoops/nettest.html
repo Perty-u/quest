@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>net test</title></head><body><pre id="o">start
+</pre>
+<script src="peerjs.min.js"></script><script>
+const NETP='culdeslam-pf-v1-',LOOP=false,log=t=>document.getElementById('o').textContent+=t+'\n';
+function tp(code,host,h){
+ if(LOOP){const bc=new BroadcastChannel('cds-'+code),me=host?'h':Math.random().toString(36).slice(2);let peer=null,t;
+  bc.onmessage=({data:d})=>{if(host&&d.k=='hi'&&!peer){peer=d.id;bc.postMessage({k:'ok',to:peer});h.conn()}
+   else if(!host&&d.k=='ok'&&d.to==me&&!peer){clearTimeout(t);peer='h';h.conn()}
+   else if(d.to==me&&d.k=='m')h.data(d.o);else if(d.to==me&&d.k=='x')h.close()};
+  if(host)setTimeout(h.ready,20);else{bc.postMessage({k:'hi',id:me});t=setTimeout(()=>h.fail('No game with that code. Check the letters?'),3000)}
+  return{send:o=>peer&&bc.postMessage({k:'m',to:peer,o}),end(){if(peer)bc.postMessage({k:'x',to:peer});bc.close()}}}
+ if(!window.Peer){setTimeout(()=>h.fail('Online play needs the Quest page version of this game.'),0);return{send(){},end(){}}}
+ let c=null,dead=false;const p=host?new Peer(NETP+code,{debug:1}):new Peer({debug:1});
+ const wire=x=>{x.on('data',d=>{if(!dead)h.data(d)});x.on('close',()=>{if(!dead){dead=true;h.close()}});x.on('error',()=>{});
+  x.peerConnection?.addEventListener('iceconnectionstatechange',()=>{if(/failed|disconnected|closed/.test(x.peerConnection.iceConnectionState)&&!dead)setTimeout(()=>{if(!dead&&x.peerConnection.iceConnectionState!='connected'&&x.peerConnection.iceConnectionState!='completed'){dead=true;h.close()}},4000)})};
+ p.on('error',e=>{if(dead||c?.open)return;h.fail(e.type=='peer-unavailable'?'No game with that code. Check the letters?':e.type=='unavailable-id'?'retry':/network|server|socket/.test(e.type)?'Can’t reach the matchmaker. Check your connection and try again.':'Couldn’t connect ('+e.type+'). Try again?')});
+ if(host){p.on('open',()=>h.ready());p.on('connection',x=>{if(c){x.close();return}c=x;x.on('open',()=>{wire(x);h.conn()})})}
+ else{p.on('open',()=>{c=p.connect(NETP+code,{reliable:true,serialization:'json'});c.on('open',()=>{wire(c);h.conn()})});setTimeout(()=>{if(!dead&&!c?.open)h.fail('Couldn’t reach that game. Is your friend still on the code screen?')},15000)}
+ p.on('disconnected',()=>{if(!dead&&!c?.open)try{p.reconnect()}catch{}});
+ return{send:o=>{if(c?.open)try{c.send(o)}catch{}},end(){dead=true;try{c?.close()}catch{}setTimeout(()=>{try{p.destroy()}catch{}},300)}}}
+
+const q=new URLSearchParams(location.search),code=q.get('code')||'TEST',host=q.has('host');let n=0,L;
+L=tp(code,host,{ready:()=>log('ready (room open)'),conn:()=>{log('connected');if(!host)L.send({t:'hi',n:0})},data:d=>{log('got '+JSON.stringify(d));if(++n<4)L.send({t:host?'pong':'ping',n:d.n+1,big:'x'.repeat(600)});else log('DONE OK')},close:()=>log('closed'),fail:m=>log('FAIL '+m)});
+</script></body></html>
