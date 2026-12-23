@@ -19,6 +19,8 @@ function tp(code,host,h){
  p.on('disconnected',()=>{if(!dead&&!c?.open)try{p.reconnect()}catch{}});
  return{send:o=>{if(c?.open)try{c.send(o)}catch{}},end(){dead=true;try{c?.close()}catch{}setTimeout(()=>{try{p.destroy()}catch{}},300)}}}
 
+log('RTC: '+typeof RTCPeerConnection);const _P=window.Peer;window.Peer=function(...a){const p=new _P(...a);p.on('open',id=>log('peer open '+id));p.on('connection',c=>{log('incoming connection');c.on('open',()=>log('dc open host side'));watch(c)});p.on('error',e=>log('peer error '+e.type));const k=p.connect.bind(p);p.connect=(...b)=>{const c=k(...b);log('connecting...');watch(c);return c};return p};
+function watch(c){const t=setInterval(()=>{const pc=c.peerConnection;if(pc){log('ice '+pc.iceConnectionState+' / gather '+pc.iceGatheringState+' / sig '+pc.signalingState);if(pc.iceConnectionState=='connected'||pc.iceConnectionState=='failed')clearInterval(t)}},2000);setTimeout(()=>clearInterval(t),20000)}
 const q=new URLSearchParams(location.search),code=q.get('code')||'TEST',host=q.has('host');let n=0,L;
 L=tp(code,host,{ready:()=>log('ready (room open)'),conn:()=>{log('connected');if(!host)L.send({t:'hi',n:0})},data:d=>{log('got '+JSON.stringify(d));if(++n<4)L.send({t:host?'pong':'ping',n:d.n+1,big:'x'.repeat(600)});else log('DONE OK')},close:()=>log('closed'),fail:m=>log('FAIL '+m)});
 </script></body></html>
