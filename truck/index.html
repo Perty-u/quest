@@ -15,7 +15,6 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 #msg{position:fixed;left:0;right:0;top:18%;text-align:center;font-size:28px;font-weight:900;color:#ffe14d;text-shadow:0 3px 0 #a3320b,0 0 12px #0006;pointer-events:none;opacity:0;transition:opacity .25s;padding:0 12px}
 #stick{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#0004;border:3px solid #fff8}
 #knob{position:absolute;left:39px;top:39px;width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #0004}
-#launch{display:none;position:fixed;right:max(36px,calc(env(safe-area-inset-right) + 24px));bottom:max(196px,calc(env(safe-area-inset-bottom) + 180px));width:120px;height:46px;background:#2f6fe8;box-shadow:0 4px 0 #0004;font-weight:900;z-index:4}
 #pad{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:168px;height:150px}
 #pad button{position:absolute;padding:0;border-radius:50%;box-shadow:0 4px 0 #0004;font-weight:900}
 #pad button.on{transform:translateY(3px);filter:brightness(1.3)}
@@ -32,7 +31,6 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 <div id="msg"></div>
 <div id="hint">Push the stick where you want to go. Tap JUMP, then tap again in the air to trick. The chute works off the mountain top.</div>
 <a href="../" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:5;color:#fff;font-size:12px;text-shadow:0 1px 2px #000">All games</a>
-<button id="launch">CHUTE</button>
 <div id="stick"><div id="knob"></div></div>
 <div id="pad">
 <button id="jump">JUMP</button>
@@ -199,7 +197,8 @@ const onRoad=(x,z)=>Math.abs(Math.hypot(x-HOLE.x,z-HOLE.z)-52)<4.5||roads.some(s
       k=road?(n>.25?0xb98a5c:0xc99a68):y>96?0xeef4fb:slope>.9?(noise(x*.9,y*.25)>0?0x77757a:0xa29b93):y<42?(n>0?0x5f9436:0x769c4a):n>0?0x9d9894:0x87827e;
     }
     else if(jh>.25&&jh>=mh){
-      const a=Math.abs(ji.v); k=ji.side<.75?0x9a7a60:a<.13?red:a<.3?white:a<.45?(ji.v>0?blue:red):dirt2;
+      const a=Math.abs(ji.v),flag=ji.j===jumps[0]||ji.j===jumps[8]||(ji.j.x===135&&ji.j.z===110);
+      k=ji.side<.75?0x9a7a60:flag?(a<.13?red:a<.3?white:a<.45?(ji.v>0?blue:red):dirt2):a<.3?0xd99a55:dirt2;
     } else if(mh>.2) k=slope>.5?rock:(n>0?grass:rock);
     else if(onRoad(x,z)) k=Math.abs(Math.hypot(x-HOLE.x,z-HOLE.z)-52)<4.5?0xc98140:dirt;
     else if(x>75&&z<75) k=slope>.85?0x8f4a34:noise(x*.5,z*.5)>.1?0xc96a3a:0xb85a34; // red canyon country
@@ -367,6 +366,7 @@ function puff(x,y,z,n=1,color=0xe7b987,spread=1.5){for(let i=0;i<n;i++){const p=
 
 /* ---------- truck ---------- */
 const truck=new THREE.Group(),pivot=new THREE.Group(),body=new THREE.Group();world.add(truck);truck.add(pivot);pivot.position.y=2;pivot.add(body);body.position.y=-2;
+const flames=new THREE.Group();for(const x of[-1,1])for(const[rad,len,c]of[[.65,3.8,0xff7a1a],[.36,2.6,0xffe14d]]){const m=new THREE.Mesh(new THREE.ConeGeometry(rad,len,8).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));m.position.set(x,2,-3.4-len/2);flames.add(m)}flames.visible=false;body.add(flames);
 const wheels=[];
 (function(){
   const green=0x35d04a,purple=0x8d3be0,pink=0xff3f8e;
@@ -450,10 +450,9 @@ function setSteer(v){rc=v;$("steer").textContent=rc?"Steer: RC":"Steer: point";t
 setSteer(rc);
 $("steer").onclick=()=>{setSteer(!rc);say(rc?"RC steering: left is always the truck's left":"Point steering: push where you want to go",2200)};
 function openChute(){chute.visible=true;chute.scale.setScalar(.15);cut=false;tk=null;queued=false;say("PARACHUTE!",900)}
-$("launch").addEventListener("pointerdown",e=>{e.preventDefault();chuteButton()});
 $("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
 const bb=$("boost");
-bb.addEventListener("pointerdown",e=>{e.preventDefault();bb.setPointerCapture(e.pointerId);input.boost=true;bb.classList.add("on")});
+bb.addEventListener("pointerdown",e=>{e.preventDefault();if(chute.visible||canPull()){chuteButton();return}bb.setPointerCapture(e.pointerId);input.boost=true;bb.classList.add("on")});
 for(const ev of["pointerup","pointercancel","lostpointercapture"])bb.addEventListener(ev,()=>{input.boost=false;bb.classList.remove("on")});
 const stick=$("stick"),knob=$("knob");let sid=null;
 function moveStick(e){const r=stick.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/50,y=(e.clientY-r.top-r.height/2)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}input.x=x;input.y=y;knob.style.transform=`translate(${x*42}px,${y*42}px)`}
@@ -501,10 +500,13 @@ function step(dt,inp){
       turning=wrap(Math.atan2(wx,wz)-S.yaw);
       S.yaw+=clamp(turning,-3.4*dt,3.4*dt);
     }
-    const max=inp.boost?43:30;
-    let want=S.crash?0:mag>.15?max*mag*(Math.abs(turning)>1.8?.35:1):inp.boost?max:0;
-    if(rc&&!S.crash){const gas=-inp.y;want=Math.abs(gas)>.18?max*gas*(gas<0?.5:1):inp.boost?max:Math.abs(inp.x)>.3?9:0}
-    speed+=clamp(want-speed,-30*dt,(inp.boost?34:20)*dt);
+    const max=inp.boost?50:27;
+    const gas=inp.gas===undefined?null:inp.boost?1:inp.gas; // in the headset the triggers are the accelerator
+    let want=S.crash?0:mag>.15?max*(gas===null?mag:gas)*(Math.abs(turning)>1.8?.35:1):inp.boost?max:(gas||0)*max;
+    if(rc&&!S.crash){
+      if(gas===null){const g=-inp.y;want=Math.abs(g)>.18?max*g*(g<0?.5:1):inp.boost?max:Math.abs(inp.x)>.3?9:0}
+      else want=inp.y>.5?-max*.5*Math.max(gas,.4):max*gas}
+    speed+=clamp(want-speed,-30*dt,(inp.boost?55:22)*dt);
     const slope=(ground(S.x+sf,S.z+cf)-ground(S.x-sf,S.z-cf))/2;
     speed-=clamp(slope,-1,1)*9*dt;
     lat*=Math.pow(.01,dt); // a little drift
@@ -515,21 +517,21 @@ function step(dt,inp){
     let turn=0;
     if(mag>.15){const wx=camRight.x*inp.x-camFwd.x*inp.y,wz=camRight.z*inp.x-camFwd.z*inp.y;turn=wrap(Math.atan2(wx,wz)-S.yaw);S.yaw+=clamp(turn,-2.6*dt,2.6*dt)}
     bank=lerp(bank,clamp(turn,-1,1)*.45,Math.min(1,dt*6));
-    const k=Math.min(1,dt*2.5),sp=inp.boost?20:14;S.vx+=(Math.sin(S.yaw)*sp-S.vx)*k;S.vz+=(Math.cos(S.yaw)*sp-S.vz)*k;
+    const k=Math.min(1,dt*2.5),sp=inp.boost||inp.gas>.5?20:14;S.vx+=(Math.sin(S.yaw)*sp-S.vx)*k;S.vz+=(Math.cos(S.yaw)*sp-S.vz)*k;
   }else bank=lerp(bank,0,Math.min(1,dt*6));
   for(const s of[-1,1]){const ax=ARCH.x+s*ARCH.r,dx=S.x-ax,dz=S.z-ARCH.z,d=Math.hypot(dx,dz);if(d<3.4&&d>.01&&S.y<16){S.x=ax+dx/d*3.4;S.z=ARCH.z+dz/d*3.4;S.vx*=.3;S.vz*=.3}}
   let nx=clamp(S.x+S.vx*dt,EDGE.x0+6,EDGE.x1-6), nz=clamp(S.z+S.vz*dt,EDGE.z0+13,EDGE.z1-6);
   {const dx=nx-HOLE.x,dz=nz-HOLE.z,d=Math.hypot(dx,dz),m=HOLE.r+3.5;if(d<m){nx=HOLE.x+dx/(d||1)*m;nz=HOLE.z+dz/(d||1)*m;const into=S.vx*dx/(d||1)+S.vz*dz/(d||1);if(into<0){S.vx-=into*dx/(d||1);S.vz-=into*dz/(d||1)}}}
   let gh=ground(nx,nz);
   const run=Math.hypot(nx-S.x,nz-S.z), rise=gh-S.y;
-  if(run>1e-4&&rise>.05&&(S.air?rise>1.2:rise/run>1.75)){ // wall
+  if(run>1e-4&&rise>.05&&(S.air?rise>1.2:rise/run>(inp.boost?2.3:1.75))){ // wall
     if(Math.hypot(S.vx,S.vz)>12){puff(nx,S.y+1,nz,6);S.squash=.6}
     S.vx*=-.3;S.vz*=-.3;nx=S.x;nz=S.z;gh=ground(nx,nz);
   }
   S.x=nx;S.z=nz;rideY=S.y;
   const pred=S.y+(S.vy-G*dt)*dt;
   if(pred>gh+.03){
-    if(!S.air){S.air=true;S.airT=0;takeoff=S.y;summit=onSummit();combo=0;queued=false;if(S.vy>4)S.vy*=1.12}
+    if(!S.air){S.air=true;S.airT=0;takeoff=S.y;summit=onSummit();combo=0;queued=false;if(S.vy>4)S.vy*=inp.boost?1.3:1.12}
     S.airT+=dt;S.vy-=G*dt;S.y=pred;
     if(chute.visible)S.vy+=(-5.5-S.vy)*Math.min(1,dt*4);
     else if(summit&&!cut&&S.vy<-9&&takeoff-gh>18&&S.y-gh>8)openChute();   // drove off something tall
@@ -592,17 +594,17 @@ const boardTex=new THREE.CanvasTexture(boardCanvas);
 const board=new THREE.Mesh(new THREE.PlaneGeometry(.9,.225),new THREE.MeshBasicMaterial({map:boardTex,transparent:true,fog:false}));
 board.visible=false;scene.add(board);
 const QC=QuestControls(THREE,scene,{width:.62});QC.panel.visible=false;QC.panel.rotation.x=-1;
-QC.set({left:{stick:'Drive',trigger:'Boost',grip:'Hold: stick sets table height',upper:'Steering mode',lower:'Reset truck'},right:{stick:'Tap: turn. Click: face truck',trigger:'Boost',upper:'Chute (mountain top)',lower:'Jump and trick'}});
+QC.set({left:{stick:'Drive',trigger:'Gas',grip:'Hold: stick sets table height',upper:'Steering mode',lower:'Reset truck'},right:{stick:'Tap: turn. Click: face truck',trigger:'Gas',upper:'Boost / chute',lower:'Jump and trick'}});
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);scene.add(c);c.addEventListener("connected",e=>c.userData.side=e.data.handedness);c.addEventListener("disconnected",()=>c.userData.side=null);
   c.add(new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),new THREE.MeshBasicMaterial({color:0xffd25e,fog:false})));c.visible=false;return c});
 // the player sits at the centre of the hole; the whole valley turns round that spot
 function placeTable(){world.rotation.y=turn;world.position.set(-HOLE.z*VRS*Math.sin(turn),tableY,-HOLE.z*VRS*Math.cos(turn));board.position.set(0,tableY+.55,-1.75);QC.panel.position.set(0,tableY+.02,-.34)}
 function drawBoard(){
-  const msg=$("msg").style.opacity=="1"?msgText:"",ready=canPull()?"B: pull the chute":"A: jump and trick",t=score+"|"+got+"|"+msg+"|"+ready+rc;if(t===vrText)return;vrText=t;
+  const msg=$("msg").style.opacity=="1"?msgText:"",ready=canPull()?"B: pull the chute":"Trigger: gas  \u00b7  B: boost",t=score+"|"+got+"|"+msg+"|"+ready+rc;if(t===vrText)return;vrText=t;
   const c=boardCanvas.getContext("2d");c.clearRect(0,0,1024,256);c.textAlign="center";
   c.fillStyle="rgba(0,0,0,.55)";c.fillRect(112,0,800,196);
   c.fillStyle="#fff";c.font="bold 64px system-ui";c.fillText(score.toLocaleString()+"   \u2605 "+got+"/"+stars.length,512,80);
-  c.fillStyle="#ffe14d";c.font="bold 52px system-ui";c.fillText(msg||ready+"  \u00b7  "+(rc?"RC steering":"Point steering"),512,160,780);
+  c.fillStyle="#ffe14d";c.font="bold 52px system-ui";c.fillText(msg||ready,512,160,780);
   boardTex.needsUpdate=true;
 }
 function vrMode(on){
@@ -614,12 +616,12 @@ function vrMode(on){
   camera.near=on?.02:1;camera.updateProjectionMatrix();vrText="";
 }
 function vrInput(){
-  let x=0,y=0,boost=false,lift=false;
+  let x=0,y=0,boost=false,lift=false,gas=0;
   const srcs=[...renderer.xr.getSession().inputSources].filter(s=>s.gamepad).sort((a,b)=>a.handedness<b.handedness?-1:1);
   for(const src of srcs){
     const g=src.gamepad,ax=g.axes[2]||0,ay=g.axes[3]||0,b=i=>!!(g.buttons[i]&&g.buttons[i].pressed);
     const once=(k,v,f)=>{if(v&&!vrPrev[k])f();vrPrev[k]=v};
-    if(b(0))boost=true;
+    const t=g.buttons[0]?g.buttons[0].value:0;if(t>.05)gas=Math.max(gas,t);
     if(src.handedness==="left"){
       if(Math.hypot(ax,ay)>.18){x=ax;y=ay}
       lift=b(1);
@@ -629,10 +631,13 @@ function vrInput(){
       else if(Math.abs(ax)>.7&&!vrPrev.flick){vrPrev.flick=true;turn+=Math.sign(ax)*Math.PI/4;placeTable()}
       if(lift&&Math.abs(ay)>.5){tableY=clamp(tableY-Math.sign(ay)*.005,.2,1.4);placeTable()}
       once("click",b(3),()=>{turn=Math.PI-Math.atan2(S.x-HOLE.x,S.z-HOLE.z);placeTable()});
-      once("a",b(4),()=>jump());once("b",b(5),()=>chuteButton());
+      once("a",b(4),()=>jump());
+      // B boosts; off the mountain top the same button pulls (then cuts) the chute
+      once("b",b(5),()=>{vrPrev.chuted=chute.visible||canPull();if(vrPrev.chuted)chuteButton()});
+      if(b(5)&&!vrPrev.chuted)boost=true;
     }
   }
-  return{x,y,boost};
+  return{x,y,boost,gas};
 }
 if(navigator.xr)navigator.xr.isSessionSupported("immersive-vr").then(ok=>{$("vr").hidden=!ok}).catch(()=>{});
 $("vr").onclick=async()=>{
@@ -657,14 +662,15 @@ function frame(now){
   if(vr)QC.update(renderer.xr.getCamera(camera),hands.filter(c=>c.userData.side).map(c=>({hand:c.userData.side,obj:c})));
   // stick directions follow where you're looking from, on screen or walking round the table
   camRight.setFromMatrixColumn((vr?renderer.xr.getCamera(camera):camera).matrixWorld,0);camRight.y=0;camRight.normalize();if(vr)camRight.applyAxisAngle(UP,-turn);camFwd.set(camRight.z,0,-camRight.x);
-  const inp=readInput();if(inp.x||inp.y||inp.boost)hintT+=dt;if(hintT>6)$("hint").style.display="none";acc+=dt;while(acc>1/120){step(1/120,inp);acc-=1/120}
+  const inp=readInput();if(inp.x||inp.y||inp.boost||inp.gas)hintT+=dt;if(hintT>6)$("hint").style.display="none";acc+=dt;while(acc>1/120){step(1/120,inp);acc-=1/120}
   toys(dt);
   sun.position.set(S.x+40,Math.max(70,S.y+70)+40,S.z+60);sun.target.position.set(S.x,0,S.z);
   truck.position.set(S.x,S.y,S.z);truck.rotation.y=S.yaw;
   trickTick(dt);pivot.quaternion.copy(baseQ.setFromEuler(eul.set(-S.pitch,0,S.roll-bank*.6,"YXZ"))).multiply(trickQ);
   S.squash*=Math.pow(.01,dt);
   body.position.y=-2-Math.sin(time*22)*S.squash*.35;
-  {const b=$("launch"),show=chute.visible||canPull();b.style.display=show?"block":"none";const t=chute.visible?"CUT CHUTE":"CHUTE";if(b.textContent!==t)b.textContent=t;
+  flames.visible=boosting&&!chute.visible&&Math.hypot(S.vx,S.vz)>8;if(flames.visible)flames.scale.set(1,1,.75+Math.random()*.5);
+  {const t=chute.visible?"CUT":canPull()?"CHUTE!":"BOOST";if(bb.textContent!==t)bb.textContent=t;
    const j=$("jump"),l=S.air?"TRICK":"JUMP";if(j.textContent!==l)j.textContent=l}
   if(chute.visible){chute.scale.setScalar(Math.min(1,chute.scale.x+dt*3));const k=stunt>0?1-stunt/1.1:0,e=smooth(k),n=(stuntN-1)%3;if(stunt>0)stunt-=dt;
     chute.rotation.y=n===0&&stunt>0?e*Math.PI*4:n===2&&stunt>0?e*Math.PI*2:0;
