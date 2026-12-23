@@ -123,7 +123,7 @@ function makeBike(){
   g.add(box(.18,.2,.22,0x2a2a2a,0,.38,.0));          // motor
   g.userData.wheels=wheels; g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
-function makeBusterStanding(){ const g=new THREE.Group(), F=0xb9bdc3, F2=0x9aa0a8, S=0xd3d6db, tr=mulberry32(31);
+function makePupStanding(){ const g=new THREE.Group(), F=0xb9bdc3, F2=0x9aa0a8, S=0xd3d6db, tr=mulberry32(31);
   g.add(blob(1,F,.38,.38,.78,0,1.0,.02,18)); g.add(blob(.4,F,1,1,1,0,1.05,-.5,14));
   for(let i=0;i<22;i++){ const a=tr()*Math.PI*2, zz=-.6+tr()*1.3; g.add(blob(.13+tr()*.05,i%3?F:F2,1,1,1,Math.cos(a)*.34,1.0+Math.sin(a)*.32,zz,8)); }
   const head=new THREE.Group(); head.position.set(0,1.45,-.82); g.add(head);
@@ -344,7 +344,7 @@ sign('TAHOE',-108,4,'#1f6f8b');sign('YOSEMITE',-2,12,'#2f6b45');sign('MOAB',118,
 const player=new THREE.Group();scene.add(player);
 const pivot=new THREE.Group();pivot.position.y=1.4;player.add(pivot);const inner=new THREE.Group();inner.position.y=-1.4;pivot.add(inner);
 const rider=makeRider();rider.scale.setScalar(1.25);inner.add(rider);
-const buster=makeBusterStanding();buster.scale.setScalar(.8);scene.add(buster);
+const pup=makePupStanding();pup.scale.setScalar(.8);scene.add(pup);
 const bike=makeBike();bike.scale.setScalar(1.25);
 function makeTruck(paint,trim){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
   const P=(w,h,d,c,x,y,z,o)=>{const m=box(w,h,d,c,x,y,z,o);body.add(m);return m};
@@ -469,7 +469,7 @@ const chime=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,.1,'triangle',i*.08
 
 /* ================= state ================= */
 const S={x:-102,z:20,y:0,vy:0,yaw:1.9,mode:'hike',air:false,speed:0,climb:null,dyno:null,t:0,phase:0,bank:0,trick:null,combo:0,queued:false,high:0,tp:0,tr:0,boosting:false,boostT:0,cool:0,airT:0,turn:0,lift:-.8,slope:0};
-S.y=ground(S.x,S.z);buster.position.set(S.x+3,ground(S.x+3,S.z),S.z);
+S.y=ground(S.x,S.z);pup.position.set(S.x+3,ground(S.x+3,S.z),S.z);
 const zoneOf=x=>x<-62?'Tahoe':x<92?'Yosemite':'Moab';
 const inWater=(x,z)=>lakeD(x,z)<0&&height(x,z)<LAKE.y;
 let toastT=0,bannerT=0,zone='';
@@ -543,7 +543,7 @@ $('bBoost').addEventListener('pointerdown',e=>{e.preventDefault();wake();if(S.cl
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();doJump()});
 $('goal').onclick=()=>{const open=GOALS.filter(g=>left(g));if(!open.length)return;pinned=open[(open.indexOf(pinned)+1)%open.length];pickTarget();toast('Now tracking: '+pinned.t)};
 const SPOTS=[['Tahoe',-102,20,1.9,'#9fd8ef'],['Yosemite',2,30,.45,'#b9dd9a'],['Moab',116,42,-1.2,'#f0b183']];
-function travel(i){const[n,x,z,yaw]=SPOTS[i];S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;buster.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
+function travel(i){const[n,x,z,yaw]=SPOTS[i];S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;pup.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
 SPOTS.forEach(([n,,,,c],i)=>{const b=document.createElement('button');b.style.background=c;b.innerHTML=`${n}<small>${TAGS[n]}</small>`;b.onclick=()=>travel(i);$('travel').appendChild(b)});
 $('mapbtn').onclick=()=>$('travel').hidden=!$('travel').hidden;
 
@@ -665,14 +665,14 @@ function animate(dt){
   for(const a of AI){const n=a.path[(a.i+1)%a.path.length],dx=n[0]-a.x,dz=n[1]-a.z,d=Math.hypot(dx,dz);if(d<6)a.i=(a.i+1)%a.path.length;
     const want=Math.atan2(-dx,-dz);a.h+=clamp(wrap(want-a.h),-1.6*dt,1.6*dt);const sp=S.mode==='truck'&&Math.hypot(a.x-S.x,a.z-S.z)<8?0:7;
     a.x-=Math.sin(a.h)*sp*dt;a.z-=Math.cos(a.h)*sp*dt;poseTruck(a.m,a.x,height(a.x,a.z),a.z,a.h,sp,false,false)}
-  /* Buster: trots behind on foot, rides in the truck bed, waits at the shore */
-  const B=buster.userData;
-  if(S.mode==='truck'){const c=Math.cos(S.yaw),s=Math.sin(S.yaw);buster.position.set(truck.position.x+1.75*s,truck.position.y+1.55,truck.position.z+1.75*c);buster.rotation.y=S.yaw;B.legs.forEach(l=>l.rotation.x=0)}
+  /* The pup: trots behind on foot, rides in the truck bed, waits at the shore */
+  const B=pup.userData;
+  if(S.mode==='truck'){const c=Math.cos(S.yaw),s=Math.sin(S.yaw);pup.position.set(truck.position.x+1.75*s,truck.position.y+1.55,truck.position.z+1.75*c);pup.rotation.y=S.yaw;B.legs.forEach(l=>l.rotation.x=0)}
   else if(S.climb||S.air||S.mode==='foil'){/* waits */}
-  else{const tx=S.x+Math.sin(S.yaw)*3+Math.cos(S.yaw)*1.4,tz=S.z+Math.cos(S.yaw)*3-Math.sin(S.yaw)*1.4,dx=tx-buster.position.x,dz=tz-buster.position.z,d=Math.hypot(dx,dz);
-    if(d>45||Math.abs(ground(buster.position.x,buster.position.z)-S.y)>9&&d>6)buster.position.set(tx,ground(tx,tz),tz);
-    else if(d>.8){const sp=Math.min(d*3,S.mode==='bike'?32:14)*dt;buster.position.x+=dx/d*sp;buster.position.z+=dz/d*sp;buster.rotation.y=Math.atan2(-dx,-dz)}
-    buster.position.y=ground(buster.position.x,buster.position.z);B.legs.forEach((l,i)=>l.rotation.x=d>.8?Math.sin(S.t*13+(i%3?0:3.14))*.7:0)}
+  else{const tx=S.x+Math.sin(S.yaw)*3+Math.cos(S.yaw)*1.4,tz=S.z+Math.cos(S.yaw)*3-Math.sin(S.yaw)*1.4,dx=tx-pup.position.x,dz=tz-pup.position.z,d=Math.hypot(dx,dz);
+    if(d>45||Math.abs(ground(pup.position.x,pup.position.z)-S.y)>9&&d>6)pup.position.set(tx,ground(tx,tz),tz);
+    else if(d>.8){const sp=Math.min(d*3,S.mode==='bike'?32:14)*dt;pup.position.x+=dx/d*sp;pup.position.z+=dz/d*sp;pup.rotation.y=Math.atan2(-dx,-dz)}
+    pup.position.y=ground(pup.position.x,pup.position.z);B.legs.forEach((l,i)=>l.rotation.x=d>.8?Math.sin(S.t*13+(i%3?0:3.14))*.7:0)}
   B.tail.rotation.y=Math.sin(S.t*9)*.5;B.head.rotation.x=Math.sin(S.t*1.7)*.08;
   /* goals */
   for(const g of GOALS)for(let i=0;i<g.items.length;i++){const it=g.items[i];if(it.got)continue;if(!g.air&&g.make!==buoy&&g.make!==flag)it.m.rotation.y+=dt*1.6;if(g.make===flag)it.m.children[1].rotation.y=Math.sin(S.t*4+i)*.3;

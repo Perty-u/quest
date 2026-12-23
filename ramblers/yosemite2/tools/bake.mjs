@@ -8,7 +8,7 @@ const each=f=>{for(let i=0;i<N;i++)f(i,px(i),pz(i))};
 const FLOOR=3;
 /* a cliff with a ledge part way up: u is how far past its foot you are */
 const cliff=(u,H,led)=>{if(u<=0)return 0;const a=H*(.34+.26*led),w1=a/5.2,w2=(H-a)/6.2;return u<w1?u/w1*a:u<w1+5?a+(u-w1)*.25:Math.min(H,a+1.25+(u-w1-5)/w2*(H-a-1.25))};
-const PK=.965,PN=1-Math.sqrt(1-PK*PK),P=L.PIPE,prof=d=>P.H*(1-Math.sqrt(1-Math.pow(clamp(d/P.R,0,1)*PK,2)))/PN;
+const PK=.965,PN=1-Math.sqrt(1-PK*PK);
 function height(x,z){
  let y=FLOOR+(fbm(x*.022,z*.022)-.5)*2.2;
  const zn=L.northEdge(x),zs=L.southEdge(x);
@@ -35,8 +35,10 @@ function height(x,z){
  for(const[qx,qz,r,yy]of[[L.CAMP.x,L.CAMP.z,16,FLOOR],[L.TARGET.x,L.TARGET.z,12,FLOOR],[L.GROVE.x,L.GROVE.z,L.GROVE.r,FLOOR+.5],[94,-100,44,FLOOR]]){const d=Math.hypot(x-qx,z-qz);if(d<r+10)y=lerp(y,yy,sm(r+10,r-4,d))}
  /* Tunnel View */
  {const v=L.VIEW,d=Math.hypot(x-v.x,z-v.z);if(d<70)y=lerp(y,v.y,sm(56,v.r,d))}
- /* the granite half pipe */
- {const q=P,ez=Math.max(q.z0-z,z-q.z1);if(ez<9&&x>q.x0-22&&x<q.x1+22){const d=Math.max(q.x0+q.R-x,x-(q.x1-q.R));let v=FLOOR+(d>0?prof(d):0);if(d>q.R){const over=d-q.R;v=FLOOR+q.H*(1-sm(5,19,over))}const inx=Math.max(q.x0-x,x-q.x1);y=lerp(y,v,sm(9,0,ez)*sm(22,6,inx))}}
+ /* wave rocks: a quarter pipe turned all the way round. Broken rock at a wall foot is cleared off the skirt first */
+ for(const[qx,qz,R,H]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d>R+6)continue;if(y<FLOOR+12)y=lerp(y,Math.min(y,FLOOR),sm(R+6,R,d));if(d<R){const u=clamp((R-d)/(R*.72),0,1);y=Math.max(y,FLOOR+H*(1-Math.sqrt(1-u*u*PK*PK))/PN+sm(R*.3,0,d)*.6)}}
+ /* humps to jump from any side */
+ for(const[qx,qz,R,H]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/R;if(d<1)y+=H*Math.pow(1-d*d,1.5)}
  /* water */
  {const d=L.waterSd(x,z);if(d<14&&y<14){if(d<0)y=Math.max(d*.62,-4.6)-.15;else y=Math.min(y,lerp(.35,y,sm(0,13,d)))}}
  return y}
@@ -53,7 +55,7 @@ const roadD=new Float32Array(N).fill(99);
 for(const r of L.ROADS){for(let k=1;k<r.p.length;k++){const a=r.p[k-1],b=r.p[k],R=14,i0=clamp(((Math.min(a[0],b[0])-R-X0)/CELL)|0,0,NX),i1=clamp(((Math.max(a[0],b[0])+R-X0)/CELL)|0,0,NX),j0=clamp(((Math.min(a[1],b[1])-R-Z0)/CELL)|0,0,NZ),j1=clamp(((Math.max(a[1],b[1])+R-Z0)/CELL)|0,0,NZ);
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*W+i,d=segD(X0+i*CELL,Z0+j*CELL,a,b);if(d<roadD[q])roadD[q]=d}}}
 each((i,x,z)=>{if(roadD[i]<10&&h[i]>.3&&h[i]<12)h[i]=lerp(FLOOR,h[i],sm(4.6,10,roadD[i]))});
-for(let k=0;k<3;k++){const c=h.slice();each((i,x,z)=>{if(x<X0+6||x>X1-6||z<Z0+6||z>Z1-6)return;const d=L.trailD(x,z);if(d<4.5&&h[i]>.3&&h[i]<30){const a=(c[i-1]+c[i+1]+c[i-W]+c[i+W]+c[i]*2)/6;h[i]=lerp(a,h[i],sm(2,4.5,d))}})}
+for(let k=0;k<3;k++){const c=h.slice();each((i,x,z)=>{if(x<X0+6||x>X1-6||z<Z0+6||z>Z1-6)return;const d=L.trailD(x,z);if(d<4.5&&h[i]>.3&&h[i]<30&&L.waveD(x,z)>2&&L.humpD(x,z)>1){const a=(c[i-1]+c[i+1]+c[i-W]+c[i+W]+c[i]*2)/6;h[i]=lerp(a,h[i],sm(2,4.5,d))}})}
 each((i,x,z)=>{for(const d of L.DECKS)for(const e of[d.a,d.b]){const q=Math.hypot(x-e[0],z-e[1]);if(q<9&&h[i]>.3)h[i]=lerp(FLOOR,h[i],sm(5,9,q))}});
 /* ---------- light: sun shadows and soft occlusion ---------- */
 const slope=(x,z)=>Math.hypot(at(x+1.3,z)-at(x-1.3,z),at(x,z+1.3)-at(x,z-1.3))/2.6;
@@ -62,9 +64,7 @@ const sunTan=SUN[1]/Math.hypot(SUN[0],SUN[2]),sx=SUN[0]/Math.hypot(SUN[0],SUN[2]
 /* ---------- what grows and lies where ---------- */
 const nearRoad=(x,z)=>roadD[Math.round((x-X0)/CELL)+W*Math.round((z-Z0)/CELL)];
 const deckD=(x,z)=>{let d=99;for(const k of L.DECKS)d=Math.min(d,segD(x,z,k.a,k.b)-k.hw);return d};
-const inPipe=(x,z,m=0)=>x>L.PIPE.x0-16-m&&x<L.PIPE.x1+16+m&&z>L.PIPE.z0-6-m&&z<L.PIPE.z1+6+m;
-const kickClear=(x,z)=>L.KICKS.some(k=>segD(x,z,[k[0]+Math.sin(k[2])*(k[3]+10),k[1]+Math.cos(k[2])*(k[3]+10)],[k[0]-Math.sin(k[2])*22,k[1]-Math.cos(k[2])*22])<5);
-const clear=(x,z,m)=>nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||inPipe(x,z)||kickClear(x,z)||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<15||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||L.VILLAGE.some(v=>Math.hypot(x-v[0],z-v[1])<8)||Math.hypot(x-L.TUNNELTREE.x,z-L.TUNNELTREE.z)<10||Math.hypot(x-L.VIEW.x,z-L.VIEW.z)<L.VIEW.r+2;
+const clear=(x,z,m)=>nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<4||L.humpD(x,z)<2.5||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<15||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||L.VILLAGE.some(v=>Math.hypot(x-v[0],z-v[1])<8)||Math.hypot(x-L.TUNNELTREE.x,z-L.TUNNELTREE.z)<10||Math.hypot(x-L.VIEW.x,z-L.VIEW.z)<L.VIEW.r+2;
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
 const R=rng(77);
 function forest(x,z,y){const n=fbm(x*.03+4,z*.03);let f=0;
@@ -101,7 +101,9 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
    c=mix(c,r,k);t=3}
  {const d=L.waterSd(x,z);if(d<7&&s<.8&&y<2){c=mix(c,y<.4?K.wetsand:K.sand,1-sm(3,7,d));t=2}}
  if(Math.hypot(x-L.GROVE.x,z-L.GROVE.z)<L.GROVE.r+4){c=mix(c,mix(K.duff,K.duff2,n2),sm(L.GROVE.r+4,L.GROVE.r-10,Math.hypot(x-L.GROVE.x,z-L.GROVE.z))*sm(.34,.5,n));t=5}
- if(inPipe(x,z,-2)&&y>FLOOR-.5&&Math.max(L.PIPE.z0-z,z-L.PIPE.z1)<4){c=mix(K.pipe,K.granite2,sm(.5,.62,noise(x*.3,z*.06)));const d=Math.max(L.PIPE.x0+L.PIPE.R-x,x-(L.PIPE.x1-L.PIPE.R));if(d>L.PIPE.R-1.6&&d<L.PIPE.R+2)c=hex(0xe8632c);t=4}
+ /* wave rock is banded granite; humps are bare rock on top, earth round the skirt */
+ for(const[qx,qz,R,H]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d<R&&y<FLOOR+H+3){const band=sm(.0,.5,Math.sin(y*2.1+noise(x*.12,z*.12)*3));let r=mix(K.granite,K.warm,band*.8);r=mix(r,K.streak,sm(.62,.74,noise(x*.3,z*.3))*.3);r=mix(r,hex(0xe0924e),sm(FLOOR+H*.72,FLOOR+H*.95,y)*.55);c=mix(c,r,sm(R,R-2.5,d));t=3}}
+ for(const[qx,qz,R,H]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/R;if(d<1.1){c=mix(c,hex(0xc08a55),sm(1.1,.8,d)*.75);const rock=sm(.68,.42,d+(n2-.5)*.3);c=mix(c,mix(K.granite,K.warm,sm(.45,.65,n)),rock);if(d<.95)t=2}}
  if(y<0)c=mix(K.wetsand,K.bed,sm(0,2.6,-y));
  const shade=.64+.36*Math.pow(ao[i],1.4);c=c.map((v,k)=>v*lerp(shade,1,k*.12)*(.965+n2*.07));
  for(let k=0;k<3;k++)col[i*3+k]=clamp(Math.round(c[k]*255),0,255);typ[i]=t});

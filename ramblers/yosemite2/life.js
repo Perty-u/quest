@@ -1,4 +1,4 @@
-/* Everything that moves by itself: the wildlife, the shuttles, the climbers, and Buster */
+/* Everything that moves by itself: the wildlife, the shuttles, the climbers, and the pup */
 import{THREE,U,Geo,Rig,ink}from'./engine.js';
 import*as L from'./layout.js';import*as W from'./world.js';import{ANIMALS,Rider,R0}from'./models.js';
 const{clamp,lerp,sm,rng}=L,{scene,puff,burst}=W;const R=Math.random,rnd=(a,b)=>a+(b-a)*R(),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -64,14 +64,14 @@ function hangers(){const faces=[];/* El Capitan looks south, Half Dome looks nor
   g.position.set(wx+nx*(f.sit?.9:.45),f.y,wz+nz*(f.sit?.9:.45));g.rotation.y=Math.atan2(nx,nz);if(!f.sit)rider.g.rotation.y=0;else rider.g.rotation.y=Math.PI;rider.g.rotation.y+=f.sit?0:0;scene.add(g);climbers.push({...f,g,rider,wx,wz,nx,nz,p:i*1.7})})}
 function climbing(dt,t,S){for(const c of climbers){const d=Math.hypot(c.g.position.x-S.x,c.g.position.z-S.z);c.g.visible=d<210;if(!c.g.visible)continue;if(c.sit){c.rider.p.hy=Math.sin(t*.5+c.p)*.7;c.rider.p.hr.set(.34+Math.sin(t*3+c.p)*.12,d<30?1.5:.6,-.2);c.rider.ease(dt,8)}
   else{const y=c.y+Math.sin(t*.09+c.p)*6,[wx,wz]=wallAt(c.wx+c.nx*4,c.wz+c.nz*4,-c.nx,-c.nz,y);c.g.position.set(wx+c.nx*.45,y+Math.abs(Math.sin(t*1.8+c.p))*.2,wz+c.nz*.45);const k=Math.sin(t*1.8+c.p);c.rider.p.hl.set(-.25,1.45+k*.3,-.35);c.rider.p.hr.set(.25,1.45-k*.3,-.35);c.rider.ease(dt,8)}}}
-/* ---------- Buster: he has a camp to guard and a meadow to tear around. He does not follow you about. ---------- */
-export const buster={x:L.CAMP.x+2,z:L.CAMP.z-6,y:0,yaw:0,ph:0,sp:0,st:0,t:0,hop:0,g:null,chasing:false,gap:99};
+/* ---------- the pup: he has a camp to guard and a meadow to tear around. He does not follow you about. ---------- */
+export const pup={x:L.CAMP.x+2,z:L.CAMP.z-6,y:0,yaw:0,ph:0,sp:0,st:0,t:0,hop:0,g:null,chasing:false,gap:99};
 function dogRun(b,dt,tx,tz,want){const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);b.sp=lerp(b.sp,d<1.2?0:Math.min(want,d*2.2),Math.min(1,dt*4));if(b.sp>.3){b.yaw+=clamp(wrap(Math.atan2(-dx,-dz)-b.yaw),-7*dt,7*dt);b.x-=Math.sin(b.yaw)*b.sp*dt;b.z-=Math.cos(b.yaw)*b.sp*dt;[b.x,b.z]=W.bump(b.x,b.z,.4,b.y+.5)}
  b.ph+=dt*(b.sp>4?15:b.sp>.4?8:0);const g=W.floorAt(b.x,b.z,b.y+1.5);if(b.hop){b.hv-=22*dt;b.y+=b.hv*dt;if(b.y<=g){b.y=g;b.hop=0}}else b.y=lerp(b.y,g,Math.min(1,dt*16))}
 const GAP=8;
-function busterStep(dt,t,S){const b=buster;if(!b.g){const m=kit('buster');b.m=m;b.rig=new Rig(m.buf,m.bones);b.g=b.rig.group;b.g.rotation.order='YXZ';scene.add(b.g);b.y=W.ground(b.x,b.z)}b.t+=dt;
+function pupStep(dt,t,S){const b=pup;if(!b.g){const m=kit('pup');b.m=m;b.rig=new Rig(m.buf,m.bones);b.g=b.rig.group;b.g.rotation.order='YXZ';scene.add(b.g);b.y=W.ground(b.x,b.z)}b.t+=dt;
  const meadow=S.mode==='rc'?L.meadowAt(S.x,S.z,4):null;const o={t,wag:meadow?16:7};
- if(meadow){/* the game: the car runs, Buster chases, and never quite gets it */
+ if(meadow){/* the game: the car runs, the pup chases, and never quite gets it */
   const mx=(meadow.x0??meadow.x-meadow.r),Mx=(meadow.x1??meadow.x+meadow.r);if(Math.hypot(b.x-S.x,b.z-S.z)>70){b.x=clamp(S.x+18,mx,Mx);b.z=S.z+10;b.y=W.ground(b.x,b.z)}
   const f=[-Math.sin(S.yaw),-Math.cos(S.yaw)];let dx=b.x-S.x,dz=b.z-S.z;const d=Math.hypot(dx,dz)||1;let tx=S.x-f[0]*(GAP+2),tz=S.z-f[1]*(GAP+2);if(d<GAP){tx=S.x+dx/d*(GAP+4);tz=S.z+dz/d*(GAP+4)}dogRun(b,dt,tx,tz,Math.min(19,S.speed*.95+2));
   dx=b.x-S.x;dz=b.z-S.z;const e=Math.hypot(dx,dz)||1;if(e<GAP-2){const k=GAP-2-e;b.x+=dx/e*k;b.z+=dz/e*k}b.gap=e;b.chasing=S.speed>4&&e<26;if(b.sp>6&&!b.hop&&R()<dt*.3){b.hop=1;b.hv=5.5}}
@@ -85,5 +85,5 @@ export function lifeStep(dt,t,S){
  if(!climbers.length)hangers();
  for(let bi=0;bi<beasts.length;bi++){const b=beasts[bi];if(crowd.k<1&&(bi*7%10)/10>=crowd.k){if(b.g)b.g.visible=false;continue}const d=Math.hypot(b.x-S.x,b.z-S.z),lim=b.b==='soar'?230:FAR;
   if(d>lim){if(b.g)b.g.visible=false;if(b.b==='soar')b.t+=dt;continue}if(!b.g)b.make();b.g.visible=true;b.t+=dt;const o={ph:b.ph,go:0,t:b.t};BEH[b.b](b,dt,t,S,d,o);b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.yaw;b.m.pose(b.rig,o)}
- flocks(dt,t,S);shuttles(dt,t,S);climbing(dt,t,S);busterStep(dt,t,S);
+ flocks(dt,t,S);shuttles(dt,t,S);climbing(dt,t,S);pupStep(dt,t,S);
  for(let i=0;i<W.flames.length;i++){const f=W.flames[i];f.scale.set(1+.15*Math.sin(t*13+i),1+.25*Math.sin(t*9+i*2),1+.15*Math.cos(t*11+i))}}

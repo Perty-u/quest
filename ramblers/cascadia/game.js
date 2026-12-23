@@ -80,7 +80,7 @@ function setMode(m,quiet){if(S.mode===m&&!quiet)return;const old=S.mode;S.mode=m
  me.g.visible=m!=='solar';const rc=m==='rc';if(rc&&me.g.parent!==pilot){holder.remove(me.g);pilot.add(me.g);const a=S.yaw,qx=S.x+Math.sin(a)*1+Math.cos(a)*7,qz=S.z+Math.cos(a)*1-Math.sin(a)*7;pilot.position.set(qx,floorAt(qx,qz,S.y+1),qz);F.chaseReset()}else if(!rc&&me.g.parent!==holder){pilot.remove(me.g);holder.add(me.g)}pilot.visible=rc;
  if(m==='skate'&&S.skin!==SK[skinI])wear(SK[skinI]);if(m!=='skate'&&S.skin!=='peter')wear('peter');me.g.visible=m!=='solar';
  if(rc!==(me.g.parent===pilot)){me.g.parent.remove(me.g);(rc?pilot:holder).add(me.g)}
- F.buster.hide=m==='kite'||m==='wing'||m==='solar'||m==='swan';F.buster.seat=null;F.buster.stay=m==='skate'?[-79,-72.4]:null;
+ F.pup.hide=m==='kite'||m==='wing'||m==='solar'||m==='swan';F.pup.seat=null;F.pup.stay=m==='skate'?[-79,-72.4]:null;
  if(!quiet){toast(NAME[m],1.2);sfx.swap();burst(9,S.x,S.y+.5,S.z,{s:.22,v:4.4,c:0xfff6e0,l:.4})}hudT=0;vrDirty=true}
 /* ================= tricks ================= */
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],CK=[.62,.74,.26],CB=[.84,.32,-.44],DB=[.55,.8,.24],RO=[.5,.5,-.7],MI=[.9,.3,.3];
@@ -333,8 +333,8 @@ function animate(dt){const m=S.mode,cfg=M[m],fx=-Math.sin(S.yaw),fz=-Math.cos(S.
  canopy.group.visible=S.glide;if(S.glide)canopy.group.rotation.z=S.bank*.5;
  if(m==='foot'&&S.glide)S.bank=lerp(S.bank,clamp(wrap((S.stick===undefined?S.yaw:S.stick+S.ref)-S.yaw),-1,1)*.5,dt*3);else if(m==='foot')S.bank=0;
  if(m==='kite'){const u=S.air?1.75:.95;kU=lerp(kU,u,dt*3);player.updateWorldMatrix(true,true);v2.set(0,1.3,-.1).applyMatrix4(holder.matrixWorld);kF[0]=lerp(kF[0],fx,dt*3);kF[1]=lerp(kF[1],fz,dt*3);F.kitePlace(kite.group,v2.x,v2.y,v2.z,kF[0],kF[1],kU,S.loop);kite.group.updateWorldMatrix(true,false);lines.forEach((l,i)=>{const s=i<2?-1:1,tip=i%2;v2.set(0,0,s*(tip?.36:.05)).applyMatrix4(barM());v3.set(s*(tip?2.35:1.3),tip?-1.7:-.4,tip?.1:-.6).applyMatrix4(kite.group.matrixWorld);v1.copy(v3).sub(v2);const L_=v1.length();l.position.copy(v2).add(v3).multiplyScalar(.5);l.quaternion.setFromUnitVectors(up3,v1.normalize());l.scale.set(.018,L_,.018)})}
- /* Buster's seat */
- const B=F.buster;if(m==='sled'){player.updateWorldMatrix(true,true);B.seat=B.seat||V();B.sq=B.sq||new THREE.Quaternion();v2.set(0,.86,1.95);B.seat.copy(v2).applyMatrix4(holder.matrixWorld);holder.getWorldQuaternion(B.sq)}else B.seat=null;
+ /* the pup's seat */
+ const B=F.pup;if(m==='sled'){player.updateWorldMatrix(true,true);B.seat=B.seat||V();B.sq=B.sq||new THREE.Quaternion();v2.set(0,.86,1.95);B.seat.copy(v2).applyMatrix4(holder.matrixWorld);holder.getWorldQuaternion(B.sq)}else B.seat=null;
  /* shadow and trails */
  const fl=floorAt(S.x,S.z,S.y+.3),wy=waterY(S.x,S.z),gy=wy!==null?Math.max(wy===0?W.waveNow(S.x,S.z,S.t):wy,fl):fl,hh=S.y-gy;blob.visible=!S.climb&&!S.swim&&hh<60;if(blob.visible){const q=(m==='solar'?1.9:m==='sled'||m==='swan'?1.2:.75)*(1+clamp(hh*.03,0,1.2));blob.scale.set(q,m==='solar'?q*1.3:q,1);blob.position.set(S.x,gy+.05,S.z);if(S.air||WATER(m))blob.quaternion.setFromAxisAngle(X3,-1.5708);else{blob.quaternion.copy(player.quaternion);blob.rotateX(-1.5708)}blob.material.uniforms.uA.value=.42*(1-clamp(hh/60,0,.6))}
  trails(dt,m,fx,fz);
@@ -404,7 +404,7 @@ const MAP={open:false,sel:0,c:document.createElement('canvas'),big:null,toggle(v
   if(this.tex)this.tex.needsUpdate=true;const v=$('mapC');v.width=w;v.height=h;v.getContext('2d').drawImage(c,0,0)}};
 $('mapB').onclick=()=>MAP.toggle();$('mapX').onclick=()=>MAP.toggle(false);
 $('mapC').onclick=e=>{const r=e.target.getBoundingClientRect(),k=Math.min(r.width/1118,r.height/900),ox=(r.width-1118*k)/2,oy=(r.height-900*k)/2,x=(e.clientX-r.left-ox)/k,y=(e.clientY-r.top-oy)/k;let b=null,bd=1e9;for(const[a,q,w,h,i]of MAP.hit){const d=Math.hypot(Math.max(0,a-x,x-a-w),Math.max(0,q-y,y-q-h));if(d<bd){bd=d;b=i}}if(bd<26)travel(b)};
-function travel(i){const s=L.SPOTS[i];LAP.on=false;Object.assign(S,{x:s.x,z:s.z,yaw:s.yaw,vy:0,speed:0,air:false,climb:null,grind:null,glide:false,vert:null,lp:null,trick:null,combo:[],turn:0,jam:0,jams:0,slide:null,fy:undefined,cy:undefined,bank:0,vg:0,psF:0,swim:false,stick:undefined,high:0,airT:0,cool:.3,juice:1});camYaw=s.yaw;const w=waterY(S.x,S.z);S.y=w!==null?w:floorAt(S.x,S.z);nrm.set(0,1,0);trail.length=0;camInit=false;MAP.toggle(false);S.mode='';setMode(pick(S.x,S.z,S.y));if(WATER(S.mode))S.speed=12;S.swim=false;auto();F.buster.y=0;palette(S.x,S.z,1,S);pin=null;hudT=0;if(XR.on)recentre();W.lod(S.x,S.z)}
+function travel(i){const s=L.SPOTS[i];LAP.on=false;Object.assign(S,{x:s.x,z:s.z,yaw:s.yaw,vy:0,speed:0,air:false,climb:null,grind:null,glide:false,vert:null,lp:null,trick:null,combo:[],turn:0,jam:0,jams:0,slide:null,fy:undefined,cy:undefined,bank:0,vg:0,psF:0,swim:false,stick:undefined,high:0,airT:0,cool:.3,juice:1});camYaw=s.yaw;const w=waterY(S.x,S.z);S.y=w!==null?w:floorAt(S.x,S.z);nrm.set(0,1,0);trail.length=0;camInit=false;MAP.toggle(false);S.mode='';setMode(pick(S.x,S.z,S.y));if(WATER(S.mode))S.speed=12;S.swim=false;auto();F.pup.y=0;palette(S.x,S.z,1,S);pin=null;hudT=0;if(XR.on)recentre();W.lod(S.x,S.z)}
 /* ================= headset: the world as a table in front of you ================= */
 const XR={on:false,U:23,face:0,prev:{},T:V(0,.8,-.9),placed:false,y:0,cx:undefined};
 const rig=new THREE.Group();scene.add(rig);const stage=new THREE.Group();rig.add(stage);

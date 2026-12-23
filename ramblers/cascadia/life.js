@@ -31,7 +31,7 @@ export function lifeStep(dt,t,S){
  for(let bi=0;bi<beasts.length;bi++){const b=beasts[bi];if(crowd.k<1&&b.b!=='whale'&&b.b!=='cruise'&&(bi*7%10)/10>=crowd.k){if(b.g)b.g.visible=false;continue}const dx=b.x-S.x,dz=b.z-S.z,d=Math.hypot(dx,dz),lim=b.k==='whale'||b.k==='orca'?230:b.b==='soar'?200:FAR;
   if(d>lim){if(b.g)b.g.visible=false;if(b.b==='cruise'||b.b==='whale'||b.b==='orca'||b.b==='soar')b.t+=dt;continue}if(!b.g)b.make();b.g.visible=true;b.t+=dt;const o={ph:b.ph,go:b.go,t:b.t};BEH[b.b](b,dt,t,S,d,o);
   b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.yaw;b.m.pose(b.rig,o)}
- flocks(dt,t,S);boat(dt,t,S);kiters(dt,t,S);dogs(dt,t,S);ballStep(dt,S);squatchStep(dt,t,S);skaters(dt,t,S);chairs(t,S);busterStep(dt,t,S)}
+ flocks(dt,t,S);boat(dt,t,S);kiters(dt,t,S);dogs(dt,t,S);ballStep(dt,S);squatchStep(dt,t,S);skaters(dt,t,S);chairs(t,S);pupStep(dt,t,S)}
 const walk=(b,dt,sp,yaw,lim=1.1)=>{b.yaw+=clamp(wrap(yaw-b.yaw),-3*dt,3*dt);const nx=b.x-Math.sin(b.yaw)*sp*dt,nz=b.z-Math.cos(b.yaw)*sp*dt,h=W.ground(nx,nz);if(W.waterY(nx,nz)!==null&&b.k!=='otter'&&b.k!=='beaver'||(h-W.ground(b.x,b.z))/Math.max(.001,sp*dt)>lim){b.tgt=null;b.yaw+=1.2*dt*8;return}b.x=nx;b.z=nz};
 const BEH={
  graze(b,dt,t,S,d,o){const flee=d<(b.k==='bear'?0:13)&&(S.speed>4||d<5);if(flee){b.st=1;b.next=b.t+2.2;b.fy=Math.atan2(-(b.x-S.x),-(b.z-S.z))+Math.sin(b.hx)*.5}if(b.t>b.next){b.st=b.st===0?2:0;b.next=b.t+rnd(2,6);b.fy=Math.atan2(-(b.hx+rnd(-b.r,b.r)-b.x),-(b.hz+rnd(-b.r,b.r)-b.z))}
@@ -91,7 +91,7 @@ const KD=new THREE.Vector3(),KX=new THREE.Vector3(),KZ=new THREE.Vector3(),KM=ne
 export function kitePlace(g,x,y,z,fx,fz,up,loop){KD.set(.62+fx*.35,up,fz*.45+.12).normalize();KZ.set(-fx,.25,-fz);const len=13.5;const px=x+KD.x*len,py=y+KD.y*len,pz=z+KD.z*len;if(loop){KX.crossVectors(KD,KZ).normalize();const a=loop*6.283;g.position.set(px+KX.x*Math.sin(a)*4.5,py-(1-Math.cos(a))*4.4,pz+KX.z*Math.sin(a)*4.5);KX.crossVectors(KD,KZ).normalize();KZ.crossVectors(KX,KD).normalize();KM.makeBasis(KX,KD,KZ);g.quaternion.setFromRotationMatrix(KM);g.rotateY(a)}else{g.position.set(px,py,pz);KX.crossVectors(KD,KZ).normalize();KZ.crossVectors(KX,KD).normalize();KM.makeBasis(KX,KD,KZ);g.quaternion.setFromRotationMatrix(KM)}}
 /* ---------- the muddy pack ---------- */
 export const pack=[];for(const[k,x,z,sp]of[['lab',-24,-180,13.4],['husky',-34,-190,14.2],['corgi',-8,-186,11.2],['poodle',-2,-194,13.8],['lab',-40,-172,12.6],['corgi',6,-176,10.8]]){pack.push({k,x,z,y:0,yaw:rnd(-3,3),ph:rnd(0,6),sp:0,top:sp,st:0,t:0,hop:0,off:rnd(-1.2,1.2)})}
-export const buster={k:'buster',x:0,z:0,y:0,yaw:0,ph:0,sp:0,top:14,st:0,t:0,hop:0,off:.6,main:1};
+export const pup={k:'pup',x:0,z:0,y:0,yaw:0,ph:0,sp:0,top:14,st:0,t:0,hop:0,off:.6,main:1};
 function dogDraw(b,o){if(!b.g){const m=kit(b.k);b.m=m;b.rig=new Rig(m.buf,m.bones);b.g=b.rig.group;scene.add(b.g);b.g.rotation.order='YXZ'}b.g.visible=true;b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.yaw;b.m.pose(b.rig,o)}
 export let chase=0;
 function dogRun(b,dt,tx,tz,want,far){const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);b.sp=lerp(b.sp,d<1.4?0:Math.min(want,d*2.4),Math.min(1,dt*4));if(b.sp>.3){b.yaw+=clamp(wrap(Math.atan2(-dx,-dz)-b.yaw),-7*dt,7*dt);b.x-=Math.sin(b.yaw)*b.sp*dt;b.z-=Math.cos(b.yaw)*b.sp*dt;[b.x,b.z]=W.bump(b.x,b.z,.4,b.y+.5)}
@@ -126,8 +126,8 @@ function ballStep(dt,S){const b=ball,F=L.FIELD,d0=Math.hypot(b.x-S.x,b.z-S.z);if
  const h=W.land(b.x,b.z)+b.r;if(b.y<h){b.y=h;if(b.vy<-3)b.vy*=-.55;else b.vy=0;const q=1.2;b.vx-=(W.land(b.x+q,b.z)-W.land(b.x-q,b.z))/(2*q)*9*dt;b.vz-=(W.land(b.x,b.z+q)-W.land(b.x,b.z-q))/(2*q)*9*dt;const f=Math.exp(-dt*.55);b.vx*=f;b.vz*=f}
  const v=Math.hypot(b.vx,b.vz);if(v>.05){BA.set(b.vz/v,0,-b.vx/v);BQ.setFromAxisAngle(BA,v*dt/b.r);b.m.quaternion.premultiply(BQ)}b.m.position.set(b.x,b.y,b.z);
  if(!b.wait||b.wait<=0){if((px>F.x0&&b.x<=F.x0||px<F.x1&&b.x>=F.x1)&&Math.abs(b.z-F.z)<3.9&&b.y<W.land(b.x,b.z)+3.6){b.wait=1.8;b.vx*=.15;b.vz*=.15;ev.go('goal',b);cheerT=1.6}else if(b.idle>15&&!L.inR(F,b.x,b.z,1))home()}}
-/* Buster: beside you on land, along for the ride in the car, the swan and the sled */
-function busterStep(dt,t,S){const b=buster,o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t,wag:9};if(Math.hypot(b.x-S.x,b.z-S.z)>40||b.y===0){b.x=S.x+2;b.z=S.z+2;b.y=W.floorAt(b.x,b.z,S.y+2)}
+/* The pup: beside you on land, along for the ride in the car, the swan and the sled */
+function pupStep(dt,t,S){const b=pup,o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t,wag:9};if(Math.hypot(b.x-S.x,b.z-S.z)>40||b.y===0){b.x=S.x+2;b.z=S.z+2;b.y=W.floorAt(b.x,b.z,S.y+2)}
  if(b.seat){b.go=0;o.go=0;o.ph=0;o.hd=Math.sin(t*1.7)*.12;o.hy=Math.sin(t*.8)*.4;b.x=b.seat.x;b.z=b.seat.z;if(!b.g)dogDraw(b,o);b.g.visible=true;b.g.position.copy(b.seat);b.g.quaternion.copy(b.sq);b.m.pose(b.rig,o);return}
  if(b.g)b.g.rotation.set(0,b.yaw,0,'YXZ');if(b.hide){if(b.g)b.g.visible=false;b.x=S.x;b.z=S.z;b.y=S.y;return}
  if(S.mode==='rc'){trail(b,5,dt,S,1);dogDraw(b,o);return}

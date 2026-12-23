@@ -184,7 +184,7 @@ function makeBike(){
   g.add(box(.18,.2,.22,0x2a2a2a,0,.38,.0));          // motor
   g.userData.wheels=wheels; g.traverse(o=>{if(o.isMesh)o.castShadow=true;}); return g;
 }
-function makeBusterStanding(){ const g=new THREE.Group(), F=0xb9bdc3, F2=0x9aa0a8, S=0xd3d6db, tr=mulberry32(31);
+function makePupStanding(){ const g=new THREE.Group(), F=0xb9bdc3, F2=0x9aa0a8, S=0xd3d6db, tr=mulberry32(31);
   g.add(blob(1,F,.38,.38,.78,0,1.0,.02,18)); g.add(blob(.4,F,1,1,1,0,1.05,-.5,14));
   for(let i=0;i<22;i++){ const a=tr()*Math.PI*2, zz=-.6+tr()*1.3; g.add(blob(.13+tr()*.05,i%3?F:F2,1,1,1,Math.cos(a)*.34,1.0+Math.sin(a)*.32,zz,8)); }
   const head=new THREE.Group(); head.position.set(0,1.45,-.82); g.add(head);
@@ -689,7 +689,7 @@ function wildUpdate(dt){const t=S.t;birdsUpdate(t);for(const a of critters){cons
 const player=new THREE.Group();scene.add(player);
 const pivot=new THREE.Group();pivot.position.y=1.4;player.add(pivot);const inner=new THREE.Group();inner.position.y=-1.4;pivot.add(inner);
 const rider=makeRider();rider.scale.setScalar(1.25);inner.add(rider);
-const buster=makeBusterStanding();buster.scale.setScalar(.8);scene.add(buster);
+const pup=makePupStanding();pup.scale.setScalar(.8);scene.add(pup);
 const bike=makeBike();bike.scale.setScalar(1.25);
 function makeTruck(paint,trim){const g=new THREE.Group(),body=new THREE.Group();g.add(body);
   const P=(w,h,d,c,x,y,z,o)=>{const m=box(w,h,d,c,x,y,z,o);body.add(m);return m};
@@ -742,7 +742,7 @@ function flat(node,stop){node.updateMatrixWorld(true);const inv=node.matrixWorld
   walk(node);if(list.length<2)return;for(const m of gone)m.parent.remove(m);node.add(new THREE.Mesh(merge(list),bakeMat))}
 function flatRide(v){const u=v.userData;if(!u.body||!u.wheels)return;const parts=[u.body,...u.wheels.map(w=>w.sp)],stop=new Set([...parts,...u.wheels.map(w=>w.hub)]);for(const p of parts)flat(p,stop)}
 for(const v of[bus,bus2,bus3,rc])flatRide(v);
-for(const o of[rider,buster,bike,foil,chute,bus,bus2,bus3,rc,handler,...ledges,...climbers.map(c=>c.g)])weld(o);
+for(const o of[rider,pup,bike,foil,chute,bus,bus2,bus3,rc,handler,...ledges,...climbers.map(c=>c.g)])weld(o);
 /* the dog's seat in the truck bed spins with the truck */
 const dogSeat=new THREE.Object3D();dogSeat.position.set(0,3.95,1);bus.userData.spin.children[0].add(dogSeat);
 /* soft blob shadows */
@@ -757,7 +757,7 @@ const buoy=()=>{const g=new THREE.Group(),a=cyl(.7,.9,1,10,0xff7a2a),b=cyl(.35,.
 const gem=()=>{const g=new THREE.Group(),m=new THREE.Mesh(new THREE.OctahedronGeometry(1),std({color:0x35e0c8,emissive:0x0c7f70}));m.scale.y=1.45;g.add(m);return g};
 const ring=()=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.TorusGeometry(5,.5,8,32),new THREE.MeshBasicMaterial({color:0xffd23a})));return g};
 const GOALS=[
- {id:'rc',zone:"Cook's Meadow",t:'RC car: grab the meadow gems with Buster on your tail',mode:'rc',make:gem,r:3.5,pts:[[6,-24],[-30,-34],[20,-18],[44,-38],[66,-24],[86,-42]]},
+ {id:'rc',zone:"Cook's Meadow",t:'RC car: grab the meadow gems with the pup on your tail',mode:'rc',make:gem,r:3.5,pts:[[6,-24],[-30,-34],[20,-18],[44,-38],[66,-24],[86,-42]]},
  {id:'bus',zone:'Valley floor',t:'Drive the shuttle to every stop on the loop',mode:'bus',make:flag,r:7,pts:[[70,-52],[-60,-52],[-180,-52],[-190,52],[-40,52],[80,52]]},
  {id:'foil',zone:'Merced River',t:'eFoil the Merced, under the bridges',mode:'foil',make:buoy,r:8,pts:[-215,-145,-75,-10,62].map(x=>[x,rz(x)])},
  {id:'mirror',zone:'Mirror Lake',t:'eFoil the waves on Mirror Lake',mode:'foil',make:buoy,r:6,pts:[[170,-48],[188,-68],[206,-48],[186,-30]]},
@@ -787,13 +787,13 @@ const chime=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,.1,'triangle',i*.08
 
 /* ================= state ================= */
 const S={pipe:null,pipeT:0,pipeAir:false,pipeV:0,spin:0,x:-8,z:-22,y:0,vy:0,yaw:-1.5708,mode:'hike',air:false,speed:0,climb:null,dyno:null,t:0,phase:0,bank:0,trick:null,combo:0,queued:false,high:0,tp:0,tr:0,boosting:false,boostT:0,cool:0,airT:0,turn:0,lift:-.8,slope:0};
-S.y=ground(S.x,S.z);buster.position.set(S.x+3,ground(S.x+3,S.z),S.z);
+S.y=ground(S.x,S.z);pup.position.set(S.x+3,ground(S.x+3,S.z),S.z);
 const zoneOf=(x,z)=>x<-80&&x>-185&&z<-55?'El Capitan':mirrorD(x,z)<16?'Mirror Lake':x>-20&&x<95&&z<-55?'Yosemite Falls':lakeD(x,z)<3?'Merced River':x<-150&&z>30?'Bridalveil Fall':x>185?'Half Dome':meadowAt(x,z)?.n||'Valley floor';
 const inWater=(x,z)=>lakeD(x,z)<0&&height(x,z)<LAKE.y;
 let toastT=0,bannerT=0,zone='';
 function toast(m,s=2.6){$('toast').textContent=m;$('toast').style.opacity=1;toastT=s;vrDirty=true}
 function banner(a,b){$('banner').innerHTML=`${a}<small>${b}</small>`;$('banner').style.opacity=1;bannerT=2.6}
-const TAGS={'El Capitan':'Climb, jump and glide','Mirror Lake':'eFoil under Half Dome','Yosemite Falls':'Walk to the spray','Merced River':'eFoil under the arches','Bridalveil Fall':'Trails and creeks','Half Dome':'Trails to the east','Valley floor':'eMTB trails, shuttle on the roads',"Cook's Meadow":'RC car with Buster','El Capitan Meadow':'RC car with Buster','Sentinel Meadow':'RC car with Buster'};
+const TAGS={'El Capitan':'Climb, jump and glide','Mirror Lake':'eFoil under Half Dome','Yosemite Falls':'Walk to the spray','Merced River':'eFoil under the arches','Bridalveil Fall':'Trails and creeks','Half Dome':'Trails to the east','Valley floor':'eMTB trails, shuttle on the roads',"Cook's Meadow":'RC car with the pup','El Capitan Meadow':'RC car with the pup','Sentinel Meadow':'RC car with the pup'};
 const RIDE={hike:'On foot',bike:'eMTB',bus:'Shuttle bus',rc:'RC car',foil:'eFoil'};
 function setMode(m,quiet){if(S.mode===m)return;S.mode=m;S.trick=null;S.turn=0;pivot.quaternion.identity();pivot.rotation.set(0,0,0);rider.position.set(0,0,0);rider.rotation.set(0,0,0);
   bike.visible=m==='bike';foil.visible=m==='foil';bus.visible=m==='bus';rc.visible=m==='rc';rider.visible=!isCar(m);handler.visible=m==='rc';if(m==='rc'){const hx=S.x+Math.sin(S.yaw)*3.5,hz=S.z+Math.cos(S.yaw)*3.5;handler.position.set(hx+Math.cos(S.yaw)*3.2,floorAt(hx+Math.cos(S.yaw)*3.2,hz-Math.sin(S.yaw)*3.2,S.y),hz-Math.sin(S.yaw)*3.2)}
@@ -869,7 +869,7 @@ $('bCut').addEventListener('pointerdown',e=>{e.preventDefault();wake();if(chute.
 $('goal').onclick=()=>{const open=GOALS.filter(g=>left(g));if(!open.length)return;pinned=open[(open.indexOf(pinned)+1)%open.length];pickTarget();toast('Now tracking: '+pinned.t)};
 const SPOTS=[["Cook's Meadow",-8,-22,-1.5708,'#d5e59a'],['Merced River',-75,rz(-75),-1.5708,'#9fd8ef'],['El Capitan',-132,-76,0,'#d9d4c8'],['Valley floor',40,52,1.5708,'#b9dd9a'],['Mirror Lake',170,-44,-1.5708,'#bfe6f2'],['Yosemite Falls',30,-68,-1.1,'#cfe8d6'],['Half Dome',236,18,Math.atan2(HN.x,HN.z),'#d9d4c8']];
 let spotI=0;
-function travel(i){const[n,x,z,yaw]=SPOTS[i];S.pipe=null;S.keepT=0;S.pipeT=0;S.pipeAir=false;S.spin=0;S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;buster.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
+function travel(i){const[n,x,z,yaw]=SPOTS[i];S.pipe=null;S.keepT=0;S.pipeT=0;S.pipeAir=false;S.spin=0;S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;pup.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
 SPOTS.forEach(([n,,,,c],i)=>{const b=document.createElement('button');b.style.background=c;b.innerHTML=`${n}<small>${TAGS[n]}</small>`;b.onclick=()=>travel(i);$('travel').appendChild(b)});
 $('mapbtn').onclick=()=>$('travel').hidden=!$('travel').hidden;
 
@@ -1029,18 +1029,18 @@ function animate(dt){
   for(const a of AI){const n=a.path[(a.i+1)%a.path.length],dx=n[0]-a.x,dz=n[1]-a.z,d=Math.hypot(dx,dz);if(d<6)a.i=(a.i+1)%a.path.length;
     const want=Math.atan2(-dx,-dz);a.h+=clamp(wrap(want-a.h),-1.6*dt,1.6*dt);const sp=Math.hypot(a.x-S.x,a.z-S.z)<11?0:9;
     a.x-=Math.sin(a.h)*sp*dt;a.z-=Math.cos(a.h)*sp*dt;poseTruck(a.m,a.x,floorAt(a.x,a.z),a.z,a.h,sp,false,false)}
-  /* Buster: trots behind on foot, rides in the truck bed, waits at the shore */
-  const B=buster.userData;
-  if(S.mode==='rc'){/* Buster chases the RC car */buster.rotation.x=buster.rotation.z=0;const tx=S.x+Math.sin(S.yaw)*3,tz=S.z+Math.cos(S.yaw)*3,dx=tx-buster.position.x,dz=tz-buster.position.z,d=Math.hypot(dx,dz);
-    if(d>40)buster.position.set(tx,floorAt(tx,tz,S.y),tz);else if(d>.6){const sp=Math.min(d*3.5,17)*dt;buster.position.x+=dx/d*sp;buster.position.z+=dz/d*sp;buster.rotation.y=Math.atan2(S.x-buster.position.x,S.z-buster.position.z)+Math.PI}
-    const run=d>.6;buster.position.y=floorAt(buster.position.x,buster.position.z,S.y)+(run?Math.abs(Math.sin(S.t*11))*.35:0)+(S.air&&d<6?Math.min(2,(S.y-ground(S.x,S.z))*.6):0);B.legs.forEach((l,i)=>l.rotation.x=run?Math.sin(S.t*15+(i<2?0:3.14))*.9:0);
+  /* The pup: trots behind on foot, rides in the truck bed, waits at the shore */
+  const B=pup.userData;
+  if(S.mode==='rc'){/* The pup chases the RC car */pup.rotation.x=pup.rotation.z=0;const tx=S.x+Math.sin(S.yaw)*3,tz=S.z+Math.cos(S.yaw)*3,dx=tx-pup.position.x,dz=tz-pup.position.z,d=Math.hypot(dx,dz);
+    if(d>40)pup.position.set(tx,floorAt(tx,tz,S.y),tz);else if(d>.6){const sp=Math.min(d*3.5,17)*dt;pup.position.x+=dx/d*sp;pup.position.z+=dz/d*sp;pup.rotation.y=Math.atan2(S.x-pup.position.x,S.z-pup.position.z)+Math.PI}
+    const run=d>.6;pup.position.y=floorAt(pup.position.x,pup.position.z,S.y)+(run?Math.abs(Math.sin(S.t*11))*.35:0)+(S.air&&d<6?Math.min(2,(S.y-ground(S.x,S.z))*.6):0);B.legs.forEach((l,i)=>l.rotation.x=run?Math.sin(S.t*15+(i<2?0:3.14))*.9:0);
     handler.rotation.y=Math.atan2(handler.position.x-S.x,handler.position.z-S.z)}
-  else if(S.mode==='bus'){dogSeat.getWorldPosition(buster.position);dogSeat.getWorldQuaternion(buster.quaternion);B.legs.forEach(l=>l.rotation.x=0)}
+  else if(S.mode==='bus'){dogSeat.getWorldPosition(pup.position);dogSeat.getWorldQuaternion(pup.quaternion);B.legs.forEach(l=>l.rotation.x=0)}
   else if(S.climb||S.air||S.pipe||S.mode==='foil'){/* waits */}
-  else{buster.rotation.x=buster.rotation.z=0;const tx=S.x+Math.sin(S.yaw)*3+Math.cos(S.yaw)*1.4,tz=S.z+Math.cos(S.yaw)*3-Math.sin(S.yaw)*1.4,dx=tx-buster.position.x,dz=tz-buster.position.z,d=Math.hypot(dx,dz);
-    if(d>45||Math.abs(floorAt(buster.position.x,buster.position.z,S.y)-S.y)>9&&d>6)buster.position.set(tx,floorAt(tx,tz,S.y),tz);
-    else if(d>.8){const sp=Math.min(d*3,S.mode==='bike'?32:14)*dt;buster.position.x+=dx/d*sp;buster.position.z+=dz/d*sp;buster.rotation.y=Math.atan2(-dx,-dz)}
-    buster.position.y=floorAt(buster.position.x,buster.position.z,S.y);B.legs.forEach((l,i)=>l.rotation.x=d>.8?Math.sin(S.t*13+(i%3?0:3.14))*.7:0)}
+  else{pup.rotation.x=pup.rotation.z=0;const tx=S.x+Math.sin(S.yaw)*3+Math.cos(S.yaw)*1.4,tz=S.z+Math.cos(S.yaw)*3-Math.sin(S.yaw)*1.4,dx=tx-pup.position.x,dz=tz-pup.position.z,d=Math.hypot(dx,dz);
+    if(d>45||Math.abs(floorAt(pup.position.x,pup.position.z,S.y)-S.y)>9&&d>6)pup.position.set(tx,floorAt(tx,tz,S.y),tz);
+    else if(d>.8){const sp=Math.min(d*3,S.mode==='bike'?32:14)*dt;pup.position.x+=dx/d*sp;pup.position.z+=dz/d*sp;pup.rotation.y=Math.atan2(-dx,-dz)}
+    pup.position.y=floorAt(pup.position.x,pup.position.z,S.y);B.legs.forEach((l,i)=>l.rotation.x=d>.8?Math.sin(S.t*13+(i%3?0:3.14))*.7:0)}
   B.tail.rotation.y=Math.sin(S.t*9)*.5;B.head.rotation.x=Math.sin(S.t*1.7)*.08;
   /* goals */
   for(const g of GOALS)for(let i=0;i<g.items.length;i++){const it=g.items[i];if(it.got)continue;if(!g.air&&g.make!==buoy&&g.make!==flag)it.m.rotation.y+=dt*1.6;if(g.make===flag)it.m.children[1].rotation.y=Math.sin(S.t*4+i)*.3;
@@ -1064,7 +1064,7 @@ function animate(dt){
    if(B>.3&&!S.crossOn&&S.mode==='foil'&&mirrorD(S.x,S.z)<0)toast('Cross wave coming! Hit where they meet');S.crossOn=B>.3}
   wakeUpdate(S.t);
   const sh=(m,x,y,z,k)=>{const h=Math.max(floorAt(x,z,y),inWater(x,z)?LAKE.y+waveAt(x,z,S.t):-99);m.position.set(x,h+.12,z);m.visible=k>0&&y-h<30;m.scale.setScalar(k*(1-Math.min(.6,Math.max(0,y-h)/40)))};
-  sh(shMe,S.x,S.y,S.z,S.climb?0:S.mode==='bus'?3:S.mode==='rc'?.8:1.1);sh(shDog,buster.position.x,buster.position.y,buster.position.z,S.mode==='bus'||inWater(buster.position.x,buster.position.z)?0:1);
+  sh(shMe,S.x,S.y,S.z,S.climb?0:S.mode==='bus'?3:S.mode==='rc'?.8:1.1);sh(shDog,pup.position.x,pup.position.y,pup.position.z,S.mode==='bus'||inWater(pup.position.x,pup.position.z)?0:1);
   for(const[i,a]of AI.entries()){const far=Math.hypot(a.x-S.x,a.z-S.z)>180;a.m.visible=!far;sh(shT[i],a.x,a.m.position.y,a.z,far?0:1)}
   for(const g of GOALS)for(const it of g.items)if(!it.got)it.m.visible=Math.hypot(it.x-S.x,it.z-S.z)<190}
 
@@ -1175,8 +1175,8 @@ function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<2
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
  const list=[];for(const root of[rider,bike,foil,bus,rc])root.traverse(o=>{if(o.isMesh)list.push(o)});
  for(const o of list){const g=new THREE.Mesh(o.geometry,ghostMat);g.renderOrder=1;o.renderOrder=2;o.add(g)}
- buster.traverse(o=>{if(o.isMesh)o.renderOrder=2});
- for(const root of[rider,buster,bike,foil,bus,rc,chute])root.traverse(o=>{o.frustumCulled=false})}
+ pup.traverse(o=>{if(o.isMesh)o.renderOrder=2});
+ for(const root of[rider,pup,bike,foil,bus,rc,chute])root.traverse(o=>{o.frustumCulled=false})}
 const GM=GameShell.menu({title:'Ramblers Yosemite',vr:()=>$('vr')});
 function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else if(now-XR.t0>1000){XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now}}const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;
   if(XR.on)controlsXR(dt);step(dt);animate(dt);
@@ -1189,7 +1189,7 @@ function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else 
  height=(x,z)=>{const u=(x+W+P)*N,v=(z+D+P)*N,i=Math.floor(u),j=Math.floor(v);if(!(i>=0&&j>=0&&i<w-1&&j<d-1))return raw(x,z);const f=u-i,g=v-j;
    return lerp(lerp(at(i,j),at(i+1,j),f),lerp(at(i,j+1),at(i+1,j+1),f),g)}}
 autoMode();pickTarget();renderer.setAnimationLoop(frame);
-window.G={bus,rc,handler,buster,roadInfo,deckY,rz,FALLS,CAP,BRIDGES,player,QC,hudM,tiles,lodUpdate,LAKE,WV,waveAmp,floorAt,critters,canPull,openChute,uFocus,xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
+window.G={bus,rc,handler,pup,roadInfo,deckY,rz,FALLS,CAP,BRIDGES,player,QC,hudM,tiles,lodUpdate,LAKE,WV,waveAmp,floorAt,critters,canPull,openChute,uFocus,xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
 </script>
 </body>
 </html>

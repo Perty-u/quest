@@ -142,7 +142,6 @@ export const RAILS=[];
    if(under(u)<0&&y0>4)for(const v of[-h+1,0,h-1]){const q=P(u+.9,v,0);post(q[0],q[2],1.2,y0-2)}}}
 }
 /* ---------- the half pipe: orange coping and a sign ---------- */
-{const Q=L.PIPE;for(const x of[Q.x0+.1,Q.x1-.1]){const g=at(x,(Q.z0+Q.z1)/2);for(let z=Q.z0+1;z<Q.z1-1;z+=3){g.rod([x,land(x,z)+.12,z],[x,land(x,z+3)+.12,z+3],.16,0xf0742c,.16,6)}}}
 /* ---------- the village, the lodge and the chapel ---------- */
 {const wood=[0x8a5a3c,0x7a4a34,0x9a6a48,0x6d5a4a],roof=[0x46614f,0x5a3d38,0x3f5566];
  L.VILLAGE.forEach(([x,z],i)=>{if(i===2){/* the big lodge: stone chimneys and green gables */
@@ -182,7 +181,7 @@ for(const k of L.KICKS){const g=at(k[0],k[1]),c={wood:0xc79a63,dirt:0xb98552,roc
 /* ---------- signs ---------- */
 sign("COOK'S MEADOW",16,-8,0);sign('EL CAPITAN',-160,-72,0);sign('YOSEMITE FALLS',52,-96,0);sign('MIRROR LAKE',204,-92,.5);sign('TUNNEL VIEW',L.VIEW.x+2,L.VIEW.z-17,.6);
 sign('BRIDALVEIL FALL',-262,82,3.14);sign('CAMP 4',-214,-30,0);sign('YOSEMITE VILLAGE',92,-79,0,{w:6.4});sign('SEQUOIA GROVE',L.GROVE.x+34,L.GROVE.z-6,1.3);sign('GLACIER POINT',176,L.GLACIER.face+22,3.14);
-sign('HALF DOME',292,26,-2.3);sign('GRANITE HALF PIPE',258,70,0,{w:6.4});sign('CURRY VILLAGE',154,74,3.14);sign('PAWS WELCOME',L.CAMP.x-13,L.CAMP.z-8,2.6);
+sign('HALF DOME',292,26,-2.3);sign('CURRY VILLAGE',154,74,3.14);sign('PAWS WELCOME',L.CAMP.x-13,L.CAMP.z-8,2.6);
 
 /* ---------- waterfalls ---------- */
 /* name, x, the way the water runs across the floor (+1 south from the north wall, -1 north from the south wall), width */

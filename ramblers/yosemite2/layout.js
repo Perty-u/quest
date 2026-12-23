@@ -14,7 +14,7 @@ export function curve(p,step=4){const out=[];for(let i=0;i<p.length-1;i++){const
   for(let k=0;k<n;k++){const t=k/n,t2=t*t,t3=t2*t,f=q=>.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t2+(3*b[q]-a[q]-3*c[q]+d[q])*t3);out.push([f(0),f(1)])}}out.push(p[p.length-1].slice());return out}
 
 /* ---- water: the Merced (level 0), Mirror Lake and Tenaya Creek ---- */
-export const rz=x=>18*Math.sin(x*.0163)+11*Math.sin(x*.0067+1.3);
+export const rz=x=>21*Math.sin(x*.0163+.5)+13*Math.sin(x*.041+2)+5*Math.sin(x*.0067+1.3);   /* long loops with shorter wiggles */
 export const RW=14.5;
 export const LAKE={x:250,z:-66,r:44};
 export const TENAYA=curve([[LAKE.x-30,LAKE.z+24],[205,-32],[186,-6],[178,rz(178)]],5);
@@ -33,10 +33,8 @@ export const GLACIER={x0:166,x1:214,face:102,h:106};
 /* towers and domes: x, z, radius, height, round(1) or pointed(0) */
 export const PEAKS=[[-150,114,13,94,0],[-131,121,11,108,0],[-173,124,14,80,0],[22,118,20,98,0],[-96,-152,32,106,1],[-72,-144,27,122,0],[-49,-137,23,136,0],
  [172,-166,44,114,1],[-318,-146,30,96,1],[262,154,40,104,1],[-340,150,30,82,1],[402,-60,30,110,1],[110,160,34,92,1]];
-/* the granite half pipe at the east end: walls face each other east and west */
-export const PIPE={x0:236,x1:280,z0:74,z1:112,R:13,H:11.5};
 export const GROVE={x:-345,z:-72,r:46},TUNNELTREE={x:-342,z:-66};
-export const VIEW={x:-388,z:96,r:24,y:22},TARGET={x:-18,z:48};
+export const VIEW={x:-388,z:96,r:24,y:22},TARGET={x:20,z:52};
 export const CAMP={x:-28,z:94};
 
 /* ---- open ground ---- */
@@ -64,27 +62,25 @@ export const TRAILS=[
  {n:'view',p:curve([[-314,80],[-346,86],[-364,100],[-376,108],[-388,96]])},
  {n:'camp',p:curve([[-28,100],[-28,86],[-24,72]])},
 ];
-/* kickers: x, z of the lip, heading you ride it (0 north, + turns left), length, height, half width, kind */
-const E=-1.5708,We=1.5708,N=0,So=3.1416;
-export const KICKS=[
- [14,-22,E,4,1.2,2,'wood'],[46,-38,We,4,1.2,2,'wood'],[78,-18,E,4,1.2,2,'wood'],[104,-40,So,4,1.2,2,'wood'],[30,-30,N,4,1.3,2,'wood'],
- [-222,94,E,7,2.6,3,'dirt'],[-132,100,E,7,2.4,3,'dirt'],[66,97,We,7,2.6,3,'dirt'],[150,100,E,6,2.2,2.8,'dirt'],
- [-270,-92,We,7,2.4,3,'dirt'],[-44,-99,E,6,2.2,2.8,'dirt'],[210,-117,E,6,2.2,2.6,'dirt'],
- [-188,-52,E,6,2.4,2.8,'wood'],[-178,-40,We,6,2.4,2.8,'wood'],[-106,46,We,6,2.4,2.8,'wood'],[-94,52,E,6,2.4,2.8,'wood'],
- [-262,38,N,7,2.6,3,'dirt'],[-70,44,N,6,2.2,2.8,'dirt'],[58,50,E,6,2.4,2.8,'rock'],[96,48,We,6,2.4,2.8,'rock'],[-284,-30,We,7,2.8,3,'rock'],
- [-100,rz(-100)+RW+4,N,9,4,3.2,'dirt'],[-100,rz(-100)-RW-4,So,9,4,3.2,'dirt'],
- [40,rz(40)+RW+4,N,9,4,3.2,'rock'],
-];
+/* wave rocks: granite whose skirt curls up like a quarter pipe all the way round. Ride up any side, go straight up, come back down the way you came.
+   x, z, reach, height. Some stand free, some bulge out of the walls so you land heading back into the valley. */
+export const WAVES=[[-259,36,14,8],[94.1,50.1,14,8],[-263,-33.1,14,8],[-41,-38,13,7.5],[244,93,13,10],[274,93,13,10],[-300,-116.6,15,9],[-20,-117.2,15,9],[-228,119.6,15,9],[-118,123.1,15,9],[44,124.4,15,9],[-399.2,22.3,16,10],[340,-52,14,9]];
+export const waveD=(x,z)=>{let d=99;for(const w of WAVES)d=Math.min(d,Math.hypot(x-w[0],z-w[1])-w[2]);return d};
+/* rock humps and hummocks to jump from any side: x, z, reach, height */
+export const HUMPS=[[28.1,-21.4,9,2.8],[50,-40,8,2.4],[88,-22,9,2.8],[112,-44,8,2.4],[-188,-45,9,2.8],[-100,46,9,2.8],[-224,92.7,10,3.2],[-132,100,9,3],[66,97,10,3.2],[150,100,9,2.8],[-270,-92,10,3.2],[-44,-99,9,2.8],[210,-117,8,2.6],[-288.7,-9.5,10,3.4],[58,46,9,3],[-286.9,-29.4,10,3.4],[-68,44,8,2.6],[-100,0.2,9,3],[40.9,42.6,9,3],[196,24,10,3.4],[297.7,-31.1,10,3.4],[-361,40.9,10,3.4]];
+export const humpD=(x,z)=>{let d=99;for(const w of HUMPS)d=Math.min(d,Math.hypot(x-w[0],z-w[1])-w[2]);return d};
+const E=-1.5708,We=1.5708;
+export const KICKS=[];   /* every jump is part of the land now */
 export const SPOTS=[
+ {n:'Tunnel View',l:[20,20],s:'Where the trip begins',x:-384,z:96,yaw:-1.5708,k:'top'},
  {n:'Camp',s:'Tent, fire and the pup',x:-28,z:82,yaw:0,k:'camp'},
  {n:'El Capitan',l:[-20,26],s:'Climb, then glide',x:-185,z:-84,yaw:0,k:'cliff'},
- {n:'Merced River',l:[0,8],s:'eFoil under the arches',x:-75,z:rz(-75),yaw:We,k:'river'},
+ {n:'Merced River',l:[0,8],s:'eFoil under the arches',x:-75,z:rz(-75),yaw:Math.atan2(1,(rz(-74)-rz(-76))/2),k:'river'},
  {n:'Mirror Lake',s:'Carve the long swell',x:232,z:-60,yaw:E,k:'lake'},
  {n:'Yosemite Falls',l:[0,-20],s:'Walk into the spray',x:64,z:-108,yaw:0,k:'falls'},
  {n:"Cook's Meadow",l:[20,0],s:'RC car country',x:10,z:-34,yaw:E,k:'meadow'},
  {n:'Half Dome',s:'The big face',x:300,z:12,yaw:-2.47,k:'cliff'},
  {n:'Glacier Point',s:'Base jump the south side',x:190,z:110,yaw:0,k:'top'},
  {n:'Sequoia Grove',l:[10,-10],s:'Ride through a giant',x:-330,z:-84,yaw:2.3,k:'grove'},
- {n:'Tunnel View',l:[20,20],s:'The whole valley',x:-384,z:96,yaw:-1.5708,k:'top'},
 ];
 export const trailD=(x,z)=>{let d=99;for(const t of TRAILS)d=Math.min(d,lineD(x,z,t.p));return d};
