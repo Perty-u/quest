@@ -23,6 +23,7 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 #hint{position:fixed;left:0;right:0;bottom:254px;text-align:center;font-size:13px;text-shadow:0 2px 3px #000a;pointer-events:none;padding:0 20px}
 @media (orientation:landscape){#hint{bottom:14px;padding:0 200px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#vr{display:none!important}
 </style>
 </head>
 <body>
@@ -30,7 +31,6 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 <span class="chip"><button id="vr" hidden>Enter VR</button><button id="steer">Steer: point</button><button id="view">Camera</button><button id="reset">Reset</button></span></div>
 <div id="msg"></div>
 <div id="hint">Push the stick where you want to go. Tap JUMP, then tap again in the air to trick. The chute works off the mountain top.</div>
-<a href="../" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:5;color:#fff;font-size:12px;text-shadow:0 1px 2px #000">All games</a>
 <div id="stick"><div id="knob"></div></div>
 <div id="pad">
 <button id="jump">JUMP</button>
@@ -38,6 +38,7 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../shared/controls.js"></script>
+<script src="../shared/shell.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -596,7 +597,7 @@ const boardTex=new THREE.CanvasTexture(boardCanvas);
 const board=new THREE.Mesh(new THREE.PlaneGeometry(.9,.225),new THREE.MeshBasicMaterial({map:boardTex,transparent:true,fog:false}));
 board.visible=false;scene.add(board);
 const QC=QuestControls(THREE,scene,{width:.62});QC.panel.visible=false;QC.panel.rotation.x=-1;
-QC.set({left:{stick:'Drive',trigger:'Gas',grip:'Hold: stick sets table height',upper:'Steering mode',lower:'Reset truck'},right:{stick:'Tap: turn. Click: face truck',trigger:'Gas',upper:'Boost / chute',lower:'Jump and trick'}});
+QC.set({left:{stick:'Drive. Hold click: menu',trigger:'Gas',grip:'Hold: stick sets table height',upper:'Steering mode',lower:'Reset truck'},right:{stick:'Tap: turn. Click: face truck',trigger:'Gas',upper:'Boost / chute',lower:'Jump and trick'}});
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);scene.add(c);c.addEventListener("connected",e=>c.userData.side=e.data.handedness);c.addEventListener("disconnected",()=>c.userData.side=null);
   c.add(new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),new THREE.MeshBasicMaterial({color:0xffd25e,fog:false})));c.visible=false;return c});
 // the player sits at the centre of the hole; the whole valley turns round that spot
@@ -658,8 +659,9 @@ if(window.claude&&claude.hot){
 }
 $("stars").textContent=`★ 0/${stars.length}`;
 let last=performance.now(),acc=0,time=0,spin=0,hintT=0;
+const GM=GameShell.menu({title:"Monster Valley",vr:()=>$("vr")});
 function frame(now){
-  const dt=clamp((now-last)/1000,0,.05);last=now;time+=dt;
+  const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;time+=dt;
   const vr=renderer.xr.isPresenting;
   if(vr)QC.update(renderer.xr.getCamera(camera),hands.filter(c=>c.userData.side).map(c=>({hand:c.userData.side,obj:c})));
   // stick directions follow where you're looking from, on screen or walking round the table

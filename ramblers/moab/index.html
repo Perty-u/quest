@@ -39,6 +39,7 @@ canvas{display:block}
 #help{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));padding:8px 11px;font-size:12px;line-height:1.5;max-width:190px;pointer-events:none;transition:opacity 1s}
 @media (max-width:600px),(max-height:520px){#goal{padding:7px 10px 7px 7px;max-width:calc(100vw - 122px)}#arrow{width:28px;height:28px}#goal b{font-size:13px}#goal small,#goal span{font-size:10px}#help{display:none}
  .b{width:66px;height:66px;font-size:13px}#bJump{width:76px;height:76px}#banner{top:24%;font-size:24px}#toast{top:calc(122px + env(safe-area-inset-top));white-space:nowrap}}
+#vr{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
 </head>
@@ -53,6 +54,7 @@ canvas{display:block}
 <div id="btns"><button id="bCut" class="b" hidden>Cut<br>away</button><button id="bBoost" class="b">Boost</button><button id="bJump" class="b">Jump</button></div>
 <div id="stick"><i></i></div>
 <button id="vr">Play in VR</button>
+<script src="../../shared/shell.js"></script>
 <script>
 /* Shared by all the Quest games: a labelled picture of both controllers that stays up,
    and a small labelled card beside each real controller when you look at it.
@@ -1149,7 +1151,7 @@ const hudM=new THREE.Mesh(new THREE.PlaneGeometry(.6,.2),new THREE.MeshBasicMate
 const stage=new THREE.Group();rig.add(stage);stage.add(hudM);
 const QC=window.QuestControls?QuestControls(THREE,stage,{width:.7}):null;
 if(QC)for(const m of[QC.panel,QC.cards.left.mesh,QC.cards.right.mesh])m.material.map.colorSpace=THREE.SRGBColorSpace;
-if(QC)QC.set({left:{stick:'Move',trigger:'Boost',upper:'Next goal',lower:'Travel'},right:{stick:'Turn. Up/down: zoom. Click: behind me',trigger:'Boost',upper:'Chute or let go',lower:'Jump, trick or leap'}});
+if(QC)QC.set({left:{stick:'Move. Hold click: menu',trigger:'Boost',upper:'Next goal',lower:'Travel'},right:{stick:'Turn. Up/down: zoom. Click: behind me',trigger:'Boost',upper:'Chute or let go',lower:'Jump, trick or leap'}});
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);c.addEventListener('connected',e=>c.userData.src=e.data);const d=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),new THREE.MeshBasicMaterial({color:0xffd23a,fog:false}));c.add(d);rig.add(c);return c});
 function drawVR(){if(!vrDirty)return;vrDirty=false;const x=hx;x.clearRect(0,0,768,256);x.fillStyle='rgba(20,32,38,.92)';x.beginPath();x.roundRect(0,0,768,256,28);x.fill();x.textBaseline='top';
   x.fillStyle='#ffd976';x.font='700 30px Outfit,sans-serif';x.fillText($('gz').textContent,28,20);x.fillStyle='#fff';x.font='800 38px Outfit,sans-serif';let line='',y=62;for(const w of $('gt').textContent.split(' ')){if(x.measureText(line+w).width>710){x.fillText(line,28,y);y+=44;line=''}line+=w+' '}x.fillText(line,28,y);
@@ -1199,7 +1201,8 @@ function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z)
  for(const o of list){const g=new THREE.Mesh(o.geometry,ghostMat);g.renderOrder=1;o.renderOrder=2;o.add(g)}
  buster.traverse(o=>{if(o.isMesh)o.renderOrder=2});
  for(const root of[rider,buster,bike,foil,bus,rc,trailer,chute])root.traverse(o=>{o.frustumCulled=false})}
-function frame(now,xrFrame){const dt=clamp((now-last)/1000,0,.05);last=now;
+const GM=GameShell.menu({title:'Ramblers Moab',vr:()=>$('vr')});
+function frame(now,xrFrame){const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;
   if(XR.on)controlsXR(dt);step(dt);animate(dt);
   if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);drawVR();}else follow(dt);
   stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on);

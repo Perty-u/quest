@@ -108,6 +108,8 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 #title h2{margin:8px 0 0;font:400 34px/1 var(--disp);text-align:center;color:#f3ead0;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 #pick{justify-content:flex-end;background:linear-gradient(rgba(10,24,30,0) 30%,rgba(10,24,30,.72))}#pick .box{margin:0 auto}#pick h2{font-size:30px}#pick .c{margin-top:8px;padding:9px 13px;line-height:1.22}#pick .c svg{width:44px;height:44px}#pick .c b{font-size:23px}#pick .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}#pick .alt{margin:0;min-height:48px;font-size:18px}
 @media(max-height:560px){#left{top:calc(72px + var(--t))}}
+#sheet .paper>.gs-row{margin:8px auto;gap:6px}#sheet .gs-row .gs-vr{padding:9px;font-size:19px}#sheet .gs-row .gs-all{padding:6px;font-size:17px}
+#title,#sheet{z-index:2}
 </style></head><body>
 <canvas id="gl" aria-hidden="true"></canvas><canvas id="game" aria-label="Sea view. Drag to steer."></canvas>
 <div id="play" hidden>
@@ -117,12 +119,13 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 <div id="low"><span></span><div id="acts"><div><button class="act" id="gale" aria-label="Boost: burst of speed"></button><span id="gl"></span></div><div><button class="act big" id="spec" aria-label="Special weapon" hidden></button><span id="sl"></span></div></div></div>
 </div>
 <div id="title" class="veil"><div><h1>Ship Game</h1><p>Six seas, deep water between them, and a bell that should have stayed down there.</p><small class="rev">Rev 13</small></div>
-<div class="go"><button class="btn" id="cont" hidden>Continue voyage</button><button class="btn" id="new">Set sail</button><small>Drag or use the left stick to steer. Your cannons aim and fire by themselves.</small><a href="../" style="display:block;margin-top:8px;text-align:center;color:#f3ead0">All games</a></div></div>
+<div class="go"><button class="btn" id="cont" hidden>Continue voyage</button><button class="btn" id="new">Set sail</button><small>Drag or use the left stick to steer. Your cannons aim and fire by themselves.</small></div></div>
 <div id="sheet" class="veil" hidden><div class="paper"><header><h2 id="sh"></h2><button class="x" id="shx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs"></div><div id="pane"></div></div></div>
 <div id="pick" class="veil" hidden><div class="box"></div></div>
 <div id="card" hidden></div><div id="won" hidden><b>You won!</b><span>The bell is ringing over the Rift</span></div><div id="win" class="veil" hidden><div class="box"></div></div>
 <script src="three.min.js"></script>
 <script src="../shared/controls.js"></script>
+<script src="../shared/shell.js"></script>
 <script>
 (()=>{'use strict';
 /* ===== helpers ===== */
@@ -1259,7 +1262,7 @@ stage.add(tub,hudM,menuM);
 const QC=QuestControls(T3,stage,{width:.54,fix:m=>{m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'ui';return m}});
 let keyWas='';function drawKeys(){const open=!!veil(),k=open?'open':'sea';if(k===keyWas)return;keyWas=k;const t='Choose what you point at',g='Move the table';
  QC.set(open?{left:{trigger:t,upper:'Close',grip:g},right:{trigger:t,grip:g}}
-  :{left:{trigger:'Boost, or choose',stick:'Steer',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Boost, or choose',stick:'Turn. Up/down: zoom',upper:'SPECIAL WEAPON',lower:'Dock',grip:g}})}rig.add(decal,stage);
+  :{left:{trigger:'Boost, or choose',stick:'Steer. Hold click: menu',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Boost, or choose',stick:'Turn. Up/down: zoom',upper:'SPECIAL WEAPON',lower:'Dock',grip:g}})}rig.add(decal,stage);
 const hands=[0,1].map(i=>{const c=RND.xr.getController(i);const line=new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(),new T3.Vector3(0,0,-1)]),new T3.LineBasicMaterial({color:0xffe2a0,fog:false,depthTest:false,transparent:true,opacity:.8}));line.material.onBeforeCompile=()=>{};line.material.customProgramCacheKey=()=>'uil';line.renderOrder=40;line.scale.z=.12;
  const tip=new T3.Mesh(new T3.SphereGeometry(.012,12,8),uiMat({color:0xffd25e}));c.add(line,tip);c.userData.line=line;rig.add(c);c.addEventListener('connected',e=>c.userData.src=e.data);c.addEventListener('disconnected',()=>c.userData.src=null);return c});
 
@@ -1276,7 +1279,7 @@ function blocks(el,out){if(el.nodeType===1&&!el.hidden&&el.tagName!=='BUTTON'&&(
 function blocks1(el,out){if(el.nodeType===3){const t=el.textContent.trim();if(t)out.push({k:'t',lines:[t]});return}if(el.nodeType!==1||el.hidden)return;const tag=el.tagName.toUpperCase();if(tag==='SVG'){out.push({k:'i',svg:el.innerHTML});return}
  if(el.matches('#pick .c')){const sp=el.querySelector('span'),bt=sp.querySelector('b'),items=[{k:'i',svg:el.querySelector('svg').innerHTML},{k:'t',lines:[bt.textContent,...tidy([...sp.childNodes].filter(n=>n!==bt).map(words).join(''))]}];out.push({k:'card',items,click:el});return}
  if(tag==='CANVAS'){if(el.id==='chart'||el.dataset.tm!=null)out.push({k:'c',el});return}
- if(tag==='BUTTON'){const l=tidy(words(el)).join(' ')||el.getAttribute('aria-label')||'';out.push({k:'b',el,l:el.id==='shx'?'Close':l,off:el.disabled,on:el.classList.contains('on'),bg:el.dataset.liv!=null?el.style.background:null});return}
+ if(tag==='BUTTON'||(tag==='A'&&el.classList.contains('gs-all'))){const l=tidy(words(el)).join(' ')||el.getAttribute('aria-label')||'';out.push({k:'b',el,l:el.id==='shx'?'Close':l,off:el.disabled,on:el.classList.contains('on'),bg:el.dataset.liv!=null?el.style.background:null});return}
  if(el.classList.contains('jmp'))return; /* jump-to buttons: nothing to jump to when it all shows */
  if(el.classList.contains('tabs')){out.push({k:'tabs',list:[...el.querySelectorAll('button')]});return}
  if(el.classList.contains('sum')||el.classList.contains('purse')||!el.querySelector('button,canvas')){const l=tidy(words(el));if(l.length)out.push({k:'t',lines:l,h:/^H\d$/.test(tag)});return}
@@ -1412,7 +1415,9 @@ async function enterXR(mode){ac();try{const ses=await navigator.xr.requestSessio
  RND.xr.enabled=true;RND.xr.setReferenceSpaceType('local-floor');RND.xr.setFoveation(.5);await RND.xr.setSession(ses);xrLast=performance.now();xrBar.hidden=true;xrBar.style.display='none';RND.setAnimationLoop(xrFrame)}catch(e){xrMsg.textContent='Could not start headset mode: '+e.message;XR.on=false}}
 const xrBar=document.createElement('div');xrBar.style.cssText='position:fixed;z-index:99;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;pointer-events:none';
 const xrMsg=document.createElement('small');xrMsg.style.cssText='width:100%;text-align:center;color:#fff';document.body.appendChild(xrBar);
-if(navigator.xr)for(const[mode,label]of[['immersive-ar','Play in your room'],['immersive-vr','Play in VR']])navigator.xr.isSessionSupported(mode).then(ok=>{if(!ok)return;const b=document.createElement('button');b.className='btn';b.textContent=label;b.style.cssText='pointer-events:auto;width:auto;min-height:0;padding:7px 12px;font-size:15px;order:'+(mode==='immersive-ar'?0:1);b.onclick=()=>enterXR(mode);xrBar.append(b,xrMsg)}).catch(()=>{});
+if(navigator.xr)for(const[mode,label]of[['immersive-ar','Play in your room'],['immersive-vr','Play in VR']])navigator.xr.isSessionSupported(mode).then(ok=>{if(!ok)return;const b=document.createElement('button');b.className='btn';b.textContent=label;b.style.cssText='pointer-events:auto;width:auto;min-height:0;padding:7px 12px;font-size:15px;order:'+(mode==='immersive-ar'?0:1);b.onclick=()=>enterXR(mode);if(mode==='immersive-vr'){b.id='xrvr';b.style.display='none'}xrBar.append(b,xrMsg)}).catch(()=>{});
+for(const el of[document.querySelector('#title .go'),document.querySelector('#sheet .paper')])GameShell.row(el,()=>$('xrvr'));
+GameShell.onVRExit(()=>setTimeout(()=>{if(playing())openSheet('chart')},150));
 window.__xr={HC,MC,QC,hud:()=>hudHits,storm:()=>storm,hudM,XR,enterXR,rig,hits:()=>hits,menuM,hands};
 requestAnimationFrame(loop);
 })();

@@ -19,6 +19,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offs
 h1{margin:0;font:400 clamp(58px,19.5vw,96px)/.82 var(--slab);text-align:center;color:var(--w);text-shadow:-3px -3px 0 var(--k),3px -3px 0 var(--k),-3px 3px 0 var(--k),3px 3px 0 var(--k),0 10px 0 var(--k);transform:rotate(-4deg);pointer-events:none}
 .band{background:var(--r);border:solid var(--k);border-width:8px 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#vr{display:none!important}
+#title,#end{overflow-y:auto}
 </style></head><body>
 <canvas id="c" aria-label="Driveway basketball court"></canvas>
 
@@ -89,6 +91,7 @@ h1{margin:0;font:400 clamp(58px,19.5vw,96px)/.82 var(--slab);text-align:center;c
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="../shared/controls.js"></script>
+<script src="../shared/shell.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),T=THREE,{PI,sin,cos,abs,min,max,hypot,random:rnd}=Math;
@@ -604,7 +607,7 @@ const board=new T.Mesh(new T.PlaneGeometry(1,.293),new T.MeshBasicMaterial({map:
 const mc=document.createElement('canvas');mc.width=48;mc.height=192;const mt=new T.CanvasTexture(mc);
 const meter3=new T.Sprite(new T.SpriteMaterial({map:mt,depthTest:false,fog:false,toneMapped:false}));meter3.renderOrder=40;meter3.visible=false;scene.add(meter3);
 const QC=window.QuestControls?QuestControls(T,stage,{width:.62}):null;
-if(QC){QC.panel.visible=false;QC.panel.rotation.x=-1;QC.set({left:{stick:'Move',grip:'Hold: right stick sets table height',trigger:'Shoot / steal / jump',lower:'Shrink the table',upper:'Grow the table'},right:{trigger:'Hold to shoot, let go in the green',lower:'Same as trigger',upper:'Special move',stick:'Turn the table'}})}
+if(QC){QC.panel.visible=false;QC.panel.rotation.x=-1;QC.set({left:{stick:'Move. Hold click: menu',grip:'Hold: right stick sets table height',trigger:'Shoot / steal / jump',lower:'Shrink the table',upper:'Grow the table'},right:{trigger:'Hold to shoot, let go in the green',lower:'Same as trigger',upper:'Special move',stick:'Turn the table'}})}
 const hands=[0,1].map(i=>{const c=ren.xr.getController(i);stage.add(c);c.addEventListener('connected',e=>c.userData.side=e.data.handedness);c.addEventListener('disconnected',()=>c.userData.side=null);return c});
 function placeTable(){scene.scale.setScalar(VRS);scene.rotation.y=vrTurn;const s=sin(vrTurn),c=cos(vrTurn),d=.32+22*VRS;scene.position.set(-(VC.x*c+VC.z*s)*VRS,tableY,-d-(-VC.x*s+VC.z*c)*VRS);board.position.set(0,tableY+.35+20*VRS,-d-32*VRS);if(QC){QC.panel.position.set(-1.65,tableY+.6,-1.65);QC.panel.rotation.set(0,.8,0)}}
 function vrMode(on){vrOn=on;scene.scale.setScalar(on?VRS:1);vrTurn=0;if(on)placeTable();else{scene.position.set(0,0,0);scene.rotation.y=0}
@@ -673,6 +676,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(kind!='
 function opts(){for(const[id,a,v,f]of[['df',DN,diff,i=>{diff=i;store.set('diff',i)}],['wt',WN,wx,setWx]]){$(id).innerHTML=a.map((n,i)=>`<button aria-pressed="${i==v}" class="${i==v?'on':''}">${n}</button>`).join('');[...$(id).children].forEach((b,i)=>b.addEventListener('click',()=>{audio();SFX.click();f(i);opts();if(id=='wt'&&i==2)zap(-4,20,-18)}))}}
 function size(){if(ren.xr.isPresenting)return;const w=innerWidth,h=innerHeight;ren.setPixelRatio(min(devicePixelRatio||1,2));ren.setSize(w,h,false);cam.aspect=w/h}
 addEventListener('resize',size);
+
+/* from a menu, Enter VR also gets the ball rolling */
+const goVR=()=>({click(){$('vr').click();if(mode=='title'){kind='duel';nextFoe();startGame()}else if(paused||netMenu)setPause(false)}});
+GameShell.row(document.querySelector('#title .b'),goVR);GameShell.row(document.querySelector('#end .p'),goVR);
+GameShell.onVRExit(()=>{if(mode=='play'&&!paused&&!netMenu)setPause(true)});
 
 /* ───────── boot ───────── */
 const pics=[];
