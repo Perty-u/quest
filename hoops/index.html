@@ -534,8 +534,8 @@ function tp(code,host,h){
  const wire=x=>{x.on('data',d=>{if(!dead)h.data(d)});x.on('close',()=>{if(!dead){dead=true;h.close()}});x.on('error',()=>{});
   x.peerConnection?.addEventListener('iceconnectionstatechange',()=>{if(/failed|disconnected|closed/.test(x.peerConnection.iceConnectionState)&&!dead)setTimeout(()=>{if(!dead&&x.peerConnection.iceConnectionState!='connected'&&x.peerConnection.iceConnectionState!='completed'){dead=true;h.close()}},4000)})};
  p.on('error',e=>{if(dead||c?.open)return;h.fail(e.type=='peer-unavailable'?'No game with that code. Check the letters?':e.type=='unavailable-id'?'retry':/network|server|socket/.test(e.type)?'Can’t reach the matchmaker. Check your connection and try again.':'Couldn’t connect ('+e.type+'). Try again?')});
- if(host){p.on('open',()=>h.ready());p.on('connection',x=>{if(c){x.close();return}c=x;x.on('open',()=>{wire(x);h.conn()})})}
- else{p.on('open',()=>{c=p.connect(NETP+code,{reliable:true,serialization:'json'});c.on('open',()=>{wire(c);h.conn()})});setTimeout(()=>{if(!dead&&!c?.open)h.fail('Couldn’t reach that game. Is your friend still on the code screen?')},15000)}
+ if(host){p.on('open',()=>h.ready());p.on('connection',x=>{if(c?.open){x.close();return}try{c?.close()}catch{}c=x;x.on('open',()=>{wire(x);h.conn()})})}
+ else{p.on('open',()=>{c=p.connect(NETP+code,{reliable:true,serialization:'json'});c.on('error',()=>{if(!dead&&!c.open){dead=true;h.fail('Couldn’t connect to that game. Try again?')}});c.on('open',()=>{wire(c);h.conn()})});setTimeout(()=>{if(!dead&&!c?.open){dead=true;h.fail('Couldn’t reach that game. Is your friend still on the code screen?')}},20000)}
  p.on('disconnected',()=>{if(!dead&&!c?.open)try{p.reconnect()}catch{}});
  return{send:o=>{if(c?.open)try{c.send(o)}catch{}},end(){dead=true;try{c?.close()}catch{}setTimeout(()=>{try{p.destroy()}catch{}},300)}}}
 
