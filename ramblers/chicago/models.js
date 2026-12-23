@@ -27,6 +27,7 @@ export const SKINS={
  star3:{n:'',coat:0x2f6a4c,coat2:0xffe08a,pants:0xe8b797,skin:0xe8b797,hair:0xb8683a,shoe:0x7a5a3a,sole:0x5a4030,gown:[0x2f7a56,0x58a070,0x255a42]},
  star4:{n:'',coat:0x4f8a80,coat2:0xdcefe0,pants:0xe8b797,skin:0xe8b797,hair:0xb8683a,shoe:0x7a5a3a,sole:0x5a4030,gown:[0x5f9c8c,0x84b8a4,0x43786e]},
  dance:{n:'',coat:0x6b5a3a,coat2:0xc9b47a,pants:0x4a4030,skin:0x9a6a4a,hair:0x1f1a1e,shoe:0x5a4030,sole:0x3a2c22,gown:[0x7d7a4a,0x99935c,0x5f5f3a],slim:1},
+ louie:{n:'',coat:0xf2b632,coat2:0x1f3358,pants:0x1f3358,skin:0xe8b08c,hair:0xc8643a,shoe:0xfbf6ee,sole:0xe5352f,hat:'bucket',hatc:0xfbf6ee,beard:2},
  pitch:{n:'',coat:0xfbf6e8,coat2:0x1f3358,pants:0xfbf6e8,skin:0xc78a63,hair:0x2a2226,shoe:0x1f1d26,sole:0x2a2834,hat:'beanie',hatc:0x1f3358},
  cond:{n:'',coat:0x24222b,coat2:0xfbf6ee,pants:0x24222b,skin:0xd79b78,hair:0xe9e6ee,shoe:0x1f1d26,sole:0x2a2834},
  river:{n:'',coat:0x3f9c95,coat2:0x2f7f7a,pants:0x2a2f3f,skin:0xc78a63,hair:0x2a2226,shoe:0xf4ead6,sole:0x4a4650},
@@ -242,7 +243,7 @@ export const R0={
   const mud=()=>{g.cyl(.60,.60,.44,0x26232c,0,0,0,0,1.5708,18);for(let i=0;i<16;i++){const a=i*.3927;for(const s of[-1,1])g.box(.24,.07,.10,0x3a3642,s*.11,Math.cos(a+s*.1)*.61,Math.sin(a+s*.1)*.61,a+s*.1)}g.cyl(.34,.34,.46,C,0,0,0,0,1.5708,14);g.cyl(.20,.20,.48,T,0,0,0,0,1.5708,10);g.cyl(.08,.08,.51,S,0,0,0,0,1.5708,8)};for(let k=1;k<5;k++){g.part(k);mud()}
   g.part(5);g.torus(.21,.024,D,0,0,0,0,0,0,6.283,16,6);g.box(.40,.03,.02,D,0,0,0);g.rod([0,0,0],[0,0,-.3],.03,D,.03,5);
   g.part(6);g.box(.03,.28,.46,0xff7a26,0,-.15,.24);
-  return{g,bones:7,anim(R,s){const P=s.pitch||0,L_=s.lean||0,bob=s.bob||0,at=(x,y,z)=>[x*Math.cos(L_)-(y-.8)*Math.sin(L_),.8+(y-.8)*Math.cos(L_)+x*Math.sin(L_)-z*Math.sin(P)+bob,z*Math.cos(P)+(y-.8)*Math.sin(P)],o=at(0,0,0);R.set(0,o[0],o[1],o[2],P,0,L_);const r=-s.roll/.6,q=-(s.rear??s.roll)/.6;R.set(1,-.98,.60,-1.6,r,s.steer||0);R.set(2,.98,.60,-1.6,r,s.steer||0);R.set(3,-.98,.60,1.62,q);R.set(4,.98,.60,1.62,q);R.set(5,...at(-.42,1.92,-.50),-.45+P,0,(s.steer||0)*2.4);R.set(6,...at(.92,3.28,2.69),0,Math.sin((s.t||0)*7)*.35+(s.steer||0)*.6)}}},
+  return{g,bones:7,anim(R,s){const mo=s.mon||0,P=s.pitch||0,L_=s.lean||0,bob=(s.bob||0)+mo*.78,at=(x,y,z)=>[x*Math.cos(L_)-(y-.8)*Math.sin(L_),.8+(y-.8)*Math.cos(L_)+x*Math.sin(L_)-z*Math.sin(P)+bob,z*Math.cos(P)+(y-.8)*Math.sin(P)],o=at(0,0,0);R.set(0,o[0],o[1],o[2],P,0,L_);const r=-s.roll/.6,q=-(s.rear??s.roll)/.6;R.set(1,-.98,.60,-1.6,r,s.steer||0);R.set(2,.98,.60,-1.6,r,s.steer||0);R.set(3,-.98,.60,1.62,q);R.set(4,.98,.60,1.62,q);R.set(5,...at(-.42,1.92,-.50),-.45+P,0,(s.steer||0)*2.4);R.set(6,...at(.92,3.28,2.69),0,Math.sin((s.t||0)*7)*.35+(s.steer||0)*.6);if(mo>.01)for(let k=1;k<5;k++){const b=R.bones[k],e=b.elements,w=1+mo*.78;for(const j of[0,1,2,4,5,6,8,9,10])e[j]*=w;e[12]*=1+mo*.30;e[13]=.60*w;e[14]*=1+mo*.10}}}},
  /* the club dinghy: one sail, one rudder, one big idea. Bones: 1 boom and sail, 2 the same sail bellied the other way, 3 rudder */
  tech(){const g=new Geo(),W_=0xfbf6ea,R_=0xc5232c,K=0x2a2834,T=0xc79a63,S=0xd6d9de;g.part(0);
   g.loft([[-2.0,.42,.001,.001],[-1.95,.42,.16,.20],[-1.5,.36,.46,.28],[-.7,.31,.70,.31],[.4,.30,.76,.30],[1.4,.32,.68,.28],[1.9,.36,.58,.22],[1.92,.36,.001,.001]].map(s=>[...s,2.7]),W_,16,R_);

@@ -85,7 +85,9 @@ each((i,x,z)=>{const d=L.stadD(x,z);if(d>-3)h[i]=d>0?L.STAD.y-.25:lerp(L.STAD.y,
  if(x>84&&z<-230){const d=L.bpD(x,z),D=L.bpDep(x,z);if(d<D+3)h[i]=d<D?L.BP.y-.3:L.BP.y}
  {const q=L.HOUSE,d=Math.hypot(x-q.x,z-q.z);if(d<20)h[i]=lerp(q.y??(q.y=at(q.x,q.z)),h[i],sm(10,20,d))}
  for(const p of L.PADS)if(!p.roof){const q=Math.hypot(x-p.x,z-p.z);if(q<(z>250&&x>0?22:13)&&!L.inR(L.PIER,x,z,4))h[i]=lerp(p.h??(p.h=at(p.x,p.z)),h[i],sm(6.5,z>250&&x>0?22:13,q))}
- {const q=rd(L.MAZE,x,z);if(q<8)h[i]=lerp(9,h[i],sm(0,8,q))}});
+ {const q=rd(L.MAZE,x,z);if(q<8)h[i]=lerp(9,h[i],sm(0,8,q))}
+ /* the truck track: flat dirt inside a bank, with a gap at the gate */
+ {const A=L.ARENA,e=L.arenaE(x,z);if(e<1.5){const gate=x>A.x?sm(8,15,Math.abs(z-A.z)):1;h[i]=lerp(A.y+3.2*sm(.84,1.0,e)*(1-sm(1.03,1.2,e))*gate,h[i],sm(1.18,1.5,e))}}});
 /* ---------- 6. light: sun shadows and soft occlusion ---------- */
 const slope=(x,z)=>Math.hypot(at(x+1.3,z)-at(x-1.3,z),at(x,z+1.3)-at(x,z-1.3))/2.6;
 const ao=new Float32Array(N);each((i,x,z)=>{let o=0;for(let a=0;a<12;a++){let m=0;for(const r of[4,9,18,34])m=Math.max(m,(at(x+Math.cos(a*.5236)*r,z+Math.sin(a*.5236)*r)-h[i])/r);o+=Math.atan(m)/1.571}ao[i]=1-o/12});
@@ -104,8 +106,10 @@ function forest(x,z,y){const n=fbm(x*.03+4,z*.03),nn=north(x,z);let f=0;
  {const d=L.chainSd(x,z);if(d>1.5&&d<60)f=Math.max(f,(.35+n*.8)*sm(60,25,d))}
  f=Math.max(f,nn*sm(.42,.62,n)*.9,sm(.55,.68,n)*.75*(1-nn)*sm(-156,-190,x));
  {const d=isDune(x,z);if(d>0)f*=1-sm(0,.5,d);else if(x>-150&&z>262)f=Math.max(f,.5*n)}
+ /* room to swing a truck in the south-west: a few clumps, mostly grass */
+ if(x<-160&&z>132)f*=lerp(1,noise(x*.018+9,z*.018)>.60?.55:.10,sm(132,150,z)*sm(-160,-176,x));
  return clamp(f,0,.92)}
-const clear=(x,z,m)=>nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.stadD(x,z)>-m-4||cornIn(x,z,3)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='sand'?34:0),k[1]+Math.cos(k[2])*(k[6]==='sand'?34:0)],[k[0]-Math.sin(k[2])*(k[6]==='sand'?50:30),k[1]-Math.cos(k[2])*(k[6]==='sand'?50:30)])<(k[6]==='sand'?9:5))||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||L.PADS.some(s=>!s.roof&&Math.hypot(x-s.x,z-s.z)<11);
+const clear=(x,z,m)=>L.arenaE(x,z)<1.55||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.stadD(x,z)>-m-4||cornIn(x,z,3)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='sand'?34:0),k[1]+Math.cos(k[2])*(k[6]==='sand'?34:0)],[k[0]-Math.sin(k[2])*(k[6]==='sand'?50:30),k[1]-Math.cos(k[2])*(k[6]==='sand'?50:30)])<(k[6]==='sand'?9:5))||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||L.PADS.some(s=>!s.roof&&Math.hypot(x-s.x,z-s.z)<11);
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
 const R=rng(77);
 {const st=6.4;for(let a=X0+9;a<X1-9;a+=st)for(let b=Z0+9;b<Z1-9;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R();if(y<1.4||sdAt(x,z)<12||rdAt(x,z)<3)continue;const wl=lakeAt(x,z);if(wl&&y<wl+.6)continue;
@@ -155,6 +159,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  if(L.inMke(x,z)&&y>1){const d=L.bpD(x,z);c=mix(K.lawn,K.lawn2,sm(.42,.55,n));t=0;if(cs<9){c=mix(K.stone,K.walk,n2*.5);t=4}if(d<L.bpDep(x,z)+9||z>-268&&Math.abs(x-L.BP.x)<16){c=mix(K.walk,K.city,.5);t=4}else if(x>206&&z<-282||x<104&&z<-334&&x>66){c=K.city2.map(v=>v*.72);t=4}}
  if(L.inDog(x,z,0)){const m=fbm(x*.09+2,z*.09);c=mix(mix(K.meadow,K.lawn,n2),K.mud,sm(.5,.62,m));if(m>.56)t=5}
  if(cornIn(x,z)){c=L.inR(L.MAZE,x,z)&&MZ(x,z)?K.soil:mix(K.corn,K.soil,.35);t=6;const o=L.ovalD(x,z);if(o<6.5){c=mix(mix(K.soil,K.mud,.35+n2*.5),c,sm(4.4,6.5,o));if(o<5)t=5}}
+ {const e=L.arenaE(x,z);if(e<1.1){const lane=Math.abs(e-.62)<.13?1:0;c=mix(mix(K.soil,K.mud,.35+n2*.45+lane*.2),c,sm(1.0,1.1,e));if(e<1.04)t=5}}
  for(const p of L.PADS)if(!p.roof&&Math.hypot(x-p.x,z-p.z)<8){c=K.city2;t=4}
  const lv=lakeY[i];if(lv&&y<lv+.5)c=mix(q.d<20?K.quartz2:K.wetsand,K.bed,sm(0,3,lv-y));
  if(y<0)c=mix(K.wetsand,K.bed,sm(0,4,-y));

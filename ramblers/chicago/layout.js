@@ -95,6 +95,14 @@ export const MAZE={x0:-292,x1:-216,z0:0,z1:70};
 export const cornD=(x,z)=>Math.min(...CORN.map(c=>Math.max(c.x0-x,x-c.x1,c.z0-z,z-c.z1)));
 export const OVALS=[{x:-378,z:53,rx:28,rz:25},{x:-248,z:204,rx:24,rz:24}];
 export const ovalD=(x,z)=>Math.min(...OVALS.map(o=>Math.abs(Math.hypot((x-o.x)/o.rx,(z-o.z)/o.rz)-1)*Math.min(o.rx,o.rz)));
+/* Thunder Acres: a banked dirt oval out in the sticks, for the pickup in its big shoes */
+export const ARENA={x:-412,z:283,rx:66,rz:50,y:8};
+export const arenaE=(x,z)=>Math.hypot((x-ARENA.x)/ARENA.rx,(z-ARENA.z)/ARENA.rz);
+export const inArena=(x,z,m=1.04)=>arenaE(x,z)<m;
+/* cars to flatten: across, down, heading, bus? */
+export const WRECKS=[[-2.7,0,0],[0,0,0],[2.7,0,0],[-6.2,29,0],[-3.1,29,0],[0,29,0],[3.1,29,0],[6.2,29,0],[-13,-28,1.5708,1],[1,-28,0],[4,-28,0],[7,-28,0],[20,-28,1.5708,1]].map(([u,v,yaw,bus])=>({x:ARENA.x+u,z:ARENA.z+v,yaw,bus:!!bus,hl:bus?4.7:2.15,hw:bus?1.25:.95,h:bus?2.2:1.25,s:1,to:1}));
+/* open country where the pickup can go anywhere it likes */
+export const openLand=(x,z)=>x<-62&&!inCity(x,z,3)&&dlU(x,z).d>104&&chainSd(x,z)>12&&duneK(x,z)<.4;
 export const PARKED={x:-203,z:44,yaw:.5};
 /* ---- roads: kind 0 highway, 1 street ---- */
 export const ROADS=[
@@ -122,6 +130,7 @@ export const TRAILS=[
  {n:'eastb',p:curve([[-430,-108],[-408,-116],[-392,-130],[-386,-152],[-392,-172],[-390,-196],[-384,-220],[-390,-244],[-402,-266],[-420,-286],[-446,-292]])},
  {n:'westb',p:curve([[-470,-108],[-500,-116],[-520,-136],[-530,-160],[-528,-186],[-532,-214],[-524,-240],[-506,-262],[-484,-286],[-458,-292]])},
  {n:'northb',p:curve([[-446,-292],[-458,-296],[-484,-286]])},
+ {n:'acres',p:curve([[-386,125],[-364,158],[-330,204],[-320,248],[-330,276],[-350,283]])},
  {n:'dune',p:curve([[288,350],[300,334],[322,322],[346,318]])},
 ];
 /* bridges you can ride: from a to b, H deck height, ramp length in from each end */
@@ -155,13 +164,14 @@ export const KICKS=[
  [-10,16.6,1.5708,5,1.7,1.8,'diy'],[76,16.6,-1.5708,5,1.7,1.8,'diy'],[-120,70,0,6,2.2,2.4,'diy'],[-134,112,1.5708,6,2.1,2.4,'diy'],[4,196,3.1416,6,2.2,2.4,'diy'],[-9,208,1.5708,6,2.1,2.4,'diy'],[82,142,.2,5,1.7,2.2,'diy'],[136.2,-92,-1.5708,8,2.4,2.8,'pier'],
  [26,-246,-1.4,3,.9,1.3,'wood'],[46,-224,1.6,3,.9,1.3,'wood'],[36,-240,2.6,2.6,.8,1.2,'wood'],[54,-236,.3,3,1,1.3,'wood'],[22,-240,.2,2.4,.7,1.2,'wood'],[44,-246,1.2,2.6,.8,1.2,'wood'],[32,-228,-.6,2.6,.8,1.2,'wood'],
  [-389,-160,.1,7.5,2.4,3.2,'dirt'],[-391,-190,-.1,7.5,2.6,3.2,'dirt'],[-386,-226,.2,7.5,2.8,3.2,'dirt'],[-398,-259,.5,7.5,2.8,3.2,'dirt'],[-528,-172,0,7.5,2.6,3.2,'dirt'],[-530,-204,.1,7.5,2.8,3.2,'dirt'],[-522,-139.2,.54,7.5,2.8,3.2,'dirt'],
+ [-398,283,1.5708,15,4.3,7,'tour'],[-426,283,-1.5708,15,4.3,7,'tour'],[-446,309,-.9,9,2.4,5,'tour'],[-378,257,2.2,9,2.4,5,'tour'],[-430,312,1.5708,5,1.1,5,'tour'],[-394,254,1.5708,5,1.1,5,'tour'],
  [-350,53,0,10,2.4,4.6,'berm'],[-406,53,3.1416,10,2.4,4.6,'berm'],[-224,204,0,10,2.4,4.6,'berm'],
  [150,340,-1.5,15,6,5.5,'sand'],[212,346,-1.57,16,6.4,5.5,'sand'],[330,348,-1.57,16,6.4,5.5,'sand'],[392,346,-1.57,17,7,6,'sand'],[262,262,-1.95,14,5.4,5,'sand'],[348,234,-1.8,14,5.4,5,'sand'],[60,344,-2.4,13,5,5,'sand'],
 ];
 /* which of them can be hit from either end */
-export const twoWay=k=>k[6]!=='dirt'&&k[6]!=='pier'&&k[6]!=='berm';
+export const twoWay=k=>k[6]!=='dirt'&&k[6]!=='pier'&&k[6]!=='berm'&&k[6]!=='tour';
 /* the ones out in the country are heaped earth or blown sand: they rise, break at a wandering lip and melt into the ground at the sides */
-export const natural=k=>k[6]==='dirt'||k[6]==='sand'||k[6]==='berm';
+export const natural=k=>k[6]==='dirt'||k[6]==='sand'||k[6]==='berm'||k[6]==='tour';
 export function moundH(k,x,z){const fx=-Math.sin(k[2]),fz=-Math.cos(k[2]),v=(x-k[0])*fz-(z-k[1])*fx,s=k[0]*1.7+k[1],B=k[3]*(k[6]==='sand'?1:.62),u=(x-k[0])*fx+(z-k[1])*fz+Math.sin(v*.9+s)*.22+v*v*.03;if(u<-k[3]||u>B)return 0;const c=Math.abs(v+Math.sin(u*.55+s)*.35)/k[5];if(c>1.4)return 0;const a=u<0?Math.pow(1+u/k[3],1.5):Math.pow(1-u/B,1.35);return k[4]*a*(1-sm(.42,1.4,c))*(1+(noise(x*.55+7,z*.55)-.5)*.5*sm(.3,.9,c))}
 /* floating ramps, two back to back: x, z of the ridge, heading, length of each side, height, half width */
 export const WRAMPS=[
@@ -198,6 +208,7 @@ export const SPOTS=[
  {n:'Devil’s Lake',s:'Learn to sail, then cliff dive',l:[0,84],x:-458,z:-140,yaw:0,k:'devil'},
  {n:'Chain O’ Lakes',s:'Pontoon boat stunts',l:[-20,-4],x:-14,z:-344,yaw:1.6,k:'chain'},
  {n:'The Dunes',s:'Sand dirt bike',x:240,z:352,yaw:-1.35,k:'dunes'},
+ {n:'Thunder Acres',s:'Monster truck stunt track',l:[-32,30],x:-370,z:283,yaw:1.5708,k:'farm'},
  {n:'Back Forty',s:'Rear-drive pickup in the corn',l:[-14,-6],x:-350,z:76,yaw:0,k:'farm'},
  {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},
 ];
