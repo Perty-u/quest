@@ -564,9 +564,10 @@ sign("COOK'S MEADOW",8,-36,'#6b7f2a');sign('EL CAPITAN',-118,-70,'#6d5a3a');sign
 const climbers=[];
 function climberDoll(shirt){const g=new THREE.Group(),b=capsule(.3,.5,shirt);b.position.y=.5;g.add(b,blob(.27,0xe8b98f,1,1,1,0,1.15,0,10),blob(.3,0xffd23a,1,.6,1,0,1.32,0,10));
   for(const s of[-1,1]){const a=capsule(.09,.55,shirt);a.position.set(s*.42,.9,0);a.rotation.z=-s*.6;g.add(a);const l=capsule(.12,.45,0x30353c);l.position.set(s*.18,-.05,.12);l.rotation.x=-.5;g.add(l)}return g}
+const ledges=[];
 {/* a ledge or a climber sits on wall F, u along it and y up it; local +z points out from the rock */
  const stick=(F,u,y,out)=>{const[x,z]=F.at(u,y);const k=(F===CLIMBS[0]?1.6:1.4)-out;return[x-Math.sin(F.yaw)*k,z-Math.cos(F.yaw)*k]};
- for(const[fi,u,y,col]of[[0,-153,34,0xe8632c],[0,-116,62,0x2f9be0],[0,-148,88,0x9a45c4],[0,-112,26,0x56a63a],[1,-20,30,0x2f9be0],[1,17,56,0xe8632c],[1,-15,80,0x56a63a]]){const F=CLIMBS[fi],[x,z]=stick(F,u,y,1.9),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=F.yaw;
+ for(const[fi,u,y,col]of[[0,-153,34,0xe8632c],[0,-116,62,0x2f9be0],[0,-148,88,0x9a45c4],[0,-112,26,0x56a63a],[1,-20,30,0x2f9be0],[1,17,56,0xe8632c],[1,-15,80,0x56a63a]]){const F=CLIMBS[fi],[x,z]=stick(F,u,y,1.9),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=F.yaw;ledges.push(g);
    g.add(box(4.2,.22,2.2,0x2a2f35,0,0,0),box(4.2,.16,.16,0xf2c233,0,.16,1.05));const fly=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,2.6,3,1),std({color:col}));fly.rotation.z=Math.PI/2;fly.position.set(-.7,.7,0);g.add(fly);
    for(const s of[-1.9,1.9])g.add(tube([s,0,.9],[0,3.4,-1.6],.04,0x222222));scene.add(g);const d=climberDoll(col);d.position.set(1.3,.2,.3);d.rotation.y=Math.PI*.85;g.add(d);climbers.push({g:d,sit:true,y:.2,p:u})}
  for(const[fi,u,y,col]of[[0,-138,46,0x56a63a],[0,-108,82,0xf2c14e],[1,10,34,0xf2c14e],[1,-8,66,0x9a45c4]]){const F=CLIMBS[fi],at=yy=>stick(F,u,yy,.8),d=climberDoll(col),[x,z]=at(y),top=Math.min(F.h-2,y+40),[tx,tz]=at(top);d.position.set(x,y,z);d.rotation.y=F.yaw+Math.PI;scene.add(d,tube([x,y+1,z],[tx,top,tz],.05,0xd33a2a));climbers.push({g:d,y,p:u,at})}}
@@ -635,10 +636,17 @@ function beast(kind){const g=new THREE.Group(),legs=[],wings=[];const B=(w,h,d,c
  herd('squirrel',7,-10,-66,45,5);herd('squirrel',6,-20,62,40,5);herd('squirrel',5,-140,66,40,5);
  for(let i=0;i<16;i++){const x=i<6?LAKE.x-20+r()*40:-260+r()*380,z=i<6?LAKE.z-20+r()*40:rz(x)+(r()-.5)*16,g=beast('duck');critters.push({kind:'duck',g,hx:x,hz:z,x,z,tx:x,tz:z,h:r()*6,wait:r()*3,sp:1.6,p:r()*6})}
  for(let i=0;i<9;i++){const g=beast('fish'),x=i<3?LAKE.x-20+r()*30:-250+i*55;critters.push({kind:'fish',g,x,z:i<3?LAKE.z-15+r()*30:rz(x),p:r()*9})}
- for(const[cx,cz,y]of[[-60,-20,22],[40,30,30],[150,-40,26],[-170,10,18],[-10,-60,40],[90,50,20],[200,30,60]])for(let i=0;i<7;i++){const g=beast('bird');critters.push({kind:'bird',g,x:cx+(r()-.5)*7,z:cz+(r()-.5)*7,y:y+r()*5,rad:13+r()*6,p:i*.28+cx})}
  herd('tourist',5,62,-24,22,1.8);herd('tourist',3,10,-64,26,1.8);herd('tourist',4,45,-72,12,1.5);herd('tourist',4,150,-66,16,1.5);herd('tourist',3,-124,-66,20,1.5);herd('tourist',3,-240,-72,14,1.5);herd('tourist',3,-272,62,10,1.2);herd('tourist',4,-20,66,20,1.8);
  for(const[cx,cz,y,rad]of[[-130,-50,108,34],[-40,20,88,48],[90,-30,96,40],[200,20,120,38],[-220,30,70,30],[10,-60,66,26]]){const g=beast('eagle');critters.push({kind:'eagle',g,x:cx,z:cz,y,rad,p:r()*6})}}
-function wildUpdate(dt){const t=S.t;for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?220*220:a.kind==='bird'?170*170:95*95);
+/* flocks of small birds: every one of them in a single draw call */
+const FLOCKS=[[-60,-20,22],[40,30,30],[150,-40,26],[-170,10,18],[-10,-60,40],[90,50,20],[200,30,60],[-110,-30,55],[10,0,16],[-230,20,34]];
+const flockGeo=new THREE.BufferGeometry();flockGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.5,-1.3,.5,.2,0,0,.2, 0,0,-.5,0,0,.2,1.3,.5,.2],3));
+const flock=new THREE.InstancedMesh(flockGeo,new THREE.MeshBasicMaterial({color:0x23262b,side:THREE.DoubleSide}),FLOCKS.length*9);flock.frustumCulled=false;scene.add(flock);
+const birdO=new THREE.Object3D();
+function birdsUpdate(t){let n=0;for(const[cx,cz,y]of FLOCKS)for(let i=0;i<9;i++,n++){const a=t*.32+cx+i*.17,rad=13+(i*5%7);
+  birdO.position.set(cx+Math.cos(a)*rad+(i%3)*1.6,y+Math.sin(a*2.3+i)*2,cz+Math.sin(a)*rad+(i%4)*1.2);birdO.rotation.set(0,-a+Math.PI,0);birdO.scale.set(.8,Math.sin(t*11+i*1.9),.8);birdO.updateMatrix();flock.setMatrixAt(n,birdO.matrix)}
+  flock.instanceMatrix.needsUpdate=true}
+function wildUpdate(dt){const t=S.t;birdsUpdate(t);for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?220*220:a.kind==='bird'?170*170:95*95);
   if(far){g.visible=false;continue}g.visible=true;
   if(a.kind==='eagle'||a.kind==='bird'){a.p+=dt*9/a.rad;g.position.set(a.x+Math.cos(a.p)*a.rad,a.y+Math.sin(a.p*2)*2,a.z+Math.sin(a.p)*a.rad);g.rotation.set(0,Math.PI-a.p,-.25);const f=a.kind==='bird'?Math.sin(t*13+a.p*9)*.7:Math.sin(t*5+a.p*9)*.35*(Math.sin(t*.5+a.p)>0?1:.15);g.userData.wings[0].rotation.z=-f;g.userData.wings[1].rotation.z=f;continue}
   if(a.kind==='fish'){a.p+=dt;const c=a.p%5,k=c/1.1;g.visible=k<1;if(k<1){g.position.set(a.x+k*3,LAKE.y-.4+Math.sin(k*Math.PI)*2.6,a.z);g.rotation.set(0,-Math.PI/2,0);g.rotateX(Math.cos(k*Math.PI)*1.1)}continue}
@@ -700,7 +708,7 @@ const hinge=(o,y)=>{const h=new THREE.Group();h.position.y=y;for(const c of[...o
 const bikeH=hinge(bike,.8),foilH=hinge(foil,.95);
 const flames=new THREE.Group();{for(const x of[-1.2,1.2])for(const[rad,len,c]of[[.75,4.6,0xff7a1a],[.42,3.2,0xffe14d]]){const m=new THREE.Mesh(new THREE.ConeGeometry(rad,len,8).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));m.position.set(x,2.2,3+len/2);flames.add(m)}}flames.visible=false;scene.add(flames);
 const AI=[{m:bus2,x:-200,z:52,h:1.57,i:25,path:ROADS[0].slice(0,-1)},{m:bus3,x:118,z:0,h:3.14,i:8,path:ROADS[0].slice(0,-1)}];
-for(const o of[rider,buster,bike,foil,chute,bus,bus2,bus3,rc,handler,...climbers.map(c=>c.g)])weld(o);
+for(const o of[rider,buster,bike,foil,chute,bus,bus2,bus3,rc,handler,...ledges,...climbers.map(c=>c.g)])weld(o);
 /* the dog's seat in the truck bed spins with the truck */
 const dogSeat=new THREE.Object3D();dogSeat.position.set(0,3.95,1);bus.userData.spin.children[0].add(dogSeat);
 /* soft blob shadows */
