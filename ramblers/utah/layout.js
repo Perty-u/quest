@@ -55,17 +55,24 @@ export const FACT={x:-168,z:-142,r:34,h:96,rx:78,rz:74};
 export const factD=(x,z)=>(Math.hypot((x-FACT.x)/FACT.rx,(z-FACT.z)/FACT.rz)-1)*FACT.rz;
 export const GOB={x0:-52,x1:74,z0:-142,z1:-32};
 export const gobD=(x,z)=>{const x0=Math.max(GOB.x0-x,x-GOB.x1),z0=Math.max(GOB.z0-z,z-GOB.z1);return x0>0&&z0>0?Math.hypot(x0,z0):Math.max(x0,z0)};
+/* the RC valley has a rounded rim all the way round, curled like a skatepark wall inside, flat on top */
+export const gobR=(x,z)=>{const qx=Math.abs(x-11)-37,qz=Math.abs(z+87)-29;return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-26},GRIM={H:9,in:11,top:13};
+/* the salt runs out into a quarter pipe as wide as the flats: x0 where it starts to curl, x1 the lip */
+export const SPIPE={x0:-486,x1:-526,z0:-372,z1:-274,H:36};
+export const spipeD=(x,z)=>Math.max(x-SPIPE.x0,SPIPE.x1-14-x,SPIPE.z0-z,z-SPIPE.z1);
 export const SLICK={x0:266,x1:432,z0:-14,z1:122};
 export const slickD=(x,z)=>{const a=Math.max(SLICK.x0-x,x-SLICK.x1),b=Math.max(SLICK.z0-z,z-SLICK.z1);return a>0&&b>0?Math.hypot(a,b):Math.max(a,b)};
 export const DINO={x:392,z:-318,rx:128,rz:54};
 export const dinoD=(x,z)=>(Math.hypot((x-DINO.x)/DINO.rx,(z-DINO.z)/DINO.rz)-1)*DINO.rz;
+/* the same country, out to the cliffs behind it */
+export const dinoP=(x,z)=>x>280&&x<512&&z<-340?-2:dinoD(x,z);
 export const RIBS={x:352,z:-306,yaw:-1.5708,L:26};                                           /* the great long-neck, half out of the ground */
 export const QUARRY={x:446,z:-352,w:34};                                                     /* the wall of bones */
 /* the Wave: a raised sea of striped sandstone */
 export const WAVE_={x:-58,z:272,rx:78,rz:62};
 export const waveK=(x,z)=>sm(1.02,.70,Math.hypot((x-WAVE_.x)/WAVE_.rx,(z-WAVE_.z)/WAVE_.rz)+(noise(x*.04,z*.04)-.5)*.16);
 /* bowls you ride from the inside: x, z, radius, depth, floor, way in (heading), sandy, way out */
-export const BOWLS=[[-60,274,23,11.5,3.2,2.9,0,.1],[-98,256,16,8.5,3.6,1.9,0,-1.2],[-24,296,17,9,3.4,-1.2,0,2.0],[-22,250,15,8,3.8,.6,0,-2.2],[166,-170,28,13,3.4,-1.9,0,1.2],[72,104,27,13,3.2,.2,1,2.4]];
+export const BOWLS=[[-60,274,23,11.5,3.2,2.9,0,.1],[-98,256,16,8.5,3.6,1.9,0,-1.2],[-24,296,17,9,3.4,-1.2,0,2.0],[-22,250,15,8,3.8,.6,0,-2.2],[166,-170,28,13,3.4,-1.9,0,1.2],[72,104,27,13,3.2,.2,1,2.4],[428,-290,21,10.5,3.3,1.2,0,-2.2]];
 export const bowlD=(x,z)=>{let d=99;for(const b of BOWLS)d=Math.min(d,Math.hypot(x-b[0],z-b[1])-b[2]);return d};
 /* ---- towers and buttes: x, z, foot radius, tower radius, height, kind (r red, w white cap) ---- */
 export const TOWER={x:496,z:30,r:13,h:122};                                                  /* Castleton */
@@ -152,7 +159,7 @@ export const SPOTS=[
  {n:'Bryce Canyon',l:[26,-6],s:'Hoodoos by the hundred',x:-128,z:120,yaw:We,k:'bryce'},
  {n:'Zion',l:[-6,44],s:'Angels Landing',x:-414,z:62,yaw:We,k:'zion'},
  {n:'The Narrows',l:[0,-10],s:'Hike up the slot',x:vx(-96),z:-96,yaw:-.1,k:'zion'},
- {n:'Salt Flats',l:[0,0],s:'How fast can you go?',x:-274,z:-326,yaw:We,k:'salt'},
+ {n:'Salt Flats',l:[0,0],s:'Flat out into a giant quarter pipe',x:-274,z:-326,yaw:We,k:'salt'},
  {n:'Factory Butte',l:[4,2],s:'E-moto on the moon',x:-112,z:-124,yaw:We,k:'fact'},
  {n:'Goblin Valley',l:[0,-4],s:'RC car versus the pup',x:-40,z:-52,yaw:-.8,k:'gob'},
  {n:'River Camp',l:[-66,34],s:'Tents, fire and the pup',x:262,z:30,yaw:.9,k:'camp'},
@@ -160,5 +167,5 @@ export const SPOTS=[
 /* the RC car's playground, and the pup's */
 export const meadowAt=(x,z,m=0)=>gobD(x,z)<m?GOB:null;
 /* only the curling part of a rock or a bowl counts as pipe */
-export const pipeD=(x,z)=>{let d=waveD(x,z);for(const b of BOWLS){const q=Math.hypot(x-b[0],z-b[1]);if(q>b[2]*.5)d=Math.min(d,q-b[2])}return d};
+export const pipeD=(x,z)=>{let d=waveD(x,z);for(const b of BOWLS){const q=Math.hypot(x-b[0],z-b[1]);if(q>b[2]*.5)d=Math.min(d,q-b[2])}return Math.min(d,spipeD(x,z))};
 export const inLake=(x,z)=>x>90&&z>196&&lakeSd(x,z)<0;

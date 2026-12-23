@@ -56,11 +56,21 @@ scene.add(sky());
 
 /* ---------- land in tiles, three levels of detail sharing one set of points ---------- */
 export const tiles=[];const lm=landMat();
-const LODS=[1,2,4];
+const LODS=[1];
+/* far ground: big flat cells where the land is plain, full detail where it bends, fitted once to about half a metre, measured square to the rock. It never changes as you move, and the exact mesh under your wheels matches it */
+function fit(ti,tj){const w=TCX+1,G=(i,j)=>(tj*TCZ+j)*W+ti*TCX+i,use=new Uint8Array(w*(TCZ+1)),leaf=[],nx=(i,j)=>{const a=ti*TCX+i,b=tj*TCZ+j;const x=Hh[b*W+Math.max(0,a-1)]-Hh[b*W+Math.min(NX,a+1)],z=Hh[Math.max(0,b-1)*W+a]-Hh[Math.min(NZ,b+1)*W+a],l=Math.hypot(x,2*CELL,z);return[x/l,z/l,2*CELL/l]};
+ const flat=(a,b,c,d)=>{const m=a+c>>1,n=b+d>>1,P=[[a,b],[c,b],[c,d],[a,d]],hm=Hh[G(m,n)],k0=typs[G(m,n)];for(let j=b;j<=d;j++)for(let i=a;i<=c;i++){const g=G(i,j);if(typs[g]!==k0&&(typs[g]>6||k0>6))return false;const u=(i-a)/(c-a),v=(j-b)/(d-b),bl=f=>lerp(lerp(f(a,b),f(c,b),u),lerp(f(a,d),f(c,d),u),v);
+   /* height on the four-triangle fan */let y=0;for(let q=0;q<4;q++){const A=P[q],B=P[(q+1)%4],D=(A[0]-m)*(B[1]-n)-(B[0]-m)*(A[1]-n),s=((i-m)*(B[1]-n)-(B[0]-m)*(j-n))/D,t=((A[0]-m)*(j-n)-(i-m)*(A[1]-n))/D;if(s>-1e-6&&t>-1e-6){y=hm+(Hh[G(...A)]-hm)*s+(Hh[G(...B)]-hm)*t;break}}const N0=nx(i,j);/* measured square to the rock, so a cliff is judged by its face, not by its drop */if(Math.abs(y-Hh[g])*N0[2]>.5)return false;
+   for(let q=0;q<3;q++)if(Math.abs(bl((I,J)=>cols[G(I,J)*3+q])-cols[g*3+q])>84)return false;if(Math.abs(bl((I,J)=>nx(I,J)[0])-N0[0])>.55||Math.abs(bl((I,J)=>nx(I,J)[1])-N0[1])>.55)return false}return true};
+ const split=(a,b,c,d)=>{const x=c-a,z=d-b;if(x===1&&z===1||x>1&&z>1&&x<=9&&z<=9&&flat(a,b,c,d)){leaf.push([a,b,c,d]);for(const[i,j]of[[a,b],[c,b],[c,d],[a,d]])use[j*w+i]=1;return}const m=x>1?a+(x>>1):c,n=z>1?b+(z>>1):d;split(a,b,m,n);if(m<c)split(m,b,c,n);if(n<d)split(a,n,m,d);if(m<c&&n<d)split(m,n,c,d)};
+ for(let i=0;i<=TCX;i++)use[i]=use[TCZ*w+i]=1;for(let j=0;j<=TCZ;j++)use[j*w]=use[j*w+TCX]=1;split(0,0,TCX,TCZ);const out=[];for(const[a,b,c,d]of leaf){if(c-a===1){const p=b*w+a,q=p+1,r=d*w+a,t=r+1;out.push(p,r,q,q,r,t);continue}
+  const R=[];for(let j=b;j<d;j++)if(use[j*w+a])R.push(j*w+a);for(let i=a;i<c;i++)if(use[d*w+i])R.push(d*w+i);for(let j=d;j>b;j--)if(use[j*w+c])R.push(j*w+c);for(let i=c;i>a;i--)if(use[b*w+i])R.push(b*w+i);const m=(b+d>>1)*w+(a+c>>1);for(let k=0;k<R.length;k++)out.push(m,R[k],R[(k+1)%R.length])}return out}
+/* every tile keeps all its edge points, so neighbours always meet and need no skirts */
+let exact;
 {const ixs=LODS.map(s=>{const cs=[],rs=[];for(let i=0;i<TCX;i+=s)cs.push(i);cs.push(TCX);for(let j=0;j<TCZ;j+=s)rs.push(j);rs.push(TCZ);const w=TCX+1,out=[];
   for(let b=0;b<rs.length-1;b++)for(let a=0;a<cs.length-1;a++){const p=rs[b]*w+cs[a],q=rs[b]*w+cs[a+1],r=rs[b+1]*w+cs[a],t=rs[b+1]*w+cs[a+1];out.push(p,r,q,q,r,t)}
   const B=w*(TCZ+1),edge=(l,o,f)=>{for(let k=0;k<l.length-1;k++){const p=l[k][0],q=l[k+1][0],u=B+l[k][1],v=B+l[k+1][1];f?out.push(p,q,u,q,v,u):out.push(p,u,q,q,u,v)}};
-  edge(cs.map(c=>[c,c]),0,1);edge(cs.map(c=>[TCZ*w+c,w+c]),0,0);edge(rs.map(r=>[r*w,2*w+r]),0,0);edge(rs.map(r=>[r*w+TCX,2*w+TCZ+1+r]),0,1);return new THREE.BufferAttribute(new Uint16Array(out),1)});
+  edge(cs.map(c=>[c,c]),0,1);edge(cs.map(c=>[TCZ*w+c,w+c]),0,0);edge(rs.map(r=>[r*w,2*w+r]),0,0);edge(rs.map(r=>[r*w+TCX,2*w+TCZ+1+r]),0,1);exact=new THREE.BufferAttribute(new Uint16Array(out.slice(0,TCX*TCZ*6)),1);return new THREE.BufferAttribute(new Uint16Array(out),1)});
  const at=(i,j)=>Hh[clamp(j,0,NZ)*W+clamp(i,0,NX)];
  for(let tj=0;tj<TZ;tj++)for(let ti=0;ti<TX;ti++){const w=TCX+1,nv=w*(TCZ+1)+2*w+2*(TCZ+1),P=new Float32Array(nv*3),Nn=new Int8Array(nv*4),C=new Uint8Array(nv*4),K=new Uint8Array(nv*4);let top=-99,o=0;
   const vert=(i,j,drop)=>{const gi=ti*TCX+i,gj=tj*TCZ+j,k=gj*W+gi,h=Hh[k];if(!drop)top=Math.max(top,h);P[o*3]=X0+gi*CELL;P[o*3+1]=h-drop;P[o*3+2]=Z0+gj*CELL;
@@ -68,7 +78,7 @@ const LODS=[1,2,4];
   for(let j=0;j<=TCZ;j++)for(let i=0;i<=TCX;i++)vert(i,j,0);for(let i=0;i<=TCX;i++)vert(i,0,5);for(let i=0;i<=TCX;i++)vert(i,TCZ,5);for(let j=0;j<=TCZ;j++)vert(0,j,5);for(let j=0;j<=TCZ;j++)vert(TCX,j,5);
   const cx=X0+(ti+.5)*TCX*CELL,cz=Z0+(tj+.5)*TCZ*CELL,t={i:tiles.length,cx,cz,top,lod:[],props:[],near:false,still:null};tiles.push(t);if(top<-6.5)continue;
   const pa=new THREE.BufferAttribute(P,3),na=new THREE.BufferAttribute(Nn,4,true),ca=new THREE.BufferAttribute(C,4,true),ka=new THREE.BufferAttribute(K,4);let bs=null;
-  for(const ix of ixs){const g=new THREE.BufferGeometry();g.setAttribute('position',pa);g.setAttribute('normal',na);g.setAttribute('color',ca);g.setAttribute('kind',ka);g.setIndex(ix);if(!bs){g.computeBoundingSphere();bs=g.boundingSphere}g.boundingSphere=bs;const m=new THREE.Mesh(g,lm);m.visible=false;m.matrixAutoUpdate=false;scene.add(m);t.lod.push(m)}}}
+  for(const ix of[exact,new THREE.BufferAttribute(new Uint16Array(fit(ti,tj)),1)]){const g=new THREE.BufferGeometry();g.setAttribute('position',pa);g.setAttribute('normal',na);g.setAttribute('color',ca);g.setAttribute('kind',ka);g.setIndex(ix);if(!bs){g.computeBoundingSphere();bs=g.boundingSphere}g.boundingSphere=bs;const m=new THREE.Mesh(g,lm);m.visible=false;m.matrixAutoUpdate=false;scene.add(m);t.lod.push(m)}}}
 export const tileOf=(x,z)=>tiles[clamp(((x-X0)/(TCX*CELL))|0,0,TX-1)+TX*clamp(((z-Z0)/(TCZ*CELL))|0,0,TZ-1)];
 /* the mountains go on past the edge */
 {const g=new THREE.BufferGeometry(),P=[],C=[],Nn=[],K=[],ix=[],ext=[0,30,80,160,280,460],c=new THREE.Color();const ring=[];
@@ -79,7 +89,8 @@ export const tileOf=(x,z)=>tiles[clamp(((x-X0)/(TCX*CELL))|0,0,TX-1)+TX*clamp(((
 /* ---------- water ---------- */
 export const sea=(()=>{const n=110,s=2.7,P=[],ix=[],R=n*s/2,g=new THREE.BufferGeometry();for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)P.push(-R+i*s,0,-R+j*s);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i;ix.push(a,a+n+1,a+1,a+1,a+n+1,a+n+2)}
  const far=[[R,R+50],[R+50,R+170],[R+170,2400]];for(const[a,b]of far){const o=P.length/3,q=24;for(const r of[a,b])for(let side=0;side<4;side++)for(let k=0;k<q;k++){const t=-1+2*k/q,p=[[t,-1],[1,t],[-t,1],[-1,-t]][side];P.push(p[0]*r,0,p[1]*r)}const m=q*4;for(let k=0;k<m;k++){const u=o+k,v=o+(k+1)%m;ix.push(u,v,u+m,v,v+m,u+m)}}
- g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(ix);const m=new THREE.Mesh(g,waterMat(false));m.material.side=THREE.DoubleSide;m.frustumCulled=false;m.renderOrder=4;scene.add(m);return m})();
+ /* away from the lake nothing swells, so a hundred squares do the work of twelve thousand */
+ const all=ix.length;for(let j=0;j<n;j+=11)for(let i=0;i<n;i+=11){const a=j*(n+1)+i,d=11*(n+1);ix.push(a,a+d,a+11,a+11,a+d,a+d+11)}g.userData={fine:n*n*6,all,end:ix.length};g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(ix);const m=new THREE.Mesh(g,waterMat(false));m.material.side=THREE.DoubleSide;m.frustumCulled=false;m.renderOrder=4;scene.add(m);return m})();
 /* ---------- plants and stones ---------- */
 /* a ragged skirt of boughs */
 function skirt(g,r,y0,y1,n,cTop,cRim,tw=0,ox=0,oz=0,droop=.18,snow){const a=rgb(cTop),b=rgb(cRim),S=snow?rgb(0xf4f6fa):null;for(let i=0;i<n;i++){const f=k=>{const q=(k/n)*6.2832+tw,rr=r*(k%2?.70:1.04);return[Math.cos(q)*rr+ox,y0+(k%2?r*droop:0),Math.sin(q)*rr+oz]};const p=f(i),q=f(i+1),mid=(i+.5)/n*6.2832+tw;
@@ -96,40 +107,34 @@ export function turned(g,path,cols,o={}){const q=o.q||9,seed=o.seed||0,C=cols.ma
  for(let i=0;i<L_;i++){const y0=path[i][1],c=C[((Math.floor(o.band?((path[i][1]+seed)/o.band):i)%C.length)+C.length)%C.length];for(let k=0;k<q;k++){const k2=(k+1)%q,a=rings[i][k],b=rings[i][k2],d=rings[i+1][k2],e=rings[i+1][k],na=Nn[i][k],nb=Nn[i][k2],nd=Nn[i+1][k2],ne=Nn[i+1][k],out=e1.subVectors(b,a).cross(e2.subVectors(e,a)).dot(na)>0;
   for(const[v,n]of out?[[a,na],[b,nb],[d,nd],[a,na],[d,nd],[e,ne]]:[[a,na],[d,nd],[b,nb],[a,na],[e,ne],[d,nd]])put(v,n,c)}}
  if(o.capTop){const r_=rings[rings.length-1],c=C[(rings.length-1)%C.length],p=path[path.length-1],m=new THREE.Vector3(p[0],p[1]+p[3]*.35,p[2]),up=new THREE.Vector3(0,1,0);for(let k=0;k<q;k++){const a=r_[k],b=r_[(k+1)%q],n=e1.subVectors(b,a).cross(e2.subVectors(m,a));for(const v of n.y>0?[a,b,m]:[b,a,m])put(v,up,c)}}return g}
+/* one model each, plain enough to draw everywhere, so nothing swaps shape as you come up to it */
 const GEO={
- pine(g,lo){const T=0xb5673f;g.cyl(.2,.42,9,T,0,4.5,0,0,0,lo?4:7);const F=lo?lump.leafLo:null;[[0,10.6,0,2.0],[1.5,8.8,.4,1.6],[-1.4,8.1,.8,1.6],[.3,7.2,-1.5,1.5]].slice(0,lo?2:4).forEach(([x,y,z,r],i)=>g.geo(F||lump.leaf[i%3],i%2?0x3e6b45:0x56834d,x,y,z,r,r*.62,r))},
+ pine(g){g.cyl(.2,.42,9,0xb5673f,0,4.5,0,0,0,5);[[0,10.4,0,1.9],[1.3,8.7,.4,1.6],[-1.3,8.0,.5,1.6],[.2,7.2,-1.3,1.4]].slice(0,3).forEach(([x,y,z,r],i)=>g.geo(lump.leafLo,i%2?0x3e6b45:0x56834d,x,y,z,r*1.12,r*.72,r*1.12))},
  /* a wind-bent juniper with a grey twisted trunk */
- juniper(g,lo){const T=0x9a8472;if(!lo){g.rod([0,0,0],[.35,1.3,.1],.30,T,.2,6);g.rod([.35,1.2,.1],[-.5,2.3,.2],.2,T,.12,5);g.rod([.3,1.1,.1],[1.1,2.1,-.3],.17,T,.1,5);g.rod([.2,.9,0],[-1.2,1.6,-.6],.09,0xc9b8a4,.03,4)}
-  [[.1,2.7,.1,1.35],[-1.0,2.2,.4,1.0],[1.2,2.2,-.4,1.05],[.1,2.0,-1.1,.9],[.2,3.5,.2,.8]].slice(0,lo?2:5).forEach(([x,y,z,r],i)=>g.geo(lo?lump.leafLo:lump.leaf[i%3],i%2?0x5f7f5a:0x76946a,x,y,z,r*(lo?1.4:1),r*.8,r*(lo?1.4:1)))},
- cotton(g,lo){g.cyl(.2,.42,5,0x8f7a66,0,2.5,0,0,0,lo?4:6);[[0,7.6,0,2.2],[1.3,6.2,.6,1.8],[-1.4,5.8,-.5,1.8],[.2,5.6,-1.4,1.5]].slice(0,lo?2:4).forEach(([x,y,z,r],i)=>g.geo(lo?lump.leafLo:lump.leaf[i%3],i%2?0xd8dcc0:0xf4f4dc,x,y,z,r*(lo?1.25:1),r*.95,r*(lo?1.25:1)))},
- sage(g,lo){if(lo){g.geo(lump.leafLo,0xa3b096,0,.4,0,.75,.5,.75);return}[[0,.45,0,.55],[.5,.35,.25,.42],[-.45,.35,-.2,.45],[.1,.35,-.5,.4]].forEach(([x,y,z,r],i)=>g.geo(lump.leafLo,i%2?0x9aa98e:0xb4bfa4,x,y,z,r,r*.8,r))},
- yucca(g,lo){if(lo)return;for(let i=0;i<16;i++){const a=i*2.4,e=.25+(i%5)*.24,c=Math.cos(a),s=Math.sin(a),L_=1.0+(i%3)*.12,t=[c*Math.cos(e)*L_,.15+Math.sin(e)*L_,s*Math.cos(e)*L_];for(const q of[1,-1])g.tri([-s*.06*q,.12,c*.06*q],[s*.06*q,.12,-c*.06*q],t,i%2?0x8fa96a:0x6f8f58,[c*.3,1,s*.3])}g.rod([0,.3,0],[.05,2.1,0],.035,0xb9a874,.02,4);for(let i=0;i<7;i++)g.ball(.11,0xfbf4de,.05+Math.cos(i*2.4)*.13,1.35+i*.13,Math.sin(i*2.4)*.13,1,1.2,1,5)},
- cactus(g,lo){if(lo)return;const q=rng(3);for(let i=0;i<9;i++){const a=i*2.4,d=.15+.09*i,x=Math.cos(a)*d,z=Math.sin(a)*d,y=.25+(i%3)*.24;g.ball(.25,i%2?0x7da06a:0x93b178,x,y,z,1,1.25,.42,7);if(i%3!==1)g.ball(.085,i%2?0xf25f8a:0xffc23a,x,y+.33,z,1,.8,1,6)}},
- flower(g,lo){if(lo)return;const q=rng(6);for(let i=0;i<8;i++){const x=(q()-.5)*2.0,z=(q()-.5)*2.0,h=.3+q()*.4;g.rod([x,0,z],[x,h,z],.025,0x7f8f5a,.025,3);g.cyl(.17,.04,.11,0xffffff,x,h+.04,z,0,0,6)}},
- tuft(g,lo){if(lo)return;for(let i=0;i<9;i++){const a=i*.7,r=.12+(i%3)*.16;g.tri([Math.cos(a)*r-.07,0,Math.sin(a)*r],[Math.cos(a)*r+.07,0,Math.sin(a)*r],[Math.cos(a)*r*2.4,.75+(i%4)*.14,Math.sin(a)*r*2.4],i%2?0xe0c878:0xc8b468,[0,1,0])}},
- rock(g,lo){g.geo(lo?lump.rockLo:lump.rock[0],0xb8654a,0,.25,0,1,.75,.9)},
+ juniper(g){const T=0x9a8472;g.rod([0,0,0],[.4,1.7,.1],.28,T,.16,4);[[.2,2.9,.1,1.35],[-1.0,2.3,.3,1.05],[1.2,2.3,-.3,1.05],[.1,2.1,-1.0,.95]].slice(0,3).forEach(([x,y,z,r],i)=>g.geo(lump.leafLo,i%2?0x5f7f5a:0x76946a,x,y,z,r*1.1,r*.85,r*1.1))},
+ cotton(g){g.cyl(.2,.42,5,0x8f7a66,0,2.5,0,0,0,5);[[0,7.5,0,2.2],[1.3,6.2,.6,1.8],[-1.4,5.8,-.5,1.8],[.2,5.6,-1.4,1.5]].slice(0,3).forEach(([x,y,z,r],i)=>g.geo(lump.leafLo,i%2?0xd8dcc0:0xf4f4dc,x,y,z,r*1.12,r,r*1.12))},
+ sage(g){[[0,.42,0,.66],[.55,.32,.2,.46]].forEach(([x,y,z,r],i)=>g.geo(lump.leafLo,i%2?0x9aa98e:0xb4bfa4,x,y,z,r,r*.8,r))},
+ rock(g){g.geo(lump.rockLo,0xb8654a,0,.25,0,1.05,.8,.95)},
  /* a hoodoo: soft layers worn to waists, hard ones left as collars, a pale cap on top */
- hoodoo(g,lo){const n=lo?6:14,p=[];for(let i=0;i<=n;i++){const t=i/n,h=t*13,w=lo?.12*Math.sin(i*2.6):.22*Math.sin(h*1.9)+.13*Math.sin(h*4.3+1);p.push([Math.sin(h*.5)*.16,h-.4,Math.cos(h*.43)*.14,(1.7*Math.pow(1-t,.7)+.50)*(1+w)+(t>.86?.42:0)-(t>.72&&t<.84?.20:0)])}turned(g,p,[0xf0874a,0xf29358,0xea7a42,0xf4a06c,0xef8a50,0xf9c49c,0xf09a62],{q:lo?5:9,band:.95,seed:2,capTop:1,rough:.5,fr:.7})},
- goblin(g,lo){if(lo){g.cyl(.75,1.15,1.7,0xc2603a,0,.8,0,0,0,6);g.geo(lump.rockLo,0xd9784a,0,2.2,0,1.55,.95,1.5);return}turned(g,[[0,-.3,0,1.25],[0,.35,0,1.05],[.04,.9,0,.78],[.05,1.35,0,.72],[0,1.7,0,1.1],[-.05,2.05,0,1.52],[-.05,2.5,.03,1.5],[0,2.85,0,1.12],[0,3.05,0,.55]],[0xb9552f,0xc8653c,0xc05b34,0xb04f2c,0xd9784a,0xe08a58,0xdb7d4e,0xe59a68],{q:11,seed:4,capTop:1,rough:.38})},
+ hoodoo(g){const n=10,p=[];for(let i=0;i<=n;i++){const t=i/n,h=t*13;p.push([Math.sin(h*.5)*.16,h-.4,Math.cos(h*.43)*.14,(1.7*Math.pow(1-t,.7)+.50)*(1+.2*Math.sin(i*2.5))+(t>.86?.42:0)])}turned(g,p,[0xf0874a,0xf29358,0xea7a42,0xf4a06c,0xef8a50,0xf9c49c,0xf09a62],{q:7,band:.95,seed:2,capTop:1,rough:.5,fr:.7})},
+ goblin(g){turned(g,[[0,-.3,0,1.25],[.02,.6,0,.92],[.05,1.3,0,.72],[0,1.75,0,1.2],[-.05,2.3,.02,1.56],[0,2.85,0,1.12],[0,3.05,0,.5]],[0xb9552f,0xc05b34,0xb04f2c,0xd9784a,0xe08a58,0xe59a68],{q:8,seed:4,capTop:1,rough:.38})},
 };
 const TINT={cotton:[[.56,.70,.30],[1,.74,.16]],flower:[[1,.45,.22],[.72,.50,.92],[1,.80,.28]],hoodoo:[[1,1,1],[1.02,.92,.86],[1.03,1.05,1.08]],goblin:[[1,1,1],[1.05,.92,.86],[.94,1,1.02]]};
 const RAD={pine:.5,juniper:.35,cotton:.4,rock:.8,hoodoo:1.75,goblin:1.2},TOP={pine:9,juniper:3,cotton:8,rock:.9,hoodoo:13,goblin:3};
-const kinds=[];{let o=0;const swayM=ink({sway:1,cut:1,lens:1}),stillM=ink({stone:1,cut:1});
- for(const[name,count]of meta.kinds){const g=new Geo();GEO[name](g,false);const lo=new Geo();GEO[name](lo,true);const K={name,lo,cap:{hoodoo:300,goblin:230,pine:360,juniper:220,sage:300,tuft:300,rock:200}[name]||200,mesh:null};K.mesh=new THREE.InstancedMesh(g.build(),['rock','hoodoo','goblin'].includes(name)?stillM:swayM,K.cap);K.mesh.frustumCulled=false;K.mesh.count=0;K.mesh.setColorAt(0,new THREE.Color());scene.add(K.mesh);const ki=kinds.push(K)-1;
+export const kinds=[];{let o=0;for(const[name,count]of meta.kinds){const lo=new Geo();GEO[name](lo);const ki=kinds.push({name,lo})-1;
   for(let i=0;i<count;i++,o+=5){const x=items[o]/50,z=items[o+1]/50,s=items[o+2]/1000,r=items[o+3]/1000*6.2832,y=land(x,z)-(name==='rock'?.1*s:.12),p={k:ki,x,y,z,s,r,c:items[o+4]};tileOf(x,z).props.push(p);if(RAD[name])post(x,z,RAD[name]*(TINT[name]&&name!=='cotton'||name==='rock'?s:Math.min(1.2,s)),y+TOP[name]*s)}}}
 const builtMat=ink({cut:1});const farMat=ink({cut:1,lens:1});export const kindName=k=>kinds[k].name;
 /* farm rows always stay; everything wild is shuffled so a headset can draw just the first part */
 {const keep={hoodoo:1,goblin:1},R=rng(9);for(const t of tiles)t.props=t.props.map(p=>[keep[kinds[p.k].name]?-1:R(),p]).sort((a,b)=>a[0]-b[0]).map((e,i,l)=>{if(e[0]<0)t.fixed=i+1;return e[1]})}
-let nearKey='',thinK=1;export function thin(k){thinK=k;nearKey='';for(const t of tiles)t.dk=-1}
+let thinK=1;export function thin(k){thinK=k;for(const t of tiles)t.dk=-1}
 for(const t of tiles){let n=0;for(const p of t.props)n+=kinds[p.k].lo.p.length/3;if(!n)continue;const P=new Float32Array(n*3),Nn=new Int8Array(n*4),C=new Uint8Array(n*4);let o=0;t.marks=[0];t.cut=k=>{const f=t.fixed||0;return Math.round(f+(t.props.length-f)*k)};for(const p of t.props){const K=kinds[p.k],lo=K.lo,c=Math.cos(p.r),s=Math.sin(p.r),T=TINT[K.name]?TINT[K.name][p.c]:null,v=.9+.2*((p.r*7)%1);for(let i=0;i<lo.p.length;i+=3,o++){const x=lo.p[i],z=lo.p[i+2];P[o*3]=p.x+(x*c+z*s)*p.s;P[o*3+1]=p.y+lo.p[i+1]*p.s;P[o*3+2]=p.z+(z*c-x*s)*p.s;const a=lo.n[i],b=lo.n[i+2];Nn[o*4]=(a*c+b*s)*127;Nn[o*4+1]=lo.n[i+1]*127;Nn[o*4+2]=(b*c-a*s)*127;for(let q=0;q<3;q++)C[o*4+q]=clamp(lo.c[i+q]*(T?T[q]:v)*255,0,255);C[o*4+3]=255}t.marks.push(o)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,4,true));g.setAttribute('color',new THREE.BufferAttribute(C,4,true));g.computeBoundingSphere();t.far=new THREE.Mesh(g,farMat);t.far.visible=false;t.far.matrixAutoUpdate=false;scene.add(t.far)}
 /* which tiles are close enough for the good trees */
 const TWX=TCX*CELL/2,TWZ=TCZ*CELL/2,rectD=(t,x,z)=>Math.hypot(Math.max(0,Math.abs(x-t.cx)-TWX),Math.max(0,Math.abs(z-t.cz)-TWZ));
-const IM=new THREE.Matrix4(),IQ=new THREE.Quaternion(),IY=new THREE.Vector3(0,1,0),IP=new THREE.Vector3(),IS=new THREE.Vector3(),IC=new THREE.Color();
-export const lodCfg={near:46,mid:210,far:900};
-export function lod(x,z){let key='';for(const t of tiles){const d=rectD(t,x,z),n=d<(t.near?lodCfg.near+10:lodCfg.near),vis=d<lodCfg.far;/* the land itself is always there; only plants stop */if(n!==t.near)t.near=n;if(n)key+=t.i+',';if(t.lod.length){const l=d<34?0:d<lodCfg.mid?(t.top>40&&d<90?0:1):2;for(let k=0;k<3;k++)t.lod[k].visible=k===l}if(t.far){t.far.visible=vis&&!n;const q=thinK*(d<380?1:d<620?.6:.38);if(t.dk!==q&&!n){t.dk=q;t.far.geometry.setDrawRange(0,q>=1?Infinity:t.marks[t.cut(q)])}}if(t.still)t.still.visible=d<lodCfg.far*1.25}
- if(key!==nearKey){nearKey=key;const n=kinds.map(()=>0);for(const t of tiles)if(t.near)for(let q=0,Q=thinK>=1||!t.cut?t.props.length:t.cut(thinK);q<Q;q++){const p=t.props[q],K=kinds[p.k];if(n[p.k]>=K.cap)continue;const i=n[p.k]++;K.mesh.setMatrixAt(i,IM.compose(IP.set(p.x,p.y,p.z),IQ.setFromAxisAngle(IY,p.r),IS.setScalar(p.s)));const T=TINT[K.name]?TINT[K.name][p.c]:null,v=.9+.2*((p.r*7)%1);K.mesh.setColorAt(i,T?IC.setRGB(T[0]*v,T[1]*v,T[2]*v):IC.setRGB(v,v,v*.97))}
-  kinds.forEach((K,i)=>{K.mesh.count=n[i];K.mesh.instanceMatrix.needsUpdate=true;K.mesh.instanceColor.needsUpdate=true})}}
+export const lodCfg={near:34,far:640};
+let seaK=-1;export function lod(x,z){{const k=L.lakeSd(x,z)<150?1:0;if(k!==seaK){seaK=k;const u=sea.geometry.userData;k?sea.geometry.setDrawRange(0,u.all):sea.geometry.setDrawRange(u.fine,u.end-u.fine)}}for(const t of tiles){const d=rectD(t,x,z);if(t.lod.length){t.near=d<(t.near?lodCfg.near+12:lodCfg.near);t.lod[0].visible=t.near;t.lod[1].visible=!t.near}
+ if(t.far){t.far.visible=d<lodCfg.far;if(t.dk!==thinK){t.dk=thinK;t.far.geometry.setDrawRange(0,thinK>=1?Infinity:t.marks[t.cut(thinK)])}}if(t.still)t.still.visible=d<lodCfg.far*1.25}}
+
 
 /* ---------- things people built, gathered per tile ---------- */
 const stillGeo=new Map();export const at=(x,z)=>{const t=tileOf(x,z);let g=stillGeo.get(t);if(!g)stillGeo.set(t,g=new Geo());return g};
@@ -228,7 +233,7 @@ const skull=(g,x,y,z,ry,s,rx=0)=>{g.at(x,y,z,ry,rx,0,s);g.loft([[-1.35,.10,.001,
  let p=[0,4.4,-2.4];for(let i=0;i<9;i++){const t=(i+1)/9,n=[0,4.4+Math.sin(t*1.45)*5.2,-2.4-t*2.6];g.rod(p,n,.82-.42*t,G,.78-.42*t,10);g.ball(.78-.42*t,G,...n,1,1,1,9);p=n}g.ball(.62,G,0,p[1]+.1,p[2]-.35,.95,.85,1.35,11);g.ball(.46,G,0,p[1]-.05,p[2]-.95,.95,.7,1,9);for(const s of[-1,1]){g.ball(.09,0x2a1f1f,s*.46,p[1]+.3,p[2]-.55,.6,1,1,6);g.rod([s*.9,3.2,-1.9],[s*1.05,-.1,-2.1],.5,G,.42,9);g.rod([s*1.0,3.2,1.6],[s*1.15,-.1,1.5],.6,G,.46,9);for(let i=0;i<3;i++)g.ball(.13,Y,s*1.05+(i-1)*.22,.1,-2.5,1,.8,1,5)}for(let i=0;i<9;i++)g.ball(.34,G2,(i%2-.5)*1.3,5.0-Math.abs(i-3)*.18,-1.6+i*.62,1,.5,1,7);g.box(5,.5,12,0xd8b48c,0,-.3,1.5);g.pop();post(x,z,3.2,y+6);sign('DINOSAUR COUNTRY',x-9,z+5,.35,{w:6.4})}
 /* ---------- the salt: a black line and two timing arches ---------- */
 export const TRAP=[-372,-436];
-{const z=-326;for(let x=-268;x>-536;x-=6)for(const s of[-1,1]){const g=at(x,z+s*9);g.quad([x,land(x,z)+.05,z+s*9+.35],[x+5.2,land(x,z)+.05,z+s*9+.35],[x+5.2,land(x,z)+.05,z+s*9-.35],[x,land(x,z)+.05,z+s*9-.35],0x3a3644,[0,1,0])}
+{const z=-326;for(let x=-268;x>L.SPIPE.x0+2;x-=6)for(const s of[-1,1]){const g=at(x,z+s*9);g.quad([x,land(x,z)+.05,z+s*9+.35],[x+5.2,land(x,z)+.05,z+s*9+.35],[x+5.2,land(x,z)+.05,z+s*9-.35],[x,land(x,z)+.05,z+s*9-.35],0x3a3644,[0,1,0])}
  for(const x of TRAP){const g=at(x,z),y=2.2;for(const s of[-1,1]){for(let i=0;i<6;i++)g.box(1.2,1.3,1.2,i%2?0x2a2734:0xfbf4e6,x,y+.65+i*1.3,z+s*10.5);post(x,z+s*10.5,.9,y+8)}for(let i=0;i<17;i++)g.box(1.25,1.3,1.3,i%2?0xfbf4e6:0xd8432b,x,y+8.4,z-10.4+i*1.3)}sign('TIMED RUN',-372,z,1.5708,{y:12,w:7,free:1});sign('BONNEVILLE SALT',-262,-344,-1.2,{w:6.4})}
 /* ---------- a houseboat asleep on Lake Powell ---------- */
 export const boat=(()=>{const g=new Geo(),W_=0xfbf4e6,B=0x2f7f9c;for(const s of[-1,1])g.loft([[-6.4,.2,.001,.001],[-5.8,.1,.7,.6],[5.8,.1,.7,.6],[6.2,.1,.001,.001]].map(q=>q),0xd9d5cf,10);g.box(4.6,.3,12.6,W_,0,.85,0);g.box(4.0,2.3,7.6,W_,0,2.1,.4);g.box(4.06,.8,6.8,0x2b4150,0,2.35,.4);g.box(4.06,.24,7.62,B,0,1.35,.4);g.box(4.8,.2,9.6,W_,0,3.35,.2);for(const s of[-1,1])for(let z=-4.4;z<5;z+=2.3)g.rod([s*2.2,3.4,z],[s*2.2,4.4,z],.05,B,.05,5);for(const s of[-1,1])g.rod([s*2.2,4.4,-4.4],[s*2.2,4.4,4.8],.06,B,.06,5);g.quad([-1.2,3.5,5],[-.3,3.5,5],[-.3,.3,8.6],[-1.2,.3,8.6],0xf2b134);g.quad([-1.2,.3,8.6],[-.3,.3,8.6],[-.3,3.5,5],[-1.2,3.5,5],0xf2b134);g.box(1.6,.1,.9,0xe5574a,1,3.75,1);const m=new THREE.Mesh(g.build(),ink({cut:1}));m.position.set(204,0,234);m.rotation.y=.8;scene.add(m);post(204,234,3.6,5);return m})();

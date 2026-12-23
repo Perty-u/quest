@@ -61,7 +61,7 @@ const mtbWheel=(g,r,hub)=>{const T=0x222127,K2=0x34323b,S=0xc9c6c4;g.torus(r-.05
 const wheel=(g,r,w,tyre,rim,sp=8,hub=.05)=>{g.torus(r-.035,.036,tyre,0,0,0,0,1.5708,0,6.2832,22,6);g.torus(r-.075,.013,rim,0,0,0,0,1.5708,0,6.2832,20,4);for(let i=0;i<sp;i++){const a=i/sp*3.1416;g.rod([0,Math.cos(a)*(r-.07),Math.sin(a)*(r-.07)],[0,-Math.cos(a)*(r-.07),-Math.sin(a)*(r-.07)],.006,rim,.006,3)}g.cyl(hub,hub,w,0x3a3a42,0,0,0,0,1.5708,10)};
 const tyre=(g,r,w,col=0x2a2730,rim=0xd8d4cf)=>{g.cyl(r,r,w,col,0,0,0,0,1.5708,16);g.cyl(r*.62,r*.62,w+.02,rim,0,0,0,0,1.5708,12);g.cyl(r*.2,r*.2,w+.05,col,0,0,0,0,1.5708,8)};
 export const R0={
- /* a grey 2008 RAV4 with a pup's head out of the window and a spare on the back door */
+ /* a grey 2008 RAV4 with a spare on the back door */
  rav4(){const g=new Geo(),C=0x9aa0a6,D=0x2a2834,Gl=0x2b3a48,S=0xd6d9de;g.part(0);
   g.loft([[-2.30,.86,.001,.001],[-2.28,.86,.86,.30],[-2.12,.90,1.02,.40],[-1.0,.96,1.06,.46],[1.9,.98,1.06,.48],[2.12,.98,1.0,.44],[2.16,.98,.001,.001]].map(q=>[...q,6]),C,20);
   g.loft([[-1.08,1.44,.001,.001],[-1.0,1.46,.86,.06],[-.30,1.72,.88,.32],[.3,1.76,.90,.36],[1.5,1.74,.89,.34],[1.95,1.62,.84,.22],[2.02,1.5,.001,.001]].map(q=>[...q,5]),Gl,18);
@@ -72,8 +72,6 @@ export const R0={
   g.cyl(.40,.40,.22,D,.08,1.18,2.26,1.5708,0,16);g.cyl(.30,.30,.24,C,.08,1.18,2.27,1.5708,0,14);
   /* roof box and a rack with the bike boards */
   g.loft([[-.1,2.42,.001,.001],[0,2.42,.36,.12],[1.3,2.42,.36,.14],[1.5,2.42,.001,.001]].map(q=>[q[0],q[1],q[2],q[3],4]),0xe5574a,12);for(const z of[.1,1.2])g.box(1.5,.05,.08,D,0,2.28,z);
-  /* the pup, ears in the wind */
-  {const F1=0xcfc8be,F2=0xe2dcd2,x=1.05;g.ball(.20,F1,x,1.82,.02,.9,1,1,9);g.ball(.13,F2,x+.03,1.77,-.20,1,.85,1.2,8);g.ball(.05,0x231c20,x+.03,1.80,-.36,1.2,.9,.8,6);for(const s of[-1,1]){g.ball(.09,0xb5ada3,x+s*.17,1.80,.10,.5,1.2,1.2,7);g.ball(.026,0x1f181c,x+s*.08,1.88,-.15,1,1,1,5)}g.ball(.10,F2,x,1.98,.02,1.1,.7,1,7);g.torus(.15,.03,0xe5574a,x-.03,1.65,.06,1.2,0,0,6.283,10,5)}
   const w=()=>{g.cyl(.41,.41,.26,0x221f28,0,0,0,0,1.5708,18);g.cyl(.27,.27,.27,S,0,0,0,0,1.5708,10);for(let i=0;i<5;i++)g.box(.285,.05,.40,0x9a9aa4,0,0,0,i*1.257);g.cyl(.07,.07,.29,D,0,0,0,0,1.5708,8)};for(let k=1;k<5;k++){g.part(k);w()}
   const Q=[[1,-.94,-1.42],[2,.94,-1.42],[3,-.94,1.36],[4,.94,1.36]];return{g,bones:5,anim(R,s){R.set(0,0,0,0,s.pitch||0,0,s.lean||0);for(const[k,x,z]of Q)R.set(k,x,.41,z,-(s.roll||0)/.41,k<3?(s.steer||0):0,0)}}},
  /* El Macho: a little 1970s fibreglass egg, teal below, white on top. The origin is its axle */

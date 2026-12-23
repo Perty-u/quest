@@ -44,7 +44,7 @@ function height0(x,z){
   /* the wall of bones: one great tilted slab */
   {const q=L.QUARRY,u=(x-q.x)/q.w;if(Math.abs(u)<1.6&&z<q.z+16&&z>q.z-24){const t=sm(q.z+13,q.z-3,z);y=Math.max(y,lerp(y,FLOOR+21*t,sm(1.6,.95,Math.abs(u))*sm(q.z-24,q.z-12,z)))}}}
  /* goblins stand on a flat clay floor in a shallow valley */
- {const d=L.gobD(x,z);if(d<16){const k=sm(16,0,d);y=lerp(y,FLOOR+.2+(fbm(x*.05,z*.05)-.5)*1.1,k)}if(d>4&&d<34&&L.trailD(x,z)>8&&L.roadDist(x,z)>18)y+=11*sm(4,14,d)*sm(34,22,d)*sm(.42,.6,noise(x*.05+8,z*.05))}
+ {const d=L.gobD(x,z);if(d<16){const k=sm(16,0,d);y=lerp(y,FLOOR+.2+(fbm(x*.05,z*.05)-.5)*1.1,k)}const r=L.gobR(x,z),G=L.GRIM;if(r>-G.in&&r<34){const open=sm(4.5,10,L.trailD(x,z))*sm(15,24,L.roadDist(x,z)),up=G.H*prof(clamp((r+G.in)/G.in,0,1)),dn=sm(G.top+15,G.top,r+(noise(x*.06,z*.06)-.5)*5);const v=FLOOR+.2+up*dn;y=r<G.top?lerp(Math.min(y,FLOOR+1),v,open):Math.max(y,lerp(FLOOR,v,open))}}
  /* the Wave and the other bowls */
  {const k=L.waveK(x,z);if(k>0)y=lerp(y,14.6+(noise(x*.045,z*.045)-.5)*3.4+1.2*Math.sin(x*.10+z*.16+noise(x*.03,z*.03)*5),k)}
  for(const[bx,bz,R,D,fl,gate,sand,gate2]of L.BOWLS){const d=Math.hypot(x-bx,z-bz);if(d>R+24)continue;const lip=fl+D;
@@ -75,6 +75,8 @@ function height0(x,z){
  /* rocks that curl like a wave: rubble is cleared off the skirt first */
  for(const[qx,qz,R,Hh]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d>R+7)continue;const fl=wfl(qx,qz);y=lerp(y,Math.min(y,fl),sm(R+7,R,d));if(d<R){const u=clamp((R-d)/(R*.72),0,1);y=Math.max(y,fl+Hh*prof(u)+sm(R*.3,0,d)*.6)}}
  for(const[qx,qz,R,Hh]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/R;if(d<1)y+=Hh*Math.pow(1-d*d,1.5)}
+ /* the end of the salt: one huge curl, the full width of the flats */
+ {const P=L.SPIPE;if(x<P.x0+34&&z>P.z0-14&&z<P.z1+12){const m=sm(P.z0-14,P.z0-2,z)*sm(P.z1+12,P.z1,z),u=clamp((P.x0-x)/(P.x0-P.x1),0,1),v=2.2+P.H*prof(u);y=lerp(y,x<P.x1-14?Math.max(y,v):v,m*sm(P.x0+34,P.x0+16,x))}}
  /* water: beaches in places, bare rock dropping straight in elsewhere */
  if(ws<16&&y<200){const nar=x<-350&&z<-92;if(ws<0)y=Math.max(ws*(nar?.9:.62),nar?-2.6:-4.6)-.15;else if(!nar&&!(Math.abs(x-L.JUMP.x)<10&&z<L.JUMP.z+6)){const lake=x>60&&z>140,bl=lake?sm(.50,.60,noise(x*.028+2,z*.028)):0;y=lerp(Math.min(y,lerp(.35,y,sm(0,13,ws))),Math.min(y,Math.max(lerp(.3,18,sm(1,6,ws)),0)),bl)}}
  /* the lake's own islands stand up out of it */
@@ -82,7 +84,7 @@ function height0(x,z){
  return y}
 const wfl=(()=>{const m=new Map();return(x,z)=>{const k=x+','+z;if(!m.has(k))m.set(k,L.slickD(x,z)<4?FLOOR+2:L.factD(x,z)<0?FLOOR+1:FLOOR);return m.get(k)}})();
 each((i,x,z)=>h[i]=height(x,z));
-const calm=(X,Z)=>L.angD(X,Z)<8||L.bowlD(X,Z)<6||L.waveD(X,Z)<4||(X<-352&&Z<-60)||L.slickD(X,Z)<2||Math.abs(Z+30)<14&&X<-256&&X>-356;
+const calm=(X,Z)=>L.spipeD(X,Z)<6||L.gobR(X,Z)<32&&L.gobR(X,Z)>-14||L.angD(X,Z)<8||L.bowlD(X,Z)<6||L.waveD(X,Z)<4||(X<-352&&Z<-60)||L.slickD(X,Z)<2||Math.abs(Z+30)<14&&X<-256&&X>-356;
 /* rain carves the high ground a little so the rims are not flat */
 {const r=rng(5);for(let n=0;n<30000;n++){let x=r()*(NX-3)+1,z=r()*(NZ-3)+1;if(h[((z|0)*W)+(x|0)]<34)continue;let dx=0,dz=0,v=1;for(let k=0;k<24;k++){const i=x|0,j=z|0,f=x-i,q=z-j,a=j*W+i,A=h[a],B=h[a+1],C=h[a+W],D=h[a+W+1];
    const gx=(B-A)*(1-q)+(D-C)*q,gz=(C-A)*(1-f)+(D-B)*f;dx=dx*.3-gx;dz=dz*.3-gz;const l=Math.hypot(dx,dz);if(l<1e-4)break;dx/=l;dz/=l;const nx=x+dx,nz=z+dz;if(nx<1||nz<1||nx>NX-2||nz>NZ-2)break;
@@ -102,7 +104,7 @@ const SL=Math.hypot(SUN[0],SUN[2]),sunTan=SUN[1]/SL,sx=SUN[0]/SL,sz=SUN[2]/SL;
 /* ---------- what grows and lies where ---------- */
 const nearRoad=(x,z)=>roadD[clamp(Math.round((x-X0)/CELL),0,NX)+W*clamp(Math.round((z-Z0)/CELL),0,NZ)];
 const deckD=(x,z)=>{let d=99;for(const k of L.DECKS)d=Math.min(d,segD(x,z,k.a,k.b)-k.hw);return d};
-const clear=(x,z,m)=>L.inSlot(x,z)||L.TUNNELS.some(t=>Math.hypot(t[0]-x,t[1]-z)<20)||nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.saltD(x,z)<4||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<8)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<16||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||Math.hypot(x-L.TARGET2.x,z-L.TARGET2.z)<14||L.ARCHES.some(a=>Math.hypot(x-a.x,z-a.z)<a.w+6)||(Math.abs(x-L.RIBS.x)<34&&Math.abs(z-L.RIBS.z)<11)||Math.hypot(x-L.JUMP.x,z-L.JUMP.z)<13||L.angD(x,z)<(x>-436?22:4)||L.BONES.some(b=>Math.hypot(x-b[0],z-b[1])<5)||Math.hypot(x-L.WAKE.x,z-L.WAKE.z)<9;
+const clear=(x,z,m)=>L.spipeD(x,z)<14||Math.abs(L.gobR(x,z)+2)<13||L.inSlot(x,z)||L.TUNNELS.some(t=>Math.hypot(t[0]-x,t[1]-z)<20)||nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.saltD(x,z)<4||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<8)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<16||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||Math.hypot(x-L.TARGET2.x,z-L.TARGET2.z)<14||L.ARCHES.some(a=>Math.hypot(x-a.x,z-a.z)<a.w+6)||(Math.abs(x-L.RIBS.x)<34&&Math.abs(z-L.RIBS.z)<11)||Math.hypot(x-L.JUMP.x,z-L.JUMP.z)<13||L.angD(x,z)<(x>-436?22:4)||L.BONES.some(b=>Math.hypot(x-b[0],z-b[1])<5)||Math.hypot(x-L.WAKE.x,z-L.WAKE.z)<9;
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};const R=rng(77);
 const zionIn=(x,z)=>x<-340&&z>-90&&x>L.zW(z)&&x<L.zE(z);
 /* hoodoos: ranks of them following the curve of the bowl */
@@ -110,7 +112,7 @@ for(let k=0,n=0;k<9000&&n<215;k++){const a=R()*6.283,d=Math.sqrt(R())*(L.BRYCE.r
 /* a few strays by the red tunnels and round the goblins' back wall */
 for(let k=0,n=0;k<4000&&n<55;k++){const x=lerp(-190,-116,R()),z=lerp(-24,66,R()),y=at(x,z);if(y>24||clear(x,z,4.5)||nearRoad(x,z)<8||nearRoad(x,z)>34||(lists.hoodoo||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<4))continue;put('hoodoo',x,z,.55+R()*.6,R(),(R()*3)|0);n++}
 /* goblins, in gangs with lanes between them for a small car */
-{const G=L.GOB;for(let k=0,n=0;k<9000&&n<210;k++){const x=lerp(G.x0,G.x1,R()),z=lerp(G.z0,G.z1,R());if(L.gobD(x,z)>-2||clear(x,z,3))continue;const g=noise(x*.075+3,z*.075);if(g<.50)continue;const s=.55+R()*R()*1.5;if((lists.goblin||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<(s+p[2])*1.5+1.1))continue;put('goblin',x,z,s,R(),(R()*3)|0);n++}}
+{const G=L.GOB;for(let k=0,n=0;k<9000&&n<120;k++){const x=lerp(G.x0,G.x1,R()),z=lerp(G.z0,G.z1,R());if(L.gobD(x,z)>-2||clear(x,z,3))continue;const g=noise(x*.075+3,z*.075);if(g<.50)continue;const s=.55+R()*R()*1.5;if((lists.goblin||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<(s+p[2])*1.5+1.1))continue;put('goblin',x,z,s,R(),(R()*3)|0);n++}}
 {const st=5.2;for(let a=X0+7;a<X1-7;a+=st)for(let b=Z0+7;b<Z1-7;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R();if(y<1.2)continue;const s=slope(x,z);if(s>1.0||clear(x,z,3.2))continue;const ws=L.waterSd(x,z),n=fbm(x*.03+4,z*.03);
   if(L.factD(x,z)<4||L.waveK(x,z)>.5&&q>.02||L.dinoD(x,z)<0&&q>.05||L.gobD(x,z)<8&&q>.02||L.slickD(x,z)<0&&q>.05)continue;
   if(zionIn(x,z)){if(ws<26&&q<.62)put('cotton',x,z,.8+R()*.55,R(),R()<.62?1:0);else if(q<.42)put(R()<.3?'pine':R()<.5?'cotton':'juniper',x,z,.7+R()*.5,R(),R()<.5?1:0);else if(q<.7)put('tuft',x,z,.8+R()*.6,R());continue}
@@ -146,12 +148,15 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  {const d=L.saltD(x,z);if(d<5){c=mix(c,mix(K.salt,K.salt2,sm(.45,.6,n)),sm(5,0,d));if(d<1)t=9}}
  for(const[qx,qz,R,H]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d<R&&y<FLOOR+H+5){const g=L.factD(x,z)<0;let q=mix(g?hex(0xa7a4a8):K.slick2,g?K.ochre:K.cream,sm(0,.5,Math.sin(y*2.1+noise(x*.12,z*.12)*3))*.8);c=mix(c,q,sm(R,R-2.5,d));t=7}}
  for(const[qx,qz,R]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/R;if(d<1.1){const g=L.factD(x,z)<2;c=mix(c,g?hex(0xa39a92):hex(0xd98a50),sm(1.1,.8,d)*.8);c=mix(c,g?K.grey2:mix(K.cream,K.slick,sm(.45,.65,n)),sm(.66,.40,d+(n2-.5)*.3));if(d<.95&&t!==5)t=2}}
+ {const d=L.spipeD(x,z),u=clamp((L.SPIPE.x0-x)/40,0,1);if(d<4){c=mix(c,mix(K.salt,mix(hex(0xf6c596),hex(0xe88a52),sm(.35,.95,u)),sm(.02,.22,u)),sm(4,0,d));t=u>.05?7:9}}
+ {const r=L.gobR(x,z);if(r>-L.GRIM.in+1.5&&r<1.5&&y>FLOOR+.6){c=mix(c,hex(0xe2905e),.7);t=7}}
  if(y<0)c=mix(K.wet,K.bed,sm(0,2.6,-y));
  const shade=.62+.38*Math.pow(ao[i],1.4);c=c.map((v,k)=>v*lerp(shade,1,.14-.05*k)*(.965+n2*.07));
  for(let k=0;k<3;k++)col[i*3+k]=clamp(Math.round(c[k]*255),0,255);typ[i]=t});
 /* ---------- the map texture: R sun shadow, G road distance, B dashes on roads, trails elsewhere ---------- */
 const MW=2048,MH=Math.round(MW*NZ/NX),MU=(X1-X0)/MW,sh=new Float32Array(MW*MH),G=new Uint8Array(MW*MH),B=new Uint8Array(MW*MH);
 for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const x=X0+(i+.5)*MU,z=Z0+(j+.5)*MU,y0=at(x,z);if(y0<-.5)continue;let m=0;for(let d=1.3;d<210;d*=1.12,d+=.4){const q=at(x+sx*d,z+sz*d)-(y0+.3+sunTan*d);if(q>0){m=1;break}const soft=1+q/(d*.045+.5);if(soft>m)m=soft}sh[j*MW+i]=clamp(m,0,1)}
+{const R2=rng(41),keep={pine:.60,cotton:.62,juniper:.46,sage:.40};for(const k of['tuft','flower','yucca','cactus'])delete lists[k];for(const k in keep)lists[k]=lists[k].filter(()=>R2()<keep[k])}
 const HT={pine:[13,2.3],juniper:[4,2],cotton:[9,2.4],sage:[1,.8],yucca:[1.2,.6],cactus:[.8,.6],hoodoo:[13,1.7],goblin:[3.2,1.5],rock:[1,.9]};
 function cone(x,z,height,r,blunt){const len=Math.min(height/sunTan,34),ex=-sx*len,ez=-sz*len,R=r+1.5,x0=Math.floor((Math.min(x,x+ex)-R-X0)/MU),x1=Math.ceil((Math.max(x,x+ex)+R-X0)/MU),z0=Math.floor((Math.min(z,z+ez)-R-Z0)/MU),z1=Math.ceil((Math.max(z,z+ez)+R-Z0)/MU);
  for(let j=Math.max(0,z0);j<Math.min(MH,z1);j++)for(let i=Math.max(0,x0);i<Math.min(MW,x1);i++){const qx=X0+(i+.5)*MU-x,qz=Z0+(j+.5)*MU-z,t=clamp((qx*ex+qz*ez)/(len*len),0,1),d=Math.hypot(qx-ex*t,qz-ez*t),w=r*(blunt?1:1-t*.86),v=(1-sm(w-.5,w+.5,d))*.92;const k=j*MW+i;if(v>sh[k])sh[k]=v}}

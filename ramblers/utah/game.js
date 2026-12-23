@@ -48,6 +48,10 @@ const RIDE_OF={ebike:'ebike',car:'car',truck:'truck',moto:'moto',racer:'racer',d
 /* El Macho: parked at River Camp, or hitched up and following whenever you take the road */
 const tow=new THREE.Group(),towP=new THREE.Group(),macho=(()=>{const d=R0.macho(),r=new Rig(d.g,d.bones,{hull:.022});r.anim=d.anim;r.group.scale.setScalar(1.12);return r})();scene.add(tow);tow.add(towP);towP.position.y=1.3;macho.group.position.y=-1.3;towP.add(macho.group);tow.rotation.order='YXZ';
 const TOW={x:0,z:0,y:0,p:0,roll:0,on:0},HITCH=2.98,DRAW=2.9,PARK=[266,8,2.3];
+/* off the ground, car and camper turn as one: the camper sits exactly where the hitch holds it */
+const tq=new THREE.Quaternion(),tv=new THREE.Vector3();function towAir(dt){if(S.mode!=='car'){TOW.k=0;return}TOW.k=S.air?Math.min(1,(TOW.k||0)+dt*9):Math.max(0,(TOW.k||0)-dt*7);if(TOW.k<=0)return;
+ tq.copy(player.quaternion).multiply(pivot.quaternion);tv.set(0,0,HITCH+DRAW).add(holder.position).applyQuaternion(pivot.quaternion).add(pivot.position).applyQuaternion(player.quaternion).add(player.position);const k=TOW.k*TOW.k*(3-2*TOW.k);tow.position.lerp(tv,k);tow.quaternion.slerp(tq,k);
+ if(S.air&&!S.trick&&TOW.k>=1){TOW.x=tv.x;TOW.z=tv.z;TOW.y=tv.y}}
 function towStep(dt){const on=S.mode==='car';if(!on){if(TOW.on!==0||!TOW.init){TOW.on=0;TOW.init=1;tow.position.set(PARK[0],W.land(PARK[0],PARK[1]),PARK[1]);tow.rotation.set(0,PARK[2],0);towP.quaternion.identity();macho.anim(macho,{roll:0})}return}
  const hx=S.x+Math.sin(S.yaw)*HITCH,hz=S.z+Math.cos(S.yaw)*HITCH,fx=hx-TOW.x,fz=hz-TOW.z,fresh=!TOW.on||Math.hypot(fx,fz)>DRAW*2.4;TOW.on=1;let yaw=fresh?S.yaw:Math.atan2(-fx,-fz);const off=wrap(yaw-S.yaw);if(Math.abs(off)>1.1)yaw=S.yaw+Math.sign(off)*1.1;
  TOW.x=hx+Math.sin(yaw)*DRAW;TOW.z=hz+Math.cos(yaw)*DRAW;const gy=floorAt(TOW.x,TOW.z,S.y+1),want=S.air?Math.max(gy,S.y):gy;TOW.y=fresh?want:lerp(TOW.y,want,Math.min(1,dt*(S.air?9:20)));if(!S.air)TOW.y=Math.max(TOW.y,gy);const pt=S.air?clamp(S.vy*.02,-.3,.3):Math.atan2(S.y-TOW.y,DRAW+HITCH-1);TOW.p=fresh?pt:lerp(TOW.p,pt,Math.min(1,dt*10));TOW.roll+=S.speed*dt;
@@ -83,6 +87,9 @@ const deckHere=()=>{for(const d of L.DECKS){const[u,v]=L.deckU(d,S.x,S.z);if(u>0
 /* the ground decides what you ride */
 /* on or beside a wave rock */
 const inPipe=(x,z,m=0)=>L.pipeD(x,z)<m;
+/* country that rides like a skatepark: nothing is too steep, lips throw you up, and every slope is a landing */
+const parkAt=(m,x,z)=>m==='rc'?L.gobR(x,z)<32:(m==='ebike'||m==='dino')&&L.dinoP(x,z)<8;
+const onCurl=(x,z)=>L.spipeD(x,z)<3;
 const woke=()=>!!save.st.bones;
 /* some country has its own ride */
 function zoneRide(x,z){const m=S.mode;if(L.saltD(x,z)<(m==='racer'?3:-3))return'racer';if(L.slickD(x,z)<(m==='truck'?5:-3))return'truck';if(L.factD(x,z)<(m==='moto'?7:-5))return'moto';if(woke()&&L.dinoD(x,z)<(m==='dino'?8:-8))return'dino';if(L.gobD(x,z)<(m==='rc'?2.5:-2))return'rc';return'ebike'}
@@ -90,6 +97,7 @@ const nearCamp=(x,z,m=0)=>Math.hypot(x-L.CAMP.x,z-L.CAMP.z+3)<12+m;
 function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='car'?'car':S.mode==='moto'||S.mode==='truck'?S.mode:'ebike';
  if(L.nearSlot(x,z)&&y<8)return'foot';
  const w=waterY(x,z);if(w!==null&&y<w+(S.mode==='foil'?4:1.2))return'foil';
+ if(onCurl(x,z))return'ebike';if(L.gobR(x,z)<(S.mode==='rc'?30:-3))return'rc';if(L.dinoP(x,z)<(S.mode==='ebike'||S.mode==='dino'?7:-1)&&!(S.mode==='car'&&segNear(x,z).d<8))return woke()?'dino':'ebike';
  const zr=zoneRide(x,z);if(inPipe(x,z,3))return zr==='rc'||zr==='racer'?'ebike':zr;
  const sl=W.slopeAt(x,z);if(zr==='truck')return y<30?(S.mode==='foot'?sl<1.6:sl<4)?'truck':'foot':'foot';if(zr==='moto')return y<(S.mode==='foot'?34:42)&&sl<(S.mode==='foot'?1.2:2.4)?'moto':'foot';if(zr==='racer')return'racer';
  /* walk up on the heights, at the foot of the walls and round the campfire */
@@ -98,7 +106,7 @@ function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='c
  const rd=segNear(x,z),al=Math.abs(-Math.sin(S.yaw)*rd.dx-Math.cos(S.yaw)*rd.dz);if(S.mode==='car'?rd.d<8:rd.d<3.2&&al>.75)return'car';return zr}
 function setMode(m,quiet){if(S.mode===m&&!quiet)return;const old=S.mode;S.mode=m;S.trick=null;S.turn=0;if(!(WATER(m)&&WATER(old)))trail.length=0;for(const k in rides)rides[k].group.visible=RIDE_OF[m]===k;S.pop=.28;canopy.group.visible=false;
  const rc=m==='rc';if(rc!==(me.g.parent===pilot)){me.g.parent.remove(me.g);(rc?pilot:holder).add(me.g)}
- if(rc){const a=S.yaw,qx=S.x+Math.sin(a)*1+Math.cos(a)*6,qz=S.z+Math.cos(a)*1-Math.sin(a)*6;pilot.position.set(qx,floorAt(qx,qz,S.y+1),qz)}pilot.visible=rc;me.g.visible=m!=='car'&&m!=='racer';S.speed=Math.min(S.speed,M[m].b*1.05);if(m==='dino'&&!quiet)sfx.roar();
+ if(rc){const a=S.yaw,qx=S.x+Math.sin(a)*1+Math.cos(a)*6,qz=S.z+Math.cos(a)*1-Math.sin(a)*6;pilot.position.set(qx,floorAt(qx,qz,S.y+1),qz)}pilot.visible=rc;me.g.visible=m!=='car'&&m!=='racer';/* whatever you were doing, you keep doing it at the same speed */if(m==='dino'&&!quiet)sfx.roar();
  if(!quiet){toast(NAME[m],1.2);sfx.swap();burst(9,S.x,S.y+.5,S.z,{s:.22,v:4.4,c:0xfff6e0,l:.4})}hudT=0;vrDirty=true}
 /* ================= tricks ================= */
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],CK=[.62,.74,.26],CB=[.84,.32,-.44],DB=[.55,.8,.24];
@@ -129,7 +137,7 @@ const dustC=()=>WATER(S.mode)?0xf6fbf8:S.mode==='racer'?0xffffff:({1:0xe0935f,2:
 const input={x:0,y:0,boost:false},keys={};let joy=null,look=null,camYaw=S.yaw,camPitch=.40,boostHeld=false;
 const kx=()=>(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=()=>(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
 function doJump(){wake();if(MAP.open){return}
- if(S.climb){const c=S.climb;if(!c.leap||c.leap>.12){c.leap=0;c.up=(c.up||0)+6.4;sfx.leap();burst(4,S.x,S.y+.8,S.z,{s:.25,v:2,c:0xe9c9a4})}return}
+ if(S.climb){const c=S.climb;if(!c.leap||c.leap>.12){c.leap=0;c.up=(c.up||0)+12;sfx.leap();burst(4,S.x,S.y+.8,S.z,{s:.25,v:2,c:0xe9c9a4})}return}
  if(S.air){if(S.glide){if(!S.trick){S.trick={n:['Canopy spin','Pendulum swing','Corkscrew'][S.gl=((S.gl||0)+1)%3],pts:60,ax:new THREE.Vector3(...(S.gl===1?Y:S.gl===2?X:Z)),turns:S.gl===2?-1:1,dur:1.1,t:0};sfx.trick()}return}doTrick();return}
  const m=M[S.mode];let v=m.j+(S.mode==='foil'?S.speed*.10+clamp((S.wvv||0)*1.1,0,5)+clamp((S.wv||0)-1.4,0,3)*1.6:0)+(S.boosting?2:0);S.jw=S.mode==='foil'?S.wv:0;if(S.mode==='foil'&&S.wv>2.2)toast('Off the top!',.9);launch(Math.max(v,S.vg*.6+v*.85));sfx.jump();if(WATER(S.mode))burst(7,S.x,S.y-.3,S.z,{s:.32,v:4,c:0xf6fbf8,l:.45})}
 /* a parachute opens from any real height: on foot, or bailing off the bike or the RC car */
@@ -163,28 +171,36 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
   if(S.air){airStep(dt,mag,dh,top,cfg);return}
  /* ---- on the ground or the water ---- */
  if(WATER(S.mode)){const mx=cfg.t;
-  let tr=mag>.12?clamp(dh*2.6,-mx,mx):0;S.turn=lerp(S.turn,tr,Math.min(1,dt*3.6));S.yaw+=S.turn*dt;const want=(mag>.12?Math.max(.5,mag):S.speed>3?.4:0)*top;S.speed=lerp(S.speed,want,Math.min(1,dt*(S.speed<want?cfg.a/9:.6)));
+  let tr=mag>.12?clamp(dh*2.6,-mx,mx):0;S.turn=lerp(S.turn,tr,Math.min(1,dt*3.6));S.yaw+=S.turn*dt;const want=(mag>.12?Math.max(.5,mag):S.speed>3?.4:0)*top;S.speed=lerp(S.speed,want,Math.min(1,dt*(S.speed<want?cfg.a/9:S.speed>cfg.b*1.05?.2:.6)));
   let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;if(waterY(nx,nz)===null&&W.land(nx,nz)>2.2){S.speed*=-.25;nx=S.x;nz=S.z;S.yaw+=dh>0?.05:-.05}[nx,nz]=W.bump(nx,nz,.8,S.y);S.x=nx;S.z=nz;edge();const wy=waterY(S.x,S.z);if(wy===null){S.y=Math.max(S.y,floorAt(S.x,S.z,S.y+2));auto();return}
   /* the foil holds its height and the water moves underneath */
   if(S.fy===undefined){S.fy=S.y;S.fv=0}const tg=lerp(.30,1.25,sm(.5,3.5,S.speed)),n=Math.max(1,Math.ceil(dt/.009)),q=dt/n;for(let i=0;i<n;i++){S.fv+=((tg-S.fy)*9-S.fv*6)*q;S.fy+=S.fv*q}{const wv=L.inLake(S.x,S.z)?W.waveNow(S.x,S.z,S.t):0;if(S.wv===undefined)S.wv=wv;const o=S.wv;S.wv=lerp(S.wv,wv,Math.min(1,dt*10));S.wvv=lerp(S.wvv||0,(S.wv-o)/Math.max(dt,.004),Math.min(1,dt*12))}S.y=S.fy+S.wv;
   S.bank=lerp(S.bank,clamp(S.turn*.26*Math.min(1,S.speed/8),-.75,.75),Math.min(1,dt*6));S.vg=0;auto();return}
  /* slopes under you, along the way you point and across */
  const e=S.mode==='rc'?.5:S.mode==='car'?1.8:S.mode==='truck'||S.mode==='dino'?1.5:.9,hf=floorAt(S.x+fx*e,S.z+fz*e,S.y+1.5),hb=floorAt(S.x-fx*e,S.z-fz*e,S.y+1.5),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),hr=floorAt(S.x+rx*e,S.z+rz*e,S.y+1.5),hl=floorAt(S.x-rx*e,S.z-rz*e,S.y+1.5);
- const foot=S.mode==='foot',pipe=inPipe(S.x,S.z,2);let sF=(hf-hb)/(2*e),sL=(hr-hl)/(2*e);S.sF=sF;S.sL=sL;
+ const foot=S.mode==='foot',pipe=inPipe(S.x,S.z,2),pk=parkAt(S.mode,S.x,S.z);let sF=(hf-hb)/(2*e),sL=(hr-hl)/(2*e);S.sF=sF;S.sL=sL;
  const cs=1/Math.sqrt(1+sF*sF);
  if(foot&&mag>.12&&L.nearSlot(S.x,S.z)&&S.z<-98){/* the bends lead you: a light hand on the shoulder */const k=fz<=0?-1:1,want=Math.atan2(-(L.vx(S.z+k*5)-S.x),-(k*5)),off=wrap(want-S.yaw);if(Math.abs(wrap(want-head))<1)dh=lerp(dh,off,.55)}
  if(foot){S.yaw+=clamp(dh,-cfg.t*dt,cfg.t*dt);S.speed=lerp(S.speed,mag*top*(sF>.6?.7:1),Math.min(1,dt*8))}
  else{const lim=cfg.t*(S.mode==='car'?lerp(1.2,.7,sm(8,30,S.speed)):S.mode==='racer'?lerp(1.8,.62,sm(10,80,S.speed)):1);if(mag>.12){const r=clamp(dh*3.4,-lim,lim)*Math.min(1,.35+S.speed/7);S.turn=lerp(S.turn,r,Math.min(1,dt*7));S.yaw+=S.turn*dt}else S.turn=lerp(S.turn,0,dt*8);
-  const want=mag*top*(Math.abs(dh)>2.1&&S.speed>6?.35:1);if(S.speed<want)S.speed+=Math.min(want-S.speed,cfg.a*(S.boosting?1.6:1)*dt);else S.speed-=(S.speed-want)*dt*(S.mode==='racer'?(mag>.12?.35:.6):mag>.12?.55:1.3);S.speed-=(pipe?.12:cfg.h)*cfg.g*sF*cs*dt;if(S.speed<0)S.speed=mag>.1?1.2:0;if(pipe&&mag>.3&&S.speed<9)S.speed+=12*dt;S.bank=lerp(S.bank,clamp(S.turn*(S.mode==='car'||S.mode==='truck'?-.05:S.mode==='rc'||S.mode==='racer'?-.06:S.mode==='dino'?.08:.20)*Math.min(1,S.speed/9),-.6,.6),Math.min(1,dt*8))}
- fx=-Math.sin(S.yaw);fz=-Math.cos(S.yaw);const run=S.speed*(S.mode==='truck'?Math.max(cs,.62):cs)*dt;let nx=S.x+fx*run,nz=S.z+fz*run,hit;if(S.slide){nx+=S.slide[0]*6*dt;nz+=S.slide[1]*6*dt;if((S.slide[2]-=dt)<0)S.slide=null}[nx,nz,hit]=W.bump(nx,nz,S.mode==='car'||S.mode==='truck'?1.5:S.mode==='dino'?1.1:.55,S.y+.3);if(hit&&S.speed>7){const b=-(fx*hit[0]+fz*hit[1]);if(b>.5){S.speed*=.35;sfx.thud();F.ev.go('bonk')}}
+  const want=mag*top*(Math.abs(dh)>2.1&&S.speed>6?.35:1);if(S.speed<want)S.speed+=Math.min(want-S.speed,cfg.a*(S.boosting?1.6:1)*dt);else S.speed-=(S.speed-want)*dt*(S.mode==='racer'?(mag>.12?.35:.6):mag>.12?(S.speed>cfg.b*1.03?.13:.55):S.speed>cfg.b*1.03?.3:1.3);S.speed-=(pipe||pk?.12:cfg.h)*cfg.g*sF*cs*dt;if(S.speed<0)S.speed=mag>.1?1.2:0;if((pipe||pk&&Math.abs(sF)>.3)&&mag>.3&&S.speed<9)S.speed+=(S.mode==='rc'?22:16)*dt;if(pk&&mag<=.3&&S.speed<1.5&&sF>.7){S.yaw+=Math.PI;S.speed=4}S.bank=lerp(S.bank,clamp(S.turn*(S.mode==='car'||S.mode==='truck'?-.05:S.mode==='rc'||S.mode==='racer'?-.06:S.mode==='dino'?.08:.20)*Math.min(1,S.speed/9),-.6,.6),Math.min(1,dt*8))}
+ fx=-Math.sin(S.yaw);fz=-Math.cos(S.yaw);const run=S.speed*(S.mode==='truck'?Math.max(cs,.62):cs)*dt;let nx=S.x+fx*run,nz=S.z+fz*run,hit;if(S.slide){nx+=S.slide[0]*6*dt;nz+=S.slide[1]*6*dt;if((S.slide[2]-=dt)<0)S.slide=null}[nx,nz,hit]=W.bump(nx,nz,S.mode==='car'||S.mode==='truck'?1.5:S.mode==='dino'?1.1:.55,S.y+.3);if(hit&&S.mode==='rc'&&S.speed>4&&-(fx*hit[0]+fz*hit[1])>.35){launch(15);S.hop=.6;S.over=.8;sfx.jump();return}if(hit&&S.speed>7){const b=-(fx*hit[0]+fz*hit[1]);if(b>.5){S.speed*=.35;sfx.thud();F.ev.go('bonk')}}
  let h=floorAt(nx,nz,S.y+(foot?.9:.6));const w=waterY(nx,nz);
- if(!pipe&&run>1e-4){const up=(h-S.y)/run,lim=cfg.l*(S.boosting?1.35:1);if(up>lim&&w===null){if(foot&&S.cool<=0&&tryClimb(nx,nz,fx,fz,mag))return;const hx=(floorAt(nx,S.z,S.y+.6)-S.y)/(Math.abs(nx-S.x)+1e-4),hz=(floorAt(S.x,nz,S.y+.6)-S.y)/(Math.abs(nz-S.z)+1e-4);if(hx<=lim)nz=S.z;else if(hz<=lim)nx=S.x;else{nx=S.x;nz=S.z;S.speed*=.4}h=floorAt(nx,nz,S.y+.6)}}
+ if(!pipe&&!pk&&run>1e-4){const up=(h-S.y)/run,lim=cfg.l*(S.boosting?1.35:1);if(up>lim&&w===null){if(foot&&S.cool<=0&&tryClimb(nx,nz,fx,fz,mag))return;const hx=(floorAt(nx,S.z,S.y+.6)-S.y)/(Math.abs(nx-S.x)+1e-4),hz=(floorAt(S.x,nz,S.y+.6)-S.y)/(Math.abs(nz-S.z)+1e-4);if(hx<=lim)nz=S.z;else if(hz<=lim)nx=S.x;else{nx=S.x;nz=S.z;S.speed*=.4}h=floorAt(nx,nz,S.y+.6)}}
  const px=S.x,pz=S.z;S.x=nx;S.z=nz;edge();
  if(w!==null&&h<w){const wy=W.waveNow(nx,nz,S.t);if(S.y>wy+1.4){launch(Math.min(S.vg,8));return}S.y=wy;setMode('foil');S.fy=S.wv=undefined;S.speed=Math.max(S.speed,11);burst(6,S.x-fx*1.6,wy+.1,S.z-fz*1.6,{s:.28,v:3.2,c:0xf6fbf8,l:.4});return}
  const vg=(h-S.y)/Math.max(dt,.004);
+ /* the end of the salt. All the speed you brought goes straight up, and comes back the same way */
+ {const P=L.SPIPE;if(S.mode==='ebike'&&S.x<P.x1+1.5&&S.z>P.z0-4&&S.z<P.z1+4&&fx<-.3&&S.speed>4){const vy=Math.max(11,S.speed*-fx),vt=-S.speed*fz;S.x=P.x1+1.7;S.y=floorAt(S.x,S.z,S.y+4);S.vert={ux:-1,uz:0,tx:0,tz:-1,vt:clamp(vt,-14,14),y0:S.y,yaw:S.yaw,T:2*vy/cfg.g,free:1,wide:1};launch(vy);S.vert.t=0;S.pipeK='rock';sfx.lip();stamp('sky');return}}
+ /* any lip in the skateparks */
+ if(pk&&S.speed>5&&S.psF>.75&&S.vg-vg>cfg.k*.6){const c=1/Math.sqrt(1+S.psF*S.psF),up=S.speed*S.psF*c,[gx,gz]=gradB(px,pz,fx,fz),s=Math.hypot(gx,gz)||1,ux=gx/s,uz=gz/s,ca=fx*ux+fz*uz;let deck=0;for(const q of[2.5,5])if(Math.abs(floorAt(S.x+ux*q,S.z+uz*q,h+2)-h)<2)deck++;
+  const vy=clamp(up*(S.mode==='rc'?1.45:1.12),S.mode==='rc'?11:10,26);
+  /* a flat deck behind the lip: go up, turn, and drop back in. Boost carries you onto the deck instead. A ridge: sail over and land down the far side */
+  if(deck===2&&!S.boosting&&ca>.35&&S.psF>1.2){S.x=px;S.z=pz;S.vert={ux,uz,tx:-uz,tz:ux,vt:clamp(S.speed*(fx*-uz+fz*ux)*.8,-9,9),y0:S.y,yaw:S.yaw,T:2*vy/cfg.g,free:1};S.x-=ux*.6;S.z-=uz*.6;launch(vy);S.vert.t=0;S.pipeK='park';sfx.lip();return}
+  S.y=Math.max(S.y,h);S.speed=Math.max(S.speed*c,S.boosting?9:4.5);launch(vy);sfx.lip();return}
  /* does the ground fall away faster than you do */
  /* wave rock: at the lip you go straight up, swing round the curve and come back down it, facing the way you came */
- if(S.mode!=='foot'&&S.mode!=='foil'&&S.mode!=='racer'&&S.speed>5)for(const b of L.BOWLS){const dx=S.x-b[0],dz=S.z-b[1],d=Math.hypot(dx,dz);if(d<b[2]*.70||d>b[2]+1.5||S.y<b[4]+b[3]*.50)continue;const ux=dx/d,uz=dz/d,ca=fx*ux+fz*uz;const oh=Math.atan2(-ux,-uz);if(ca<.3||Math.abs(wrap(oh-b[5]))<9/b[2]||Math.abs(wrap(oh-b[7]))<9/b[2])continue;
+ if(S.mode!=='foot'&&S.mode!=='foil'&&S.mode!=='racer'&&S.speed>5&&!onCurl(S.x,S.z))for(const b of L.BOWLS){const dx=S.x-b[0],dz=S.z-b[1],d=Math.hypot(dx,dz);if(d<b[2]*.70||d>b[2]+1.5||S.y<b[4]+b[3]*.50)continue;const ux=dx/d,uz=dz/d,ca=fx*ux+fz*uz;const oh=Math.atan2(-ux,-uz);if(ca<.3||Math.abs(wrap(oh-b[5]))<9/b[2]||Math.abs(wrap(oh-b[7]))<9/b[2])continue;
   /* boost clears the rim. So does asking for the same way out three times */
   S.outN=S.t-(S.outT||-99)<7&&Math.abs(wrap(oh-S.outH))<.9?S.outN+1:0;S.outT=S.t;S.outH=oh;if(S.boosting||S.outN>=2){S.outN=0;S.speed=Math.max(11,S.speed*.7);launch(13.5);S.hop=1;S.cool=.4;sfx.lip();toast('Over the rim',.9);return}
   /* a bowl is the same thing inside out: up over the lip, round, and back down the stripes */
@@ -193,7 +209,7 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
   const tx=-uz,tz=ux,vt=clamp(S.speed*(fx*tx+fz*tz)*.5,-7,7),vy=clamp(S.speed*ca*.95,10,24);S.vert={ux,uz,tx,tz,vt,y0:S.y,yaw:S.yaw,T:2*vy/cfg.g,c:q,r:d+.5};S.x-=ux*.5;S.z-=uz*.5;launch(vy);S.vert.t=0;S.pipeK='rock';sfx.lip();return}
  /* humps: cross the top from any side and you fly */
  if(S.mode!=='foot'&&S.mode!=='foil'&&S.mode!=='car'&&S.speed>6)for(const q of L.HUMPS){if(Math.hypot(q[0]-S.x,q[1]-S.z)>q[2]*.6)continue;if((q[0]-px)*fx+(q[1]-pz)*fz>0&&(q[0]-S.x)*fx+(q[1]-S.z)*fz<=0){const vy=clamp(S.speed*(S.mode==='rc'?.56:S.mode==='truck'?.52:S.mode==='dino'?.42:.48),5,S.mode==='moto'?16:13);if(vy>6)sfx.jump();launch(vy);return}}
- if(S.vg-vg>cfg.k&&S.speed>(foot?2:4)||S.y-h>1.1||S.speed>2&&(S.y-h)/Math.max(run,.02)>(foot?1.6:2.4)){let vy=clamp(Math.min(S.vg,S.speed*.8),foot?-2:-6,30);
+ if(S.vg-vg>cfg.k&&S.speed>(foot?2:4)||(!(pk||pipe)||S.vg>-3)&&(S.y-h>1.1||S.speed>2&&(S.y-h)/Math.max(run,.02)>(foot?1.6:2.4))){let vy=clamp(Math.min(S.vg,S.speed*.8),foot?-2:-6,30);
   if(S.mode!=='foot'&&vy>3)sfx.jump();launch(vy);return}
  if(unjam(dt,mag,head,px,pz,run,hit))return;
  S.vg=vg>0?vg:lerp(S.vg,vg,.5);S.psF=sF;S.y=h;if(foot)S.ph+=S.speed*dt*1.05;S.roll+=S.speed*dt;S.crank+=S.speed*dt*.55;S.stride=(S.stride||0)+S.speed*dt*.62;
@@ -209,6 +225,7 @@ function unjam(dt,mag,head,px,pz,run,hit){const mv=Math.hypot(S.x-px,S.z-pz);if(
  if(S.jam<.28)return false;S.jam=0;const hx=-Math.sin(head),hz=-Math.cos(head);if(S.t-(S.jamT||-99)>5||Math.hypot(S.x-(S.jx||0),S.z-(S.jz||0))>5){S.jams=0;S.jx=S.x;S.jz=S.z}S.jamT=S.t;S.jams++;
  if(S.jams>5){const c=crumbs[Math.min(2,crumbs.length-1)];if(c){S.x=c[0];S.z=c[1];S.y=floorAt(S.x,S.z,S.y+6);S.speed=4;S.jams=0;S.vg=0;crumbs.length=0;toast('Back on track',1);return true}}
  if(L.nearSlot(S.x,S.z)&&S.y<8){/* round the boulder or off the wall, toward open water */let b=null,bd=1e9;const k=hz<=0?-1:1;for(const o of[0,-.55,.55,-.8,.8])for(const r of[3,5]){const z=S.z+k*r,x=L.vx(z)+o*L.vw(z);let ok=true;for(let q=1;q<=6;q++){const X=lerp(S.x,x,q/6),Z=lerp(S.z,z,q/6);if(ground(X,Z)>S.y+1.2||L.SLOTROCKS.some(s=>Math.hypot(s[0]-X,s[1]-Z)<s[2]+.6))ok=false}const d=Math.abs(x-S.x)-r;if(ok&&d<bd){bd=d;b=[x-S.x,z-S.z]}}if(!b)b=[L.vx(S.z)-S.x||.1,k];const l=Math.hypot(...b)||1;S.yaw=Math.atan2(-b[0]/l,-b[1]/l);S.speed=6;S.slide=[b[0]/l,b[1]/l,.6];return true}
+ if(parkAt(S.mode,S.x,S.z)||onCurl(S.x,S.z)){/* no climbing here: roll back down and go again */const[gx,gz]=gradB(S.x,S.z,hx,hz),s=Math.hypot(gx,gz);S.yaw=s>.3?Math.atan2(gx,gz):S.yaw+2.2;S.speed=8;S.stick=undefined;S.vg=0;if(s<=.3){launch(9);S.hop=.6}return true}
  let rise=0;for(const q of[1,2,3.5,5,7])rise=Math.max(rise,ground(S.x+hx*q,S.z+hz*q)-S.y);
  if(rise>3&&S.jams%2){const[gx,gz]=grad(S.x+hx*1.6,S.z+hz*1.6),s=Math.hypot(gx,gz);if(s>.7&&(gx*hx+gz*hz)/s>.15&&!inPipe(S.x+hx*3,S.z+hz*3)){startClimb(gx/s,gz/s,s);return true}}
  if(hit&&rise<1.2){const tx=-hit[1],tz=hit[0],k=tx*hx+tz*hz>=0?1:-1;S.yaw=Math.atan2(-tx*k,-tz*k);S.speed=Math.max(S.speed,6);S.slide=[tx*k,tz*k,.45];return true}
@@ -216,29 +233,37 @@ function unjam(dt,mag,head,px,pz,run,hit){const mv=Math.hypot(S.x-px,S.z-pz);if(
 const edge=()=>{S.x=clamp(S.x,L.X0+10,L.X1-10);S.z=clamp(S.z,L.Z0+10,L.Z1-10)};
 function auto(){if(S.air||S.climb||S.grind)return;const m=pick(S.x,S.z,S.y);if(m!==S.mode){if(m==='foil')S.fy=S.wv=undefined;setMode(m)}}
 function airStep(dt,mag,dh,top,cfg){S.airT+=dt;const foot=S.mode==='foot';
- if(S.vert){const v=S.vert;v.t+=dt;S.vy-=cfg.g*dt;if(v.c){const q=v.sg||1,dx=(v.c[0]-S.x)*q,dz=(v.c[1]-S.z)*q,d=Math.hypot(dx,dz)||1;v.ux=dx/d;v.uz=dz/d;v.tx=-v.uz;v.tz=v.ux}S.x+=v.tx*v.vt*dt;S.z+=v.tz*v.vt*dt;if(v.c){const dx=S.x-v.c[0],dz=S.z-v.c[1],d=Math.hypot(dx,dz)||1;S.x=v.c[0]+dx/d*v.r;S.z=v.c[1]+dz/d*v.r}S.y+=S.vy*dt;const h=floorAt(S.x,S.z,S.y+1);S.high=Math.max(S.high,S.y-v.y0);
-    if(S.y<=Math.max(h,v.y0-.6)&&S.vy<0){const sp=Math.hypot(S.vy,v.vt);S.air=false;S.y=Math.min(S.y,floorAt(S.x,S.z,S.y+1));S.y=floorAt(S.x-v.ux*.25,S.z-v.uz*.25,S.y+1);S.x-=v.ux*.25;S.z-=v.uz*.25;S.yaw=Math.atan2(-(-v.ux*-S.vy+v.tx*v.vt),-(-v.uz*-S.vy+v.tz*v.vt));S.speed=sp*.99;S.vg=-8;S.psF=-1;S.stick=undefined;land();sfx.land()}return}
+ if(S.vert){const v=S.vert;v.t+=dt;S.vy-=cfg.g*dt;if(v.c){const q=v.sg||1,dx=(v.c[0]-S.x)*q,dz=(v.c[1]-S.z)*q,d=Math.hypot(dx,dz)||1;v.ux=dx/d;v.uz=dz/d;v.tx=-v.uz;v.tz=v.ux}S.x+=v.tx*v.vt*dt;S.z+=v.tz*v.vt*dt;if(v.c){const dx=S.x-v.c[0],dz=S.z-v.c[1],d=Math.hypot(dx,dz)||1;S.x=v.c[0]+dx/d*v.r;S.z=v.c[1]+dz/d*v.r}if(v.wide){const P=L.SPIPE;if(S.z<P.z0+2&&v.vt*v.tz<0||S.z>P.z1-2&&v.vt*v.tz>0)v.vt*=-.5}S.y+=S.vy*dt;const h=floorAt(S.x,S.z,S.y+1);S.high=Math.max(S.high,S.y-v.y0);
+    if(S.y<=(v.free?h:Math.max(h,v.y0-.6))&&S.vy<0){const sp=Math.hypot(S.vy,v.vt);S.air=false;S.y=Math.min(S.y,floorAt(S.x,S.z,S.y+1));S.y=floorAt(S.x-v.ux*.25,S.z-v.uz*.25,S.y+1);S.x-=v.ux*.25;S.z-=v.uz*.25;S.yaw=Math.atan2(-(-v.ux*-S.vy+v.tx*v.vt),-(-v.uz*-S.vy+v.tz*v.vt));S.speed=sp*.99;S.vg=-S.speed*.97;S.psF=-1;S.stick=undefined;land();sfx.land()}return}
  const rate=S.glide?1.7:foot?2.2:1.2;if(mag>.12)S.yaw+=clamp(dh,-rate*dt,rate*dt);const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
  if(S.glide)S.speed=lerp(S.speed,S.boosting?24:14.5,dt*1.6);else if(foot)S.speed=lerp(S.speed,Math.max(S.speed*.7,mag*8),dt*1.2);
- let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;[nx,nz]=W.bump(nx,nz,.6,S.y);let h=floorAt(nx,nz,S.y+.6);
+ let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;S.over=Math.max(0,(S.over||0)-dt);if(!(S.over>0))[nx,nz]=W.bump(nx,nz,.6,S.y);let h=floorAt(nx,nz,S.y+.6);const wheels=!foot&&!WATER(S.mode)&&!S.glide,pk=parkAt(S.mode,nx,nz)||onCurl(nx,nz)&&S.mode==='ebike';
+ /* skatepark country: whatever you meet, you land on it and roll */
+ if(pk&&h>S.y&&h<S.y+6&&S.airT>.12){S.x=nx;S.z=nz;S.y=h;roll();return}
  S.hop=Math.max(0,(S.hop||0)-dt);if(h>S.y+(S.hop>0?3.6:1.3)){if(foot&&S.cool<=0&&S.airT>.2&&tryClimb(nx,nz,fx,fz,1)){S.glide=false;return}nx=S.x;nz=S.z;h=floorAt(nx,nz,S.y+.6);S.speed*=.55}
  S.x=nx;S.z=nz;edge();
  if(S.glide)S.vy=lerp(S.vy,S.boosting?-9:-2.6,dt*2.6);else{S.vy-=cfg.g*dt;if(foot)S.vy=Math.max(S.vy,-28)}
  S.y+=S.vy*dt;if(S.hop>0&&S.vy>0&&S.y<h)S.y=Math.min(h,S.y+dt*34);const w=waterY(S.x,S.z),wy=w===null?-99:(S.mode==='foil'?.9:0)+(S.mode==='foil'&&!L.inLake(S.x,S.z)?0:W.waveNow(S.x,S.z,S.t)),fl=Math.max(h,wy);S.high=Math.max(S.high,S.y-fl);S.fell=Math.max(S.fell||0,S.y);
- if((foot||S.mode==='ebike'||S.mode==='rc'||S.mode==='moto')&&!S.glide&&!S.vert&&S.vy<-9&&S.y-fl<16&&S.high>18&&w===null&&S.y-fl>4){let safe=false;for(let q=1;q<=3;q++)if(waterY(S.x+fx*S.speed*q*.25,S.z+fz*S.speed*q*.25)!==null)safe=true;if(!safe){if(!foot)setMode('foot',true);S.glide=true;S.trick=null;S.vy=-6;sfx.chute();toast('Auto glider',1)}}
+ if((foot||S.mode==='ebike'||S.mode==='rc'||S.mode==='moto')&&!S.glide&&!S.vert&&S.vy<-9&&S.y-fl<16&&S.high>18&&w===null&&S.y-fl>4){let safe=false;for(let q=1;q<=3;q++)if(waterY(S.x+fx*S.speed*q*.25,S.z+fz*S.speed*q*.25)!==null)safe=true;if(!safe&&!parkAt(S.mode,S.x,S.z)){if(!foot)setMode('foot',true);S.glide=true;S.trick=null;S.vy=-6;sfx.chute();toast('Auto glider',1)}}
  if(S.glide)S.gT=(S.gT||0)+dt;else S.gT=0;
  if(S.y<=fl&&S.vy<=.5){const vy=S.vy;if(foot&&!S.glide&&w!==null&&wy>=h&&S.high>12)ev('dive',S.high);S.y=fl;S.wv=L.inLake(S.x,S.z)?W.waveNow(S.x,S.z,S.t):0;S.fy=fl-S.wv;S.fv=clamp(vy*.16,-2,0);S.air=false;S.vy=0;S.vg=0;S.psF=0;const chute=S.glide;
   if(chute){S.glide=false;S.trick=null;S.combo.push(['Smooth landing',120+Math.round((S.gT||0)*12)]);S.cool=.6}
+  if(wheels&&wy<h){S.vy=vy;roll();return}
   if(wy>=h){const big=clamp(S.high/30,.05,1.4);burst(8+big*24|0,S.x,wy+.2,S.z,{s:.35+big*.7,v:4+big*6,up:1.6,c:0xf6fbf8,l:.6+big*.4});sfx.splash(big);land();if(S.mode!=='foil'){S.fy=S.wv=undefined;setMode('foil')}S.speed=Math.max(S.speed,11)}
   else{sfx.land();burst(6,S.x,S.y+.15,S.z,{s:.35,v:3,c:dustC(),l:.5});land();if(vy<-19)S.speed*=.8;auto()}
   if(chute){ev('glide',S.gT);S.gT=0}}
 }
+/* touching down on wheels: the fall turns into speed if the slope runs your way. Land facing uphill and you simply roll back down it */
+function gradB(x,z,fx,fz){const q=.9;return[(floorAt(x+q,z,S.y+3)-floorAt(x-q,z,S.y+3))/(2*q),(floorAt(x,z+q,S.y+3)-floorAt(x,z-q,S.y+3))/(2*q)]}
+function roll(){const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),[gx,gz]=gradB(S.x,S.z),pk=parkAt(S.mode,S.x,S.z)||onCurl(S.x,S.z),lim=pk||inPipe(S.x,S.z,2)?5:1.2,sF=clamp(gx*fx+gz*fz,-lim,lim),c=1/Math.sqrt(1+sF*sF),v=S.speed*c+S.vy*sF*c,was=S.speed;S.air=false;S.high=Math.max(S.high,0);
+ if(v<-1.5&&pk){S.yaw+=Math.PI;S.speed=Math.max(-v,5);S.stick=undefined}else S.speed=clamp(Math.max(v,was*(pk?.8:.94)),0,Math.max(was,M[S.mode].b*1.25));
+ S.vg=S.speed*(v<-1.5&&pk?-sF:sF)*c;S.psF=v<-1.5&&pk?-sF:sF;S.vy=0;S.fell=0;sfx.land();burst(6,S.x,S.y+.15,S.z,{s:.35,v:3,c:dustC(),l:.5});land();auto()}
 /* ---- climbing: any steep wall will do ---- */
 function grad(x,z){const q=1.5;return[(ground(x+q,z)-ground(x-q,z))/(2*q),(ground(x,z+q)-ground(x,z-q))/(2*q)]}
 function tryClimb(nx,nz,fx,fz,mag){if(L.nearSlot(S.x,S.z)&&S.y<8)return false;/* the Narrows are for walking */if(mag<.3||inPipe(nx,nz,3))return false;const[gx,gz]=grad(nx,nz),s=Math.hypot(gx,gz);if(s<1.5)return false;const ux=gx/s,uz=gz/s;if(fx*ux+fz*uz<.25)return false;let rise=0;for(const q of[2,3.5,5,7])rise=Math.max(rise,ground(nx+ux*q,nz+uz*q)-S.y);if(rise<3.2)return false;
  startClimb(ux,uz,s);return true}
 function startClimb(ux,uz,s){S.climb={ux,uz,up:0,y0:S.y,sm:s,t0:S.t};S.jam=0;S.swim=false;S.air=false;S.glide=false;canopy.group.visible=false;S.trick=null;S.combo=[];S.speed=0;S.vy=0;S.high=0;if(S.mode!=='foot')setMode('foot',true);sfx.grab();if(!S.told){S.told=1;toast('Hammer the button to leap up',2.6)}return true}
-function climbStep(dt,ix,iy){const c=S.climb;c.leap=(c.leap??1)+dt;c.up=Math.min(c.up||0,14);const v=c.up*3.4;c.up=Math.max(0,c.up-v*dt);const[gx,gz]=grad(S.x,S.z),s=Math.hypot(gx,gz)||1,k=Math.min(1,dt*7);c.ux=lerp(c.ux,gx/s,k);c.uz=lerp(c.uz,gz/s,k);const l=Math.hypot(c.ux,c.uz)||1;c.ux/=l;c.uz/=l;c.sm=lerp(c.sm,s,Math.min(1,dt*5));
+function climbStep(dt,ix,iy){const c=S.climb;c.leap=(c.leap??1)+dt;c.up=Math.min(c.up||0,30);const v=c.up*3.4;c.up=Math.max(0,c.up-v*dt);const[gx,gz]=grad(S.x,S.z),s=Math.hypot(gx,gz)||1,k=Math.min(1,dt*7);c.ux=lerp(c.ux,gx/s,k);c.uz=lerp(c.uz,gz/s,k);const l=Math.hypot(c.ux,c.uz)||1;c.ux/=l;c.uz/=l;c.sm=lerp(c.sm,s,Math.min(1,dt*5));
  const want=v-iy*(iy>0?6:4.6),dy=want*dt,dl=ix*4.6*dt;/* move until the wall has given you that much height */
  let nx=S.x+c.uz*-dl*-1*1,nz=S.z;const rx=-c.uz,rz=c.ux;nx=S.x+rx*dl;nz=S.z+rz*dl;let run=0;const st=Math.sign(dy)*.03;for(let i=0;i<60&&Math.abs(ground(nx,nz)-(S.y))<Math.abs(dy)&&run<.9;i++){nx+=c.ux*st;nz+=c.uz*st;run+=.03}
  S.x=nx;S.z=nz;const y=ground(nx,nz);S.y=lerp(S.y,y,Math.min(1,dt*22));S.yaw=Math.atan2(-c.ux,-c.uz);S.ph+=dt*(Math.abs(want)+Math.abs(ix)*4)*1.1;S.high=S.y-c.y0;
@@ -275,6 +300,7 @@ const STAMPS=[
  {id:'narrows',t:'Hike the Narrows to the grotto',h:'Wade upstream, seventy metres down in the rock',x:L.vx(L.NTOP),z:L.NTOP+6},
  {id:'falls',t:'Find three hanging gardens',h:'Where Zion drips',kind:'gem',r:6,pts:['Emerald Pools','Weeping Rock','Court fall'].map(fallPt)},
  {id:'salt',t:'Break 200 mph on the salt',h:'Hold Boost and follow the black line',x:-300,z:-326},
+ {id:'sky',t:'Salt to sky',h:'Hit the giant quarter pipe flat out',x:-500,z:-326},
  {id:'moto',t:'Backflip the e-moto at Factory Butte',h:'Hold the stick back as you trick',x:-126,z:-108},
  {id:'gob',t:'RC car: gems among the goblins',h:'The pup gives chase',need:'rc',kind:'gem',r:3.4,pts:[[-38,-60],[-6,-98],[14,-48],[34,-122],[52,-84],[-40,-124]]},
  {id:'stars',t:'See the Milky Way over Goblin Valley',h:'Tap the time of day until it says Stars',x:10,z:-86},
@@ -328,7 +354,7 @@ function animate(dt){const m=S.mode,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=me
  player.position.set(S.x,S.y,S.z);if(S.vert)player.quaternion.slerp(qB,Math.min(1,dt*18));else player.quaternion.copy(qB);
  if(S.climb){player.position.x-=S.climb.ux*.42;player.position.z-=S.climb.uz*.42;player.position.y-=.6}
  /* spin round the middle of the body */
- const mid=m==='car'||m==='truck'?1.4:m==='dino'?2.6:m==='racer'?.7:m==='rc'?.35:.95;pivot.position.set(0,mid,0);holder.position.set(0,-mid,0);S.pop=Math.max(0,(S.pop||0)-dt);holder.scale.setScalar(1-S.pop/.28*.35);
+ const mid=m==='car'||m==='truck'?1.4:m==='dino'?2.6:m==='racer'?.7:m==='rc'?.35:.95;{const tr=m==='car'&&S.trick,q=tr?clamp(S.trick.t/S.trick.dur,0,1):0;pivot.position.set(0,mid+(tr&&Math.abs(S.trick.ax.y)<.8?Math.sin(q*Math.PI)*2.4:0),tr?2.9:0);holder.position.set(0,-mid,tr?-2.9:0)}S.pop=Math.max(0,(S.pop||0)-dt);holder.scale.setScalar(1-S.pop/.28*.35);
  let pose=null,k=0;qT.identity();
  if(S.trick){const q=S.trick;q.t+=dt;k=clamp(q.t/q.dur,0,1);const ez=k<.5?2*k*k:1-2*(1-k)*(1-k);qT.setFromAxisAngle(q.ax,q.turns*6.2832*lerp(k,ez,.45));pose=q.pose;if(q.t>=q.dur){if(S.glide){S.combo.push([q.n,q.pts]);S.trick=null}else{endTrick(q);S.trick=null;if(S.queue)doTrick()}}}
  pivot.rotation.set(0,0,S.bank);pivot.quaternion.multiply(qT);if(S.air&&m==='foot'&&!S.glide&&!S.trick&&S.vy<-8){const w=waterY(S.x+fx*3,S.z+fz*3);S.dive=lerp(S.dive,w!==null?1:.35,dt*3)}else S.dive=lerp(S.dive,0,dt*9);if(S.dive>.02){qT.setFromAxisAngle(X3,-S.dive*2.45);pivot.quaternion.multiply(qT)}
@@ -353,7 +379,7 @@ function animate(dt){const m=S.mode,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=me
  if(m==='foot'&&S.glide)S.bank=lerp(S.bank,clamp(wrap((S.stick===undefined?S.yaw:S.stick+S.ref)-S.yaw),-1,1)*.5,dt*3);else if(m==='foot')S.bank=0;
  /* shadow and wake */
  const fl=floorAt(S.x,S.z,S.y+.3),wy=waterY(S.x,S.z),gy=wy!==null?Math.max(wy===0?W.waveNow(S.x,S.z,S.t):wy,fl):fl,hh=S.y-gy;blob.visible=!S.climb&&hh<90;if(blob.visible){const q=(m==='car'?1.7:m==='truck'?1.8:m==='dino'?1.7:m==='racer'?1.3:.75)*(1+clamp(hh*.03,0,1.6));blob.scale.set(q,m==='car'?q*1.6:m==='racer'?q*3.4:m==='truck'?q*1.2:q,1);blob.position.set(S.x,gy+.06,S.z);if(S.air||WATER(m))blob.quaternion.setFromAxisAngle(X3,-1.5708);else{blob.quaternion.copy(player.quaternion);blob.rotateX(-1.5708)}blob.material.uniforms.uA.value=.45*(1-clamp(hh/90,0,.6))}
- trails(dt,m,fx,fz);towStep(dt);if(m==='car'&&S.trick)towP.quaternion.copy(qT);else towP.quaternion.identity();
+ trails(dt,m,fx,fz);towStep(dt);towAir(dt);
  {const q=sleeper,v=m!=='dino'&&Math.hypot(S.x-L.WAKE.x,S.z-L.WAKE.z)<240;q.group.visible=v;if(v){const up=woke(),y=W.land(L.WAKE.x,L.WAKE.z);q.group.position.set(L.WAKE.x,up?y:y+.30,L.WAKE.z);q.group.rotation.set(0,up?.4+Math.sin(t*.3)*.3:2.2,up?0:1.42);q.anim(q,{t:up?t:0,go:0,stride:0,roar:up&&Math.sin(t*.4)>.92?.8:0,hd:up?Math.sin(t*.5)*.15:.5})}}
  if(m==='foot'&&!S.air&&S.speed>2.5&&W.land(S.x,S.z)<-.08&&L.inSlot(S.x,S.z)&&Math.random()<dt*S.speed*2.2){puff(S.x+rand(-.3,.3),.08,S.z+rand(-.3,.3),{s:.15,v:1.3,up:1.7,c:0xf0f8f4,l:.35,vx:fx*1.5,vz:fz*1.5});if(Math.random()<.22)hiss(.12,.035,900,500,1)}
  if(m==='foil'&&!S.air&&S.speed>7&&Math.random()<dt*14*S.speed/18)puff(S.x-fx*.7,(S.wv||0)+.1,S.z-fz*.7,{s:.2,v:1.2+Math.abs(S.turn)*1.6,up:1.3,c:0xf6fbf8,l:.4,vx:-fx*2,vz:-fz*2});
@@ -417,7 +443,7 @@ function toast(m,s=1.6){$('toast').textContent=m;$('toast').style.opacity=1;toas
 function banner(a,b){$('banner').innerHTML='';const x=document.createElement('b');x.textContent=a;const y=document.createElement('span');y.textContent=b;$('banner').append(x,y);$('banner').style.opacity=1;bannerT=2.1;vrDirty=true}
 const PLACES=[['Delicate Arch',166,-186,34],['Landscape Arch',292,-206,30],['Corona Arch',388,-124,22],['Balanced Rock',236,-166,20],['Castleton Tower',496,30,46],['Jump Rock',344,-88,18],['Rainbow Bridge',103,184,30],['Cosmic Ashtray',72,104,34],['The Wave',-58,272,66],['Bryce Canyon',-206,124,86],['Checkerboard Mesa',-226,-76,34],['Angels Landing',-456,60,36],['Emerald Pools',-470,-24,24],['Weeping Rock',-362,-54,22],['Zion Tunnel',-311,-30,40],['Red Canyon',-158,8,26],['Wall of Bones',446,-344,30],['River Camp',252,18,24],['Mexican Hat',424,176,22],['The Mittens',496,250,56]];
 const zoneAt=(x,z)=>{for(const[n,a,b,r]of PLACES)if(Math.hypot(x-a,z-b)<r)return n;if(L.saltD(x,z)<4)return'Bonneville Salt Flats';if(L.factD(x,z)<6)return'Factory Butte';if(L.gobD(x,z)<8)return'Goblin Valley';if(L.slickD(x,z)<8)return'Slickrock';if(L.dinoD(x,z)<8)return'Dinosaur Country';if(x<-340&&z>-250)return z<-92?'The Narrows':'Zion Canyon';if(x>60&&z>140&&L.lakeSd(x,z)<8)return'Lake Powell';if(L.coloSd(x,z)<6)return'Colorado River';if(x>400&&z>190)return'Monument Valley';if(x>110&&x<350&&z<-125&&z>-245)return'Arches';return x>90?'Canyon Country':'Red Rock Country'};
-function hud(dt){if((toastT-=dt)<=0)$('toast').style.opacity=0;if((bannerT-=dt)<=0)$('banner').style.opacity=0;if((hudT-=dt)>0)return;hudT=.12;MM.draw();
+function hud(dt){if((toastT-=dt)<=0)$('toast').style.opacity=0;if((bannerT-=dt)<=0)$('banner').style.opacity=0;if((hudT-=dt)>0)return;hudT=XR.on?.22:.12;MM.draw();
  const z=zoneAt(S.x,S.z);if(z!==zone){zone=z;$('place').textContent=z;$('place').classList.remove('in');void $('place').offsetWidth;$('place').classList.add('in');vrDirty=true}
  const g=goal();if(g){const q=next(g),d=Math.hypot(q.x-S.x,q.z-S.z);$('gt').textContent=g.t;$('gs').textContent=`${g.pts?gotN(g)+' of '+g.pts.length:g.h} · ${Math.round(d)}\u00a0m`;$('arw').setAttribute('transform',`rotate(${(wrap(camYaw-Math.atan2(S.x-q.x,S.z-q.z))*180/Math.PI).toFixed(0)})`)}else{$('gt').textContent='Every stamp earned';$('gs').textContent='The whole state is yours'}
  $('pts').textContent=(save.score||0).toLocaleString();$('bJump').firstChild.textContent=S.climb?'Leap':S.air?'Trick':'Jump';$('bBoost').firstChild.textContent=S.climb?'Let go':S.glide?'Cut':canGlide()?'Chute':'Boost';
@@ -451,16 +477,16 @@ function controlsXR(dt){const ses=renderer.xr.getSession();if(!ses)return;input.
   if(h==='left'){if(MAP.open){if(Math.hypot(ax,ay)>.6){if(!XR.pick){XR.pick=1;const a=L.SPOTS[MAP.sel];let b=-1,bd=1e9;L.SPOTS.forEach((q,i)=>{if(i===MAP.sel)return;const dx=q.x-a.x,dz=q.z-a.z,d=Math.hypot(dx,dz),k=(dx*ax+dz*ay)/(d*Math.hypot(ax,ay));if(k>.35&&d/(k*k)<bd){bd=d/(k*k);b=i}});if(b>=0){MAP.sel=b;MAP.draw()}}}else XR.pick=0}else if(Math.hypot(ax,ay)>.15){input.x=ax;input.y=ay}if(hit(4))MAP.toggle();if(hit(5))$('goal').onclick()}
   else{if(Math.abs(ax)<.3)XR.flick=false;else if(Math.abs(ax)>.7&&!XR.flick){XR.flick=true;camYaw-=Math.sign(ax)*Math.PI/4;S.stick=undefined;recentre()}if(Math.abs(ay)>.6&&Math.abs(ax)<.5)XR.U=clamp(XR.U*(1+ay*dt),15,80);if(hit(3)){camYaw=S.yaw;recentre();S.stick=undefined}if(hit(4)){if(MAP.open)travel(MAP.sel);else doJump()}if(hit(5))boostTap()}XR.prev[h]=now}}
 const LEASH=9;function recentre(){XR.cx=S.x;XR.cz=S.z;XR.y=S.y}
-function xrFollow(dt){if(S.climb&&!XR.cl)camYaw=Math.round((S.yaw-camYaw)/(Math.PI/4))*Math.PI/4+camYaw;XR.cl=!!S.climb;if(XR.cx===undefined||Math.hypot(S.x-XR.cx,S.z-XR.cz)>70)recentre();const dx=S.x-XR.cx,dz=S.z-XR.cz,d=Math.hypot(dx,dz);if(d>LEASH){const k=Math.min(1,dt*6)*(d-LEASH)/d;XR.cx+=dx*k;XR.cz+=dz*k}XR.y=lerp(XR.y,S.y,Math.min(1,dt*(S.air?(S.glide?2:S.vy<-8?2.8:.7):2)))}
+function xrFollow(dt){if(S.climb&&!XR.cl)camYaw=Math.round((S.yaw-camYaw)/(Math.PI/4))*Math.PI/4+camYaw;XR.cl=!!S.climb;if(XR.cx===undefined||Math.hypot(S.x-XR.cx,S.z-XR.cz)>70)recentre();const dx=S.x-XR.cx,dz=S.z-XR.cz,d=Math.hypot(dx,dz);if(d>LEASH){const k=Math.min(1,dt*6)*(d-LEASH)/d;XR.cx+=dx*k;XR.cz+=dz*k}XR.y=lerp(XR.y,S.y,Math.min(1,dt*(S.vert&&S.high>14?6:S.air?(S.glide?2:S.vy<-8?2.8:.7):2)))}
 const eyeV=V(),meV=V();function clearOf(mesh,hw,hh,dt){mesh.updateWorldMatrix(true,false);eyeV.setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);mesh.worldToLocal(eyeV);let c=1;for(const u of[.5,2.2,3.6]){mesh.worldToLocal(meV.set(S.x,S.y+u,S.z));const k=eyeV.z/(eyeV.z-meV.z);if(k>0&&k<3){const x=eyeV.x+(meV.x-eyeV.x)*k,y=eyeV.y+(meV.y-eyeV.y)*k;if(Math.abs(x)<hw+.1&&Math.abs(y)<hh+.1)c=0}}const m=mesh.material;m.transparent=true;m.opacity=lerp(m.opacity,c,Math.min(1,dt*14));mesh.visible=m.opacity>.03}
 function frameRig(fr,dt){if(!XR.placed&&fr){const p=fr.getViewerPose(renderer.xr.getReferenceSpace());if(p){const m=p.transform.matrix;let fx=-m[8],fz=-m[10];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;XR.face=Math.atan2(-fx,-fz);XR.T.set(m[12]+fx*.74,clamp(m[13]-.86,.25,1),m[14]+fz*.74);XR.placed=true;recentre()}}
  const yaw=camYaw-XR.face,c=Math.cos(yaw),s=Math.sin(yaw),q=XR.U,T=XR.T;rig.scale.setScalar(q);rig.rotation.y=yaw;rig.position.set(XR.cx-q*(T.x*c+T.z*s),XR.y-q*T.y,XR.cz-q*(-T.x*s+T.z*c));stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(-.76,.98,-.3);hudM.scale.setScalar(.8);hudM.rotation.set(.18,.82,0,'YXZ');mapM.visible=MAP.open;mapM.position.set(0,.80,-.32);mapM.rotation.x=-.12;
  if(QC){QC.panel.position.set(-.76,.79,-.3);QC.panel.scale.setScalar(.7);QC.panel.rotation.set(.04,.82,0,'YXZ');QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})));clearOf(QC.panel,.35,.1,dt)}clearOf(hudM,.3,.12,dt);const far=1700/q;if(Math.abs(camera.far-far)>1){camera.near=.05;camera.far=far;camera.updateProjectionMatrix()}}
 const dim=Comfort(THREE,{camera,rig,XR,busy:()=>MAP.open});
-$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;S.started=1;XR.placed=false;XR.prev={};MAP.toggle(false);rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();renderer.xr.setFramebufferScaleFactor(1);renderer.xr.setFoveation(.2);XR.q=-1;quality(0);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});U.uCalm.value=1;U.uSea.value=swell.k=.7;ses.addEventListener('end',()=>{XR.on=false;U.uCalm.value=0;U.uSea.value=swell.k=1;dim.off();MAP.toggle(false);scene.add(camera);camera.near=.3;camera.far=3200;lens();W.lodCfg.near=46;W.lodCfg.mid=210;W.lodCfg.far=900;W.thin([1,.7,.5][FLAT.q]);F.crowd.k=[1,.7,.4][FLAT.q];camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
+$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;S.started=1;XR.placed=false;XR.prev={};MAP.toggle(false);rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();renderer.xr.setFramebufferScaleFactor(1);XR.q=-1;quality(0);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});U.uCalm.value=1;U.uSea.value=swell.k=.7;ses.addEventListener('end',()=>{XR.on=false;U.uCalm.value=0;U.uSea.value=swell.k=1;dim.off();MAP.toggle(false);scene.add(camera);camera.near=.3;camera.far=3200;lens();W.lodCfg.near=34;W.lodCfg.far=640;W.thin([1,.7,.5][FLAT.q]);F.crowd.k=[1,.7,.4][FLAT.q];camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
 /* headset detail: starts lush, and trims itself a step at a time if the frame rate sags */
-const QUAL=[[30,130,640,1,1],[22,95,480,.6,.5],[14,70,340,.38,.25]];
-function quality(q){if(XR.q===q)return;XR.q=q;const a=QUAL[q];W.lodCfg.near=a[0];W.lodCfg.mid=a[1];W.lodCfg.far=a[2];W.thin(a[3]);F.crowd.k=a[4];XR.low=0}
+const QUAL=[[34,0,640,1,1,.5],[34,0,640,.7,.6,.75],[30,0,560,.45,.3,1]];
+function quality(q){if(XR.q===q)return;XR.q=q;const a=QUAL[q];W.lodCfg.near=a[0];renderer.xr.setFoveation(a[5]);W.lodCfg.far=a[2];W.thin(a[3]);F.crowd.k=a[4];XR.low=0}
 function pace(now){XR.n=(XR.n||0)+1;if(!XR.t0){XR.t0=now;return}if(now-XR.t0<1000)return;XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now;XR.age=(XR.age||0)+1;XR.low=XR.fps<65&&XR.age>4?(XR.low||0)+1:0;if(XR.on){if(XR.low>=3&&XR.q<2){quality(XR.q+1);XR.age=1}}else{FLAT.bad=XR.fps<40&&XR.age>4&&!document.hidden&&S.started?FLAT.bad+1:0;if(FLAT.bad>=4&&FLAT.q<2){FLAT.q++;FLAT.bad=0;XR.age=1;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.75,1.3,1][FLAT.q]));W.thin([1,.7,.5][FLAT.q]);F.crowd.k=[1,.7,.4][FLAT.q]}}
  $('fps').textContent=`${XR.fps} fps${(XR.on?XR.q:FLAT.q)?' · trimmed '+(XR.on?XR.q:FLAT.q):''}\n${S.x|0}, ${S.z|0}`}
 const FLAT={q:0,bad:0};

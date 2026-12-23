@@ -127,12 +127,14 @@ void main(){peek(vW);vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz
   vec3 r=c*mix(.87,1.07,smoothstep(.48-fw,.48+fw,col));r=mix(r,r*vec3(1.14,.99,.82),smoothstep(.50,.56,pat2));r=mix(r,r*vec3(.90,.95,1.06),1.-smoothstep(.40,.46,pat2));r*=mix(1.,.86,smoothstep(.62,.66,led));r=mix(r,r*1.10+.025,smoothstep(.73,.78,col)*.6);
   r*=mix(vec3(1.),vec3(1.10,1.0,.90),smoothstep(30.,110.,vW.y));
   /* black water streaks, cracks to jam a hand in, broken ledges and grain you only see up close */
-  float fine=1.-smoothstep(150.,340.,d),kn=textureGrad(uNoise,uv*.063,gx*.063,gy*.063).g;
+  float fine=1.-smoothstep(mix(130.,60.,uCalm),mix(260.,130.,uCalm),d),kn=textureGrad(uNoise,uv*.063,gx*.063,gy*.063).g;
   float st=textureGrad(uNoise,vec2(uv.x*.050+wob*.03,uv.y*.0021+.2),gx*vec2(.050,.0021),gy*vec2(.050,.0021)).g;r*=1.-.17*smoothstep(.64,.72,st)*smoothstep(12.,70.,vW.y);
+  if(fine>.01){
   float jag=(kn-.5)*1.5+(textureGrad(uNoise,uv*.11,gx*.11,gy*.11).g-.5)*.5;
   float crack=max(seam(uv.x+jag+uv.y*.07,uv.y,5.2,13.,.40,fx),seam(uv.x*.62+uv.y*.78+jag*.6,uv.y-uv.x*.5,12.,17.,.68,fx)*.8)*fine;r=mix(r,r*vec3(.52,.51,.63),crack);
   float ly=(uv.y+wob*4.+kn*.9)/8.5,f=fract(ly),lw=(abs(gx.y)+abs(gy.y))/8.5+.008,on=smoothstep(.47,.55,textureGrad(uNoise,vec2(uv.x*.021,floor(ly)*.137),vec2(gx.x*.021,0.),vec2(gy.x*.021,0.)).r)*fine;
   r=mix(r,r*1.16+.035,on*(1.-smoothstep(.085-lw,.085+lw,f)));r=mix(r,r*vec3(.66,.65,.80),on*smoothstep(.80-lw,.80+lw,f)*.85);
+  }
   /* and laid across all of it, the layers: thick beds with thin dark partings */
   float sy=vW.y+wob*7.+pat2*2.,bed=textureGrad(uNoise,vec2(.37,sy*.0155),vec2(0.,gx.y*.0155),vec2(0.,gy.y*.0155)).r,thin=textureGrad(uNoise,vec2(.71,sy*.083),vec2(0.,gx.y*.083),vec2(0.,gy.y*.083)).r,bw=.03+(abs(gx.y)+abs(gy.y))*.04;
   r*=mix(.80,1.12,smoothstep(.5-bw,.5+bw,bed));r=mix(r,r*vec3(.70,.62,.62),smoothstep(.66,.72,thin)*fine*.8);
