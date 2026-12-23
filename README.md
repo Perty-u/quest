@@ -5,7 +5,12 @@
 - `monkey/` Monkey Motorcar
 - `truck/` Monster Valley (moved here from the root). Cartoony arcade monster truck stunt game.
   VR: left stick steer, triggers gas, A jump/trick, B boost (chute off the mountain top), right stick snap turn (click: face truck), X reset, Y steering mode, left grip + right stick table height, X/Y shrink/grow the table.
-- `ship/` Ship Game, Quest version (Rev 10)
+- `ship/` Ship Game, Quest version (Rev 13). Kept as it was; Seven Bells is the rebuild.
+- `bells/` Seven Bells, Ship Game rebuilt from scratch. Plain modules, no build step. Raise `REV` in `js/data.js` with every update.
+  `data.js` words and numbers (difficulty, foes, weapons, shipyard, story, side quests), `world.js` the map, height and waves, `shade.js` renderer and shaders, `build.js` ships, creatures and buildings, `isles.js` islands and landmarks, `combat.js` guns, enemy patterns and bosses, `voyage.js` sailing, quests, hazards, docks and the storm run, `view.js` turns state into a picture, `ui.js` menus as data plus the page version, `vr.js` the tabletop and the board that draws the same menus, `main.js` input and loop.
+  The wave sum in `world.js` is repeated in `shade.js` from the same table, so change it in `world.js` only.
+  VR: left stick steer, triggers boost, B bell, A dock, Y upgrade or menu, X map, right stick turn and size of the table, grips move the table.
+  Save key: seven-bells-1. Old Ship Game voyages do not carry over.
 - `ramblers/yosemite2/` Ramblers Yosemite 2.0, a rebuild in the Cascadia style that sits beside the original in `ramblers/yosemite/`. Same file layout as Cascadia; after changing `layout.js`, rebake with its own `tools/bake.mjs`.
 - `ramblers/utah/` Ramblers Utah, which replaces Moab on the menu (the old level is still in `ramblers/moab/`). Moab, Arches, Dinosaur, Castleton, Monument Valley, Lake Powell, the Wave, Bryce, Zion, the Narrows, the salt flats, Factory Butte and Goblin Valley in one map. Same file layout as Cascadia; after changing `layout.js`, rebake with its own `tools/bake.mjs`.
   The ground picks the ride: 4x4 on slickrock, e-moto at Factory Butte, salt racer, RC car, RAV4 and El Macho on roads, eFoil on water, eMTB elsewhere, and the allosaurus once all six fossils are found.

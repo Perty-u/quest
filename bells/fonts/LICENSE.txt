@@ -1,0 +1,4 @@
+Copyright 2020 The Grenze Gotisch Project Authors (https://github.com/Omnibus-Type/Grenze-Gotisch)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+Alegreya Sans and Grenze Gotisch are under the SIL Open Font License 1.1, https://openfontlicense.org
