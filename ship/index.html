@@ -126,6 +126,7 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 <script src="three.min.js"></script>
 <script src="../shared/controls.js"></script>
 <script src="../shared/shell.js"></script>
+<script src="../shared/pad.js"></script>
 <script>
 (()=>{'use strict';
 /* ===== helpers ===== */
@@ -302,8 +303,6 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{if(stick.id!==null)return;stick.id=e.pointerId;stick.ox=stick.x=e.clientX;stick.oy=stick.y=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}ac();e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==stick.id)return;stick.x=e.clientX;stick.y=e.clientY;const dx=stick.x-stick.ox,dy=stick.y-stick.oy,d=hyp(dx,dy),l=SR*1.2;if(d>l){stick.ox+=dx/d*(d-l);stick.oy+=dy/d*(d-l)}});
 for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(e.pointerId===stick.id)stick.id=null});
-let padP=[];
-function pad(){let p=null;try{p=[...(navigator.getGamepads?.()||[])].find(Boolean)}catch(e){}if(!p)return null;const b=p.buttons.map(b=>b.pressed),hit=i=>b[i]&&!padP[i],o={x:p.axes[0]||0,y:p.axes[1]||0};if(playing()){if(hit(0)&&docked>=0)enterPort(docked);if(hit(6)||hit(7))gale();if(hit(1)||hit(2))special();if(hit(3)&&G.pend)openPick();if(hit(9))openSheet('chart')}else if(hit(1)&&!$('sheet').hidden)closeSheet();else if(hit(0)){const a=document.activeElement;if(a&&a.tagName==='BUTTON')a.click()}else if(hit(12)||hit(13)||hit(14)||hit(15)){const v=[...document.querySelectorAll('.veil')].filter(v=>!v.hidden).pop();if(v){const l=[...v.querySelectorAll('button:not(:disabled)')].filter(x=>x.offsetParent),i=l.indexOf(document.activeElement);l[(i+(hit(13)||hit(15)?1:-1)+l.length)%l.length]?.focus()}}padP=b;if(b[15])o.x=1;if(b[14])o.x=-1;if(b[13])o.y=1;if(b[12])o.y=-1;return hyp(o.x,o.y)>.2?o:null}
 let padV=null;
 function input(){if(XR.on)return steerXR();let x=0,y=0;if(stick.id!==null){x=(stick.x-stick.ox)/SR;y=(stick.y-stick.oy)/SR}else if(padV){x=padV.x;y=padV.y}else{x=(keys.has('r')?1:0)-(keys.has('l')?1:0);y=(keys.has('d')?1:0)-(keys.has('u')?1:0)}const m=hyp(x,y);if(m>1){x/=m;y/=m}if(window.__bot)return window.__bot();const q=hyp(x,y);if(q>0){y/=K;const l=hyp(x,y);x*=q/l;y*=q/l}return[x,y]}
 /* ===== state ===== */
@@ -1121,7 +1120,7 @@ let sure=false;tap('new',()=>{if(sv&&sv.tut>1&&!sure){sure=true;$('new').textCon
 addEventListener('resize',()=>{resize();mapBox=null;if(!$('sheet').hidden)redo()});document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(AC)AC.suspend().catch(()=>{})}else if(started)ac()});addEventListener('pagehide',save);
 resize();ship.x=60;ship.y=960;cam.x=-10;cam.y=800;near.push(...islands.filter(i=>hyp(i.x-ship.x,i.y-ship.y)<1900));
 let last=performance.now();
-function tick(dt){sfxN=0;padV=pad();if(started){if(dead){dead-=dt;time+=dt;let w=0;for(const p of parts){p.life-=dt;if(p.life>0){p.x+=p.vx*dt;p.y+=p.vy*dt;parts[w++]=p}}parts.length=w;if(dead<=0){dead=.001;wreckCard()}}else if(playing()){if(boss&&!foes.includes(boss.e))endBoss();update(dt);if(wonT>0&&(wonT-=dt)<=0)winOpen()}music();hud(dt);if($('sheet').hidden&&$('pick').hidden&&$('win').hidden&&wonT<=0)notes(dt)}else{time+=dt;ship.a=-.45+Math.sin(time*.4)*.12;ship.roll=Math.sin(time*.9)*.25;ship.vx=90;ship.vy=-50}}
+function tick(dt){sfxN=0;if(started){if(dead){dead-=dt;time+=dt;let w=0;for(const p of parts){p.life-=dt;if(p.life>0){p.x+=p.vx*dt;p.y+=p.vy*dt;parts[w++]=p}}parts.length=w;if(dead<=0){dead=.001;wreckCard()}}else if(playing()){if(boss&&!foes.includes(boss.e))endBoss();update(dt);if(wonT>0&&(wonT-=dt)<=0)winOpen()}music();hud(dt);if($('sheet').hidden&&$('pick').hidden&&$('win').hidden&&wonT<=0)notes(dt)}else{time+=dt;ship.a=-.45+Math.sin(time*.4)*.12;ship.roll=Math.sin(time*.9)*.25;ship.vx=90;ship.vy=-50}}
 function loop(now){if(XR.on){last=now;requestAnimationFrame(loop);return}const dt=Math.min(.05,Math.max(0,(now-last)/1000)||.016);last=now;if(!window.__stop){pace(dt*1000);tick(dt);if($('sheet').hidden)render();else if(!calmM){const p=$('prev');if(p)preview(p)}}requestAnimationFrame(loop)}
 /* ===== ships of the age of exploration: each has its own hull and rig ===== */
 /* hull from one outline. l,w,h scale it. fore and aft lift the ends. y0 is the deck in the middle */
@@ -1419,6 +1418,12 @@ if(navigator.xr)for(const[mode,label]of[['immersive-ar','Play in your room'],['i
 for(const el of[document.querySelector('#title .go'),document.querySelector('#sheet .paper')])GameShell.row(el,()=>$('xrvr'));
 GameShell.onVRExit(()=>setTimeout(()=>{if(playing())openSheet('chart')},150));
 window.__xr={HC,MC,QC,hud:()=>hudHits,storm:()=>storm,hudM,XR,enterXR,rig,hits:()=>hits,menuM,hands};
+Pad.game({help:'Left stick: sail · A: dock · RT or LT: gust · B or X: special · Y: upgrade · Start: captain\'s cabin',
+ menu:()=>[...document.querySelectorAll('.veil')].filter(v=>!v.hidden&&v.getClientRects().length).pop()||null,
+ back(){if(!$('sheet').hidden){closeSheet();return true}if(!$('pick').hidden){$('pick').hidden=true;return true}return true},
+ pause(){if(playing())openSheet('chart')},release(){padV=null},
+ play(p){let x=p.lx,y=p.ly;if(p.held(15))x=1;if(p.held(14))x=-1;if(p.held(13))y=1;if(p.held(12))y=-1;padV=x||y?{x,y}:null;if(p.used)ac();
+  if(!playing())return;if(p.hit(0)&&docked>=0)enterPort(docked);if(p.hit(6)||p.hit(7))gale();if(p.hit(1)||p.hit(2))special();if(p.hit(3)&&G.pend)openPick()}});
 requestAnimationFrame(loop);
 })();
 </script></body></html>

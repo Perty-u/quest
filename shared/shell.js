@@ -41,5 +41,5 @@ window.GameShell=(()=>{
   return{open,show,button:btn,
    /* call once per frame; true means hold the game still */
    frozen(){return !over.hidden&&!session&&++n>3}}}
- return{row,menu,onVRExit:f=>ends.push(f)};
+ return{row,menu,inVR:()=>!!session,onVRExit:f=>ends.push(f)};
 })();

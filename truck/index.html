@@ -39,6 +39,7 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../shared/controls.js"></script>
 <script src="../shared/shell.js"></script>
+<script src="../shared/pad.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -467,16 +468,12 @@ addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(!e.repeat){if(k===
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=0);
 addEventListener("blur",()=>{for(const k in keys)keys[k]=0;input.boost=false});
 addEventListener("contextmenu",e=>e.preventDefault());
-let padPrev=[];
+let padBoost=false;
 function readInput(){
   if(renderer.xr.isPresenting)return vrInput();
-  let x=input.x,y=input.y,boost=input.boost||keys[" "];
+  let x=input.x,y=input.y,boost=input.boost||keys[" "]||padBoost;
   const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ky=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
   if(kx||ky){x=kx;y=ky}
-  let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g)}catch(e){}
-  if(gp){if(Math.hypot(gp.axes[0],gp.axes[1])>.2){x=gp.axes[0];y=gp.axes[1]}
-    const b=i=>gp.buttons[i]&&gp.buttons[i].pressed;if(b(0)||b(7))boost=true;
-    if(b(1)&&!padPrev[1])jump();padPrev[1]=b(1);if(b(3)&&!padPrev[3])chuteButton();padPrev[3]=b(3)}
   return{x,y,boost};
 }
 
@@ -660,6 +657,9 @@ if(window.claude&&claude.hot){
 $("stars").textContent=`★ 0/${stars.length}`;
 let last=performance.now(),acc=0,time=0,spin=0,hintT=0;
 const GM=GameShell.menu({title:"Monster Valley",vr:()=>$("vr")});
+Pad.game({help:'Left stick: drive · RT: gas boost · A: jump or trick · B: chute · X: reset truck · Y: steering mode · Back: camera · Start: pause',
+ release(){padBoost=false;input.x=input.y=0},
+ play(p){Pad.drive(input,p);padBoost=p.held(7);if(p.hit(0))jump();if(p.hit(1))chuteButton();if(p.hit(2))respawn();if(p.hit(3))$("steer").onclick();if(p.hit(8))$("view").click()}});
 function frame(now){
   const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;time+=dt;
   const vr=renderer.xr.isPresenting;

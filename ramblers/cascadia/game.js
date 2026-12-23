@@ -398,9 +398,9 @@ const MAP={open:false,sel:0,c:document.createElement('canvas'),big:null,toggle(v
   for(let i=0;i<620;i++){const q=(i*37)%W.tiles.length,t=W.tiles[q],pr=t.props[(i*13)%Math.max(1,t.props.length)];if(!pr)continue;x.fillStyle='#235347';const a=pr.x-L.X0,b=pr.z-L.Z0;x.beginPath();x.moveTo(a,b-9);x.lineTo(a+4,b+2);x.lineTo(a-4,b+2);x.fill()}return c},
  draw(){this.big=this.big||this.base();const c=this.c,w=c.width=1118,h=c.height=900,x=c.getContext('2d');x.fillStyle='#fbf0d9';x.fillRect(0,0,w,h);x.drawImage(this.big,0,0);const f=(s,wt=800)=>`${wt} ${s}px "National Park",Arial,sans-serif`;
   STAMPS.forEach(s=>{const a=s.x-L.X0,b=s.z-L.Z0;x.fillStyle=has(s.id)?'#d8432b':'rgba(255,248,230,.95)';x.strokeStyle='#4a2f2a';x.lineWidth=2.5;x.beginPath();for(let k=0;k<10;k++){const r=k%2?5:11,t=k*.628-1.57;x.lineTo(a+Math.cos(t)*r,b+Math.sin(t)*r)}x.closePath();x.fill();x.stroke()});
-  this.hit=[];L.SPOTS.forEach((s,i)=>{const o=s.l||[0,0],a=clamp(s.x-L.X0+o[0],90,w-120),b=clamp(s.z-L.Z0+o[1],30,h-160);x.font=f(27);const tw=x.measureText(s.n).width+30,sel=XR.on&&i===this.sel;let by=b-34;x.fillStyle=sel?'#d8432b':'#fff6e0';x.strokeStyle='#4a2f2a';x.lineWidth=3;x.beginPath();x.roundRect(a-tw/2,by-19,tw,38,9);x.fill();x.stroke();x.beginPath();x.moveTo(a-8,by+18);x.lineTo(a,by+32);x.lineTo(a+8,by+18);x.fill();x.stroke();x.fillRect(a-8,by+14,16,5);x.fillStyle=sel?'#fff6e0':'#4a2f2a';x.textAlign='center';x.textBaseline='middle';x.fillText(s.n,a,by+1);this.hit.push([a-tw/2-8,by-26,tw+16,66,i])});
+  this.hit=[];L.SPOTS.forEach((s,i)=>{const o=s.l||[0,0],a=clamp(s.x-L.X0+o[0],90,w-120),b=clamp(s.z-L.Z0+o[1],30,h-160);x.font=f(27);const tw=x.measureText(s.n).width+30,sel=(XR.on||this.pad)&&i===this.sel;let by=b-34;x.fillStyle=sel?'#d8432b':'#fff6e0';x.strokeStyle='#4a2f2a';x.lineWidth=3;x.beginPath();x.roundRect(a-tw/2,by-19,tw,38,9);x.fill();x.stroke();x.beginPath();x.moveTo(a-8,by+18);x.lineTo(a,by+32);x.lineTo(a+8,by+18);x.fill();x.stroke();x.fillRect(a-8,by+14,16,5);x.fillStyle=sel?'#fff6e0':'#4a2f2a';x.textAlign='center';x.textBaseline='middle';x.fillText(s.n,a,by+1);this.hit.push([a-tw/2-8,by-26,tw+16,66,i])});
   const a=S.x-L.X0,b=S.z-L.Z0;x.save();x.translate(a,b);x.rotate(-S.yaw);x.fillStyle='#f0a92b';x.strokeStyle='#2a1f2e';x.lineWidth=4;x.beginPath();x.moveTo(0,-20);x.lineTo(14,14);x.lineTo(0,7);x.lineTo(-14,14);x.closePath();x.stroke();x.fill();x.restore();
-  x.fillStyle='#fbf0d9';x.fillRect(0,780,w,120);x.fillStyle='#d8432b';x.fillRect(0,780,w,6);x.fillStyle='#4a2f2a';x.textAlign='left';x.font=f(46);x.fillText('CASCADIA',30,842);x.font=f(27,500);x.textAlign='right';const s=L.SPOTS[this.sel];x.fillText(XR.on?`${s.n}: ${s.s}. A to go, X to close`:`${Object.keys(save.st).length} of ${STAMPS.length} stamps. Tap a sign to go there.`,w-30,842);
+  x.fillStyle='#fbf0d9';x.fillRect(0,780,w,120);x.fillStyle='#d8432b';x.fillRect(0,780,w,6);x.fillStyle='#4a2f2a';x.textAlign='left';x.font=f(46);x.fillText('CASCADIA',30,842);x.font=f(27,500);x.textAlign='right';const s=L.SPOTS[this.sel];x.fillText(XR.on||this.pad?`${s.n}: ${s.s}. A to go, X to close`:`${Object.keys(save.st).length} of ${STAMPS.length} stamps. Tap a sign to go there.`,w-30,842);
   if(this.tex)this.tex.needsUpdate=true;const v=$('mapC');v.width=w;v.height=h;v.getContext('2d').drawImage(c,0,0)}};
 $('mapB').onclick=()=>MAP.toggle();$('mapX').onclick=()=>MAP.toggle(false);
 $('mapC').onclick=e=>{const r=e.target.getBoundingClientRect(),k=Math.min(r.width/1118,r.height/900),ox=(r.width-1118*k)/2,oy=(r.height-900*k)/2,x=(e.clientX-r.left-ox)/k,y=(e.clientY-r.top-oy)/k;let b=null,bd=1e9;for(const[a,q,w,h,i]of MAP.hit){const d=Math.hypot(Math.max(0,a-x,x-a-w),Math.max(0,q-y,y-q-h));if(d<bd){bd=d;b=i}}if(bd<26)travel(b)};
@@ -446,4 +446,19 @@ let tt=0;function title(){tt+=.0016;if(S.started)return follow(.016);const a=.55
 document.addEventListener('click',()=>{if(!document.querySelector('#gs-over:not([hidden])'))S.started=1},true);
 travel(0);S.speed=14;palette(S.x,S.z,1,S);tick(0,null,false);S.started=0;
 renderer.setAnimationLoop(frame);$('load').remove();
+/* gamepad on phones and computers */
+{let padB=false,padD=false,flick=0;
+const hold=on=>{if(on){if(!boostTap()){boostHeld=true;padB=true}}else if(padB){boostHeld=false;padB=false}};
+Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or trick · RT or X: boost or glide · LB: swap board · Y: next stamp · Back: map · Start: pause',
+ release(){hold(false);input.x=input.y=0},
+ custom(p){if(!MAP.open||Pad.shown('gs-over')){if(!MAP.open)MAP.pad=false;return false}
+  if(!MAP.pad){MAP.pad=true;MAP.draw()}
+  const ax=(p.held(15)?1:0)-(p.held(14)?1:0)||p.lx,ay=(p.held(13)?1:0)-(p.held(12)?1:0)||p.ly,m=Math.hypot(ax,ay);
+  if(m<.4)flick=0;else if(m>.6&&!flick){flick=1;const a=L.SPOTS[MAP.sel];let b=-1,bd=1e9;L.SPOTS.forEach((q,i)=>{if(i===MAP.sel)return;const dx=q.x-a.x,dz=q.z-a.z,d=Math.hypot(dx,dz),k=(dx*ax+dz*ay)/(d*m);if(k>.35&&d/(k*k)<bd){bd=d/(k*k);b=i}});if(b>=0){MAP.sel=b;MAP.draw()}}
+  if(p.hit(0)){MAP.toggle(false);travel(MAP.sel)}else if(p.hit(1)||p.hit(8)||p.hit(9))MAP.toggle(false);return true},
+ play(p){Pad.drive(input,p);if(p.used)wake();
+
+  {if(p.rx){look0=S.t;camYaw-=p.rx*2*p.dt}if(p.ry)zoomF=Math.max(.5,Math.min(5,zoomF*(1+p.ry*1.5*p.dt)))}
+  if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)){swapSkin();}
+  const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
 window.G={S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};

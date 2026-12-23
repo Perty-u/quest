@@ -59,6 +59,7 @@ canvas{display:block}
 <div id="stick"><i></i></div>
 <button id="vr">Play in VR</button>
 <script src="../../shared/shell.js"></script>
+<script src="../../shared/pad.js"></script>
 <script>
 /* Shared by all the Quest games: a labelled picture of both controllers that stays up,
    and a small labelled card beside each real controller when you look at it.
@@ -1229,6 +1230,14 @@ function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<2
  pup.traverse(o=>{if(o.isMesh)o.renderOrder=2});
  for(const root of[rider,pup,bike,foil,bus,rc,trailer,chute])root.traverse(o=>{o.frustumCulled=false})}
 const GM=GameShell.menu({title:'Ramblers Moab',vr:()=>$('vr')});
+{let padB=false;const boost=on=>{if(on){wake();if(S.climb){letGo();return}if(canPull()){openChute();return}boostHeld=true;padB=true}else if(padB){boostHeld=false;padB=false}};
+Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump · RT or X: boost · B: chute or let go · Y: next goal · Back: travel · Start: pause',
+ menu:()=>Pad.shown('travel'),back:root=>{if(root.id==='travel'){root.hidden=true;return true}},
+ release(){boost(false);input.x=input.y=0},
+ play(p){Pad.drive(input,p);if(p.used)wake();
+  if(p.rx){handT=S.t;camYaw-=p.rx*2.2*p.dt}if(p.ry)camDist=Math.max(9,Math.min(40,camDist+p.ry*18*p.dt));
+  if(p.hit(0))doJump();if(p.hit(1))letGo();if(p.hit(3))$('goal').onclick();if(p.hit(8))$('mapbtn').onclick();if(p.hit(11))camYaw=S.yaw;
+  if(p.hit(7)||p.hit(2))boost(true);else if(!p.held(7)&&!p.held(2))boost(false)}});}
 function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else if(now-XR.t0>1000){XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now}}const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;
   if(XR.on)controlsXR(dt);step(dt);animate(dt);
   if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);drawVR();}else follow(dt);

@@ -25,6 +25,7 @@ canvas{display:block}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../shared/controls.js"></script>
 <script src="../shared/shell.js"></script>
+<script src="../shared/pad.js"></script>
 <script>
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
 const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;R.xr.setReferenceSpaceType('local');document.body.prepend(R.domElement);
@@ -292,6 +293,18 @@ $('vr').onclick=async()=>{try{const ses=await navigator.xr.requestSession('immer
 // ---------- loop ----------
 GameShell.row($('card'),()=>$('vr'));
 const GM=GameShell.menu({title:'Monkey Motorcar',vr:()=>$('vr'),closed:true,hideButton:()=>!run});
+{const mark=document.createElement('div');mark.hidden=true;mark.style.cssText='position:fixed;width:34px;height:34px;margin:-17px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none;z-index:5';document.body.appendChild(mark);
+let ax=.5,ay=.45,steering=false,holding=false;const drop=()=>{if(holding){p0=null;mode='';holding=false}if(steering){steer=0;steering=false}};
+addEventListener('pointerdown',()=>mark.hidden=true);
+Pad.game({help:'Left stick: steer · Right stick: aim · A or RT: throw · hold LT or X: hold food out · B: honk · Y or RB: next tent · Start: pause',
+ menu:()=>Pad.shown('card'),release(){drop();mark.hidden=true},
+ play(p){if(!run)return;if(p.used){mark.hidden=false;ac&&ac.resume()}
+  if(p.lx){steer=p.lx;steering=true}else if(steering){steer=0;steering=false}
+  ax=Math.max(.05,Math.min(.95,ax+p.rx*.8*p.dt));ay=Math.max(.1,Math.min(.85,ay+p.ry*.8*p.dt));
+  const x=ax*innerWidth,y=ay*innerHeight;mark.style.left=x+'px';mark.style.top=y+'px';
+  if(p.hit(0)||p.hit(7))toss(x,y,0);
+  const h=p.held(6)||p.held(2);if(h){holding=true;mode='touch';p0={x,y,t:-1e9};finger={x,y:y+50}}else if(holding){holding=false;p0=null;mode=''}
+  if(p.hit(1))honkNow();if(p.hit(3)||p.hit(5))skip()}});}
 let last=performance.now(),clock=0;
 function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;GM.button.hidden=!run||!!vr;if(GM.frozen())return;clock+=dt;clockDt=dt;honk-=dt;reload[0]-=dt;reload[1]-=dt;
  QC.panel.visible=vr;if(vr)QC.update(R.xr.getCamera(cam),ctr.filter(c=>c.on&&c.src).map(c=>({hand:c.src.handedness,obj:c.ray})));else for(const k in QC.cards)QC.cards[k].mesh.visible=false;
