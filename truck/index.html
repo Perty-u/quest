@@ -15,12 +15,12 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 #msg{position:fixed;left:0;right:0;top:18%;text-align:center;font-size:28px;font-weight:900;color:#ffe14d;text-shadow:0 3px 0 #a3320b,0 0 12px #0006;pointer-events:none;opacity:0;transition:opacity .25s;padding:0 12px}
 #stick{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:#0004;border:3px solid #fff8}
 #knob{position:absolute;left:39px;top:39px;width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:0 4px 0 #0004}
-#launch{position:fixed;right:max(36px,calc(env(safe-area-inset-right) + 24px));bottom:max(196px,calc(env(safe-area-inset-bottom) + 180px));width:120px;height:46px;background:#2f6fe8;box-shadow:0 4px 0 #0004;font-weight:900;z-index:4}
-#launch.wait{background:#0007;box-shadow:none}
-#pad{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:168px;height:168px}
-#pad button{position:absolute;width:54px;height:54px;padding:0;border-radius:50%;background:#e8452c;box-shadow:0 4px 0 #0004;font-size:11px;line-height:1.1}
+#launch{display:none;position:fixed;right:max(36px,calc(env(safe-area-inset-right) + 24px));bottom:max(196px,calc(env(safe-area-inset-bottom) + 180px));width:120px;height:46px;background:#2f6fe8;box-shadow:0 4px 0 #0004;font-weight:900;z-index:4}
+#pad{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:168px;height:150px}
+#pad button{position:absolute;padding:0;border-radius:50%;box-shadow:0 4px 0 #0004;font-weight:900}
 #pad button.on{transform:translateY(3px);filter:brightness(1.3)}
-#pad #boost{left:53px;top:53px;width:62px;height:62px;background:#ffb000}
+#pad #jump{right:0;top:0;width:92px;height:92px;background:#e8452c;font-size:17px}
+#pad #boost{left:0;bottom:0;width:72px;height:72px;background:#ffb000}
 #hint{position:fixed;left:0;right:0;bottom:254px;text-align:center;font-size:13px;text-shadow:0 2px 3px #000a;pointer-events:none;padding:0 20px}
 @media (orientation:landscape){#hint{bottom:14px;padding:0 200px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -30,15 +30,12 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 <div id="hud"><span id="score">0</span><span id="stars">★ 0/28</span>
 <span class="chip"><button id="vr" hidden>Enter VR</button><button id="steer">Steer: point</button><button id="view">Camera</button><button id="reset">Reset</button></span></div>
 <div id="msg"></div>
-<div id="hint">Push the stick where you want to go. Hit a jump, then tap the red buttons to flip or roll.</div>
+<div id="hint">Push the stick where you want to go. Tap JUMP, then tap again in the air to trick. The chute works off the mountain top.</div>
 <a href="../" style="position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:5;color:#fff;font-size:12px;text-shadow:0 1px 2px #000">All games</a>
-<button id="launch">LAUNCH</button>
+<button id="launch">CHUTE</button>
 <div id="stick"><div id="knob"></div></div>
 <div id="pad">
-<button data-t="front" style="left:57px;top:0">FRONT<br>FLIP</button>
-<button data-t="back" style="left:57px;top:114px">BACK<br>FLIP</button>
-<button data-t="left" style="left:0;top:57px">ROLL<br>◀</button>
-<button data-t="right" style="left:114px;top:57px">ROLL<br>▶</button>
+<button id="jump">JUMP</button>
 <button id="boost">BOOST</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -73,7 +70,7 @@ const jumps=[
  // west: the lake jump
  J(-108,187,Math.PI,13,1,3,10,5.5), J(-108,103,0,13,1,3,10,5.5),
 ];
-const mounds=[[-13,21,4.5,3],[14,21,4.8,3.2],[-33,-6,5,3.6],[36,2,5,3.8],[-22,-30,6,4],[10,-31,6.5,4.2],[35,-36,5,4],[-36,33,4,3],[38,28,4.5,3],
+const mounds=[[-13,21,5,1.6,1],[14,21,5,1.6,1],[-33,-6,5,3.6],[36,2,5,3.8],[-22,-30,6,4],[10,-31,6.5,4.2],[35,-36,5,4],[-36,33,4.5,1.5,1],[38,28,5,1.6,1],
  [160,-40,9,6],[178,-10,7,7.5],[150,-58,8,5],[182,30,8,6],[92,-45,6,4],[88,75,5,3],[158,80,6,4],
  [-60,185,6,4],[60,190,5,3.5]];
 const boxes=[[-7,25,5,2.6,2.6,0xc8402f],[30,17,5,2.4,2.4,0x2f6fc8],[-39,13,3.4,3,2.6,0x9a4a3a],[20,-6,4,2.2,2.2,0xb8433a]];
@@ -142,9 +139,9 @@ function jumpAt(x,z){
 }
 function moundAt(x,z){
   let best=0;
-  for(const [mx,mz,r,h] of mounds){
+  for(const [mx,mz,r,h,soft] of mounds){
     const d=Math.hypot(x-mx,z-mz)+noise(x*3,z*3)*.5;
-    if(d<r) best=Math.max(best,h*smooth((r-d)/(r*.4)));
+    if(d<r) best=Math.max(best,h*smooth((r-d)/(r*(soft?.9:.4))));
   }
   return best;
 }
@@ -233,7 +230,7 @@ const plinth=new THREE.Group();world.add(plinth);plinth.visible=false;
     list.forEach(([x,y,z,s,r,sy],i)=>{d.position.set(x,y,z);d.rotation.set(0,r,0);d.scale.set(s,s*(sy||1),s);d.updateMatrix();im.setMatrixAt(i,d.matrix)});
     im.castShadow=im.receiveShadow=true;world.add(im)};
   const rocks=[],trees=[];
-  for(const [mx,mz,r,h] of mounds) for(let i=0;i<7;i++){const a=rnd()*6.3,q=r*(.55+rnd()*.35),x=mx+Math.cos(a)*q,z=mz+Math.sin(a)*q;rocks.push([x,hills(x,z)+.5,z,.7+rnd()*1.1,rnd()*6,1.1])}
+  for(const [mx,mz,r,h,soft] of mounds) for(let i=0;i<7;i++){const a=rnd()*6.3,q=r*(.55+rnd()*.35),x=mx+Math.cos(a)*q,z=mz+Math.sin(a)*q;rocks.push([x,hills(x,z)+.5,z,(.7+rnd()*1.1)*(soft?.4:1),rnd()*6,1.1])}
   for(let i=0;i<1100;i++){
     const x=-86+rnd()*172,z=-76+rnd()*124, h=hills(x,z);
     let trail=99; for(const s of trails) trail=Math.min(trail,segDist(x,z,s));
@@ -407,40 +404,54 @@ const S={x:0,y:0,z:28,yaw:Math.PI,vx:0,vz:0,vy:0,air:false,airT:0,pitch:0,roll:0
 let score=0,got=0,best=0;try{best=+localStorage.getItem("mvBest")||0}catch(e){}
 function say(t,ms=1500){msgText=t;const m=$("msg");m.textContent=t;m.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>m.style.opacity=0,ms)}
 function addScore(n){score+=n;$("score").textContent=score.toLocaleString();if(score>best){best=score;try{localStorage.setItem("mvBest",best)}catch(e){}}}
-let cool=0,squatT=0,cut=false,takeoff=0,rc=false;
-function respawn(x=0,z=28,yaw=Math.PI){rideY=0;squatT=0;cut=false;chute.visible=false;Object.assign(S,{x,z,y:ground(x,z),yaw,vx:0,vz:0,vy:0,air:false,pitch:0,roll:0,flip:0,rollT:0,flipGoal:0,rollGoal:0,crash:0,airT:0})}
+let cut=false,takeoff=0,rc=false,boosting=false;
+let tk=null,queued=false,combo=0,lastTrick=-1,summit=false;
+function respawn(x=0,z=28,yaw=Math.PI){rideY=0;cut=false;tk=null;queued=false;summit=false;combo=0;chute.visible=false;Object.assign(S,{x,z,y:ground(x,z),yaw,vx:0,vz:0,vy:0,air:false,pitch:0,roll:0,flip:0,rollT:0,flipGoal:0,rollGoal:0,crash:0,airT:0})}
 respawn();
 
 /* ---------- input ---------- */
 const input={x:0,y:0,boost:false},keys={};
-function trick(t){
-  if(chute.visible){if(stunt<=0){stunt=1.1;const n=stuntN++%3;say(["Canopy spin!","Pendulum swing!","Corkscrew!"][n],900);addScore(50)}return}
-  if(!S.air||S.crash){say("Get some air first!",800);return}
-  const T=Math.PI*2;
-  if(t==="front")S.flipGoal-=T; if(t==="back")S.flipGoal+=T;
-  if(t==="left")S.rollGoal-=T; if(t==="right")S.rollGoal+=T;
+/* the Ramblers Moab truck: one button jumps, then tricks; tap again mid-trick to chain */
+const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],CORKB=[.84,.32,-.44],DBL=[.55,.8,.24];
+const TRICKS=[["Barrel roll!",200,Z,1,.6],["Truck backflip!",250,X,1,.65],["Monster 360!",160,Y,1,.55],["Corked monster flip!",320,CORKB,1,.7],["Double cork monster!",480,DBL,2,.85]];
+const trickQ=new THREE.Quaternion(),baseQ=new THREE.Quaternion(),eul=new THREE.Euler(),UP=new THREE.Vector3(0,1,0);
+function doTrick(){
+  if(tk){queued=true;return}
+  let i;do{i=(Math.random()*TRICKS.length)|0}while(i===lastTrick);lastTrick=i;
+  const[n,pts,ax,turns,dur]=TRICKS[i];
+  tk={n,pts,ax:new THREE.Vector3(-ax[0],ax[1],-ax[2]).normalize(),turns,dur,t:0}; // this truck faces +z
 }
-document.querySelectorAll("#pad button[data-t]").forEach(b=>{
-  b.addEventListener("pointerdown",e=>{e.preventDefault();b.classList.add("on");trick(b.dataset.t)});
-  for(const ev of["pointerup","pointercancel","pointerleave"])b.addEventListener(ev,()=>b.classList.remove("on"));
-});
-/* one button: launch on the ground, parachute in the air */
+function airLeft(){const h=Math.max(0,S.y-ground(S.x,S.z));return(S.vy+Math.sqrt(S.vy*S.vy+2*G*h))/G}
+function trickTick(dt){
+  trickQ.identity();if(!tk)return;
+  tk.t+=dt;const q=Math.min(1,tk.t/tk.dur),e=q*q*(3-2*q);
+  if(q<1){trickQ.setFromAxisAngle(tk.ax,e*Math.PI*2*tk.turns);return}
+  if(!S.air)return;
+  const k=tk;tk=null;const n=++combo,pts=k.pts*Math.min(n,4);addScore(pts);say((n>1?k.n+" x"+n+" combo":k.n)+"  +"+pts);
+  if(queued){queued=false;if(airLeft()>.55)doTrick()}
+}
+function jump(){
+  if(S.air){
+    if(chute.visible){if(stunt<=0){stunt=1.1;const n=stuntN++%3;say(["Canopy spin!","Pendulum swing!","Corkscrew!"][n],900);addScore(60)}}
+    else doTrick();
+    return;
+  }
+  S.air=true;S.airT=0;S.vy=boosting?25:20;takeoff=S.y;summit=onSummit();combo=0;queued=false;S.y+=.3;puff(S.x,S.y,S.z,8);
+}
+const onSummit=()=>S.x<MT.x1&&S.y>=74;
+const canPull=()=>S.air&&summit&&!chute.visible&&S.y-ground(S.x,S.z)>5;
+function chuteButton(){
+  if(chute.visible){chute.visible=false;cut=true;say("Chute cut!",700)}
+  else if(canPull())openChute();
+  else if(S.air&&!summit)say("Chute only works off the mountain top",1200);
+}
 try{rc=localStorage.getItem("mvRC")==="1"}catch(e){}
 function setSteer(v){rc=v;$("steer").textContent=rc?"Steer: RC":"Steer: point";try{localStorage.setItem("mvRC",rc?"1":"0")}catch(e){}}
 setSteer(rc);
 $("steer").onclick=()=>{setSteer(!rc);say(rc?"RC steering: left is always the truck's left":"Point steering: push where you want to go",2200)};
-function action(){
-  if(S.crash)return;
-  if(S.air){
-    if(chute.visible){chute.visible=false;cut=true;say("Chute cut!",700)}
-    else if(S.y-ground(S.x,S.z)>5){openChute()}
-    return;
-  }
-  if(cool>0||squatT>0){if(cool>0)say("Launch in "+Math.ceil(cool)+"s",700);return}
-  squatT=.55;cool=7;
-}
-function openChute(){chute.visible=true;chute.scale.setScalar(.15);cut=false;S.flip=S.flipGoal=wrap(S.flip);S.rollT=S.rollGoal=wrap(S.rollT);S.flipGoal=S.rollGoal=0;say("PARACHUTE!",900)}
-$("launch").addEventListener("pointerdown",e=>{e.preventDefault();action()});
+function openChute(){chute.visible=true;chute.scale.setScalar(.15);cut=false;tk=null;queued=false;say("PARACHUTE!",900)}
+$("launch").addEventListener("pointerdown",e=>{e.preventDefault();chuteButton()});
+$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
 const bb=$("boost");
 bb.addEventListener("pointerdown",e=>{e.preventDefault();bb.setPointerCapture(e.pointerId);input.boost=true;bb.classList.add("on")});
 for(const ev of["pointerup","pointercancel","lostpointercapture"])bb.addEventListener(ev,()=>{input.boost=false;bb.classList.remove("on")});
@@ -450,7 +461,7 @@ function endStick(e){if(e.pointerId!==sid)return;sid=null;input.x=input.y=0;knob
 stick.addEventListener("pointerdown",e=>{e.preventDefault();sid=e.pointerId;stick.setPointerCapture(sid);moveStick(e)});
 stick.addEventListener("pointermove",e=>{if(e.pointerId===sid)moveStick(e)});
 for(const ev of["pointerup","pointercancel","lostpointercapture"])stick.addEventListener(ev,endStick);
-addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(!e.repeat){const t={i:"front",k:"back",j:"left",l:"right"}[k];if(t)trick(t);if(k==="e")action()}keys[k]=1;if(k.startsWith("arrow")||k===" ")e.preventDefault()});
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(!e.repeat){if(k==="j")jump();if(k==="e")chuteButton()}keys[k]=1;if(k.startsWith("arrow")||k===" ")e.preventDefault()});
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=0);
 addEventListener("blur",()=>{for(const k in keys)keys[k]=0;input.boost=false});
 addEventListener("contextmenu",e=>e.preventDefault());
@@ -463,7 +474,7 @@ function readInput(){
   let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g)}catch(e){}
   if(gp){if(Math.hypot(gp.axes[0],gp.axes[1])>.2){x=gp.axes[0];y=gp.axes[1]}
     const b=i=>gp.buttons[i]&&gp.buttons[i].pressed;if(b(0)||b(7))boost=true;
-    [[3,"front"],[1,"right"],[2,"left"],[4,"back"]].forEach(([i,t])=>{if(b(i)&&!padPrev[i])trick(t);padPrev[i]=b(i)});if(b(5)&&!padPrev[5])action();padPrev[5]=b(5)}
+    if(b(1)&&!padPrev[1])jump();padPrev[1]=b(1);if(b(3)&&!padPrev[3])chuteButton();padPrev[3]=b(3)}
   return{x,y,boost};
 }
 
@@ -478,10 +489,7 @@ $("reset").onclick=()=>respawn();
 /* ---------- physics ---------- */
 const G=28;
 function step(dt,inp){
-  if(S.crash>0){
-    S.crash-=dt;S.rollT+=dt*(S.crash>.8?6:0);S.vx*=.97;S.vz*=.97;
-    if(S.crash<=0){S.crash=0;S.flip=S.flipGoal=S.rollT=S.rollGoal=0}
-  }
+  boosting=!!inp.boost;
   const mag=Math.min(1,Math.hypot(inp.x,inp.y)),sf=Math.sin(S.yaw),cf=Math.cos(S.yaw);
   let speed=S.vx*sf+S.vz*cf, lat=S.vx*cf-S.vz*sf;
   if(!S.air){
@@ -509,8 +517,6 @@ function step(dt,inp){
     bank=lerp(bank,clamp(turn,-1,1)*.45,Math.min(1,dt*6));
     const k=Math.min(1,dt*2.5),sp=inp.boost?20:14;S.vx+=(Math.sin(S.yaw)*sp-S.vx)*k;S.vz+=(Math.cos(S.yaw)*sp-S.vz)*k;
   }else bank=lerp(bank,0,Math.min(1,dt*6));
-  if(squatT>0&&!S.air){squatT-=dt;S.vx*=Math.pow(.2,dt);S.vz*=Math.pow(.2,dt);
-    if(squatT<=0){squatT=0;S.air=true;S.airT=0;S.vy=37;takeoff=S.y;S.y+=.15;puff(S.x,S.y,S.z,22,0xe7b987,6);say("LAUNCH!",900)}}
   for(const s of[-1,1]){const ax=ARCH.x+s*ARCH.r,dx=S.x-ax,dz=S.z-ARCH.z,d=Math.hypot(dx,dz);if(d<3.4&&d>.01&&S.y<16){S.x=ax+dx/d*3.4;S.z=ARCH.z+dz/d*3.4;S.vx*=.3;S.vz*=.3}}
   let nx=clamp(S.x+S.vx*dt,EDGE.x0+6,EDGE.x1-6), nz=clamp(S.z+S.vz*dt,EDGE.z0+13,EDGE.z1-6);
   {const dx=nx-HOLE.x,dz=nz-HOLE.z,d=Math.hypot(dx,dz),m=HOLE.r+3.5;if(d<m){nx=HOLE.x+dx/(d||1)*m;nz=HOLE.z+dz/(d||1)*m;const into=S.vx*dx/(d||1)+S.vz*dz/(d||1);if(into<0){S.vx-=into*dx/(d||1);S.vz-=into*dz/(d||1)}}}
@@ -523,10 +529,10 @@ function step(dt,inp){
   S.x=nx;S.z=nz;rideY=S.y;
   const pred=S.y+(S.vy-G*dt)*dt;
   if(pred>gh+.03){
-    if(!S.air){S.air=true;S.airT=0;takeoff=S.y;squatT=0;if(S.vy>4)S.vy*=1.12}
+    if(!S.air){S.air=true;S.airT=0;takeoff=S.y;summit=onSummit();combo=0;queued=false;if(S.vy>4)S.vy*=1.12}
     S.airT+=dt;S.vy-=G*dt;S.y=pred;
     if(chute.visible)S.vy+=(-5.5-S.vy)*Math.min(1,dt*4);
-    else if(!cut&&!S.crash&&S.vy<-9&&takeoff-gh>18&&S.y-gh>8)openChute();   // drove off something tall
+    else if(summit&&!cut&&S.vy<-9&&takeoff-gh>18&&S.y-gh>8)openChute();   // drove off something tall
   }else{
     if(S.air) land();
     const nvy=(gh-S.y)/dt;
@@ -542,29 +548,21 @@ function step(dt,inp){
     S.roll+=(clamp(Math.atan2(hl-hr,4),-.5,.5)-S.roll)*k;
   }else{
     S.pitch+=(clamp(S.vy*.025,-.35,.4)-S.pitch)*dt*2;S.roll*=1-dt*2;
-    S.flip+=clamp(S.flipGoal-S.flip,-7.5*dt,7.5*dt);
-    S.rollT+=clamp(S.rollGoal-S.rollT,-7.5*dt,7.5*dt);
-  }
+      }
   if(S.y<-1.2&&inRiver(S.x,S.z)){puff(S.x,-1,S.z,25,0xdff4ff,5);say("SPLASH!");respawn(-40,-8,-Math.PI/2);return}
   if(S.y<-1.2&&inLake(S.x,S.z)){puff(S.x,-1,S.z,25,0xdff4ff,5);say("SPLASH!");respawn(-66,145,Math.PI/2);return}
   // tunnel
   if(Math.hypot(S.x-TUN.x,S.z-(TUN.z+3))<3.8&&!S.air){respawn(0,-61,0);S.vz=26;say("TUNNEL → SUMMIT!");addScore(250)}
 }
 function land(){
-  const air=S.airT,floated=chute.visible;chute.visible=false;cut=false;
+  const air=S.airT,floated=chute.visible;chute.visible=false;cut=false;summit=false;
   if(floated){addScore(300);say("Soft landing  +300");puff(S.x,S.y,S.z,10,0xe7b987,5);S.squash=.4}
-  else if(!S.crash){
-    const off=Math.max(Math.abs(wrap(S.flip)),Math.abs(wrap(S.rollT)));
-    if(off>1.0){S.crash=1.5;say("WIPEOUT!");puff(S.x,S.y,S.z,18,0xe7b987,5);S.flipGoal=S.flip=wrap(S.flip);S.rollGoal=S.rollT=wrap(S.rollT);return}
-    const T=Math.PI*2,f=Math.round(Math.abs(S.flip)/T),r=Math.round(Math.abs(S.rollT)/T);
-    if(air>.45){
-      const pts=Math.round((air*100+(f+r)*500)*Math.max(1,f+r)/10)*10;addScore(pts);
-      const names=[];if(f)names.push((f>1?f+"× ":"")+(S.flip>0?"BACKFLIP":"FRONT FLIP"));if(r)names.push((r>1?r+"× ":"")+"BARREL ROLL");
-      say((names.join(" + ")||(air>1.3?"HUGE AIR":"AIR"))+"  +"+pts);
-    }
-  }
+  else if(tk){
+    if(tk.t/tk.dur>.78){const p=tk.pts*Math.min(++combo,4);addScore(p);say(tk.n+"  +"+p)}
+    else{say("Sketchy!");S.vx*=.35;S.vz*=.35;puff(S.x,S.y+.6,S.z,18,0xe7b987,5)}
+  }else if(air>1.2&&!combo){addScore(40);say("Big air!  +40")}
+  tk=null;queued=false;combo=0;
   if(air>.25){puff(S.x,S.y,S.z,10,0xe7b987,5);S.squash=Math.min(1,air)}
-  S.flip=S.flipGoal=S.rollT=S.rollGoal=0;
 }
 function toys(dt){
   const sp=Math.hypot(S.vx,S.vz);
@@ -587,19 +585,20 @@ function toys(dt){
 }
 
 /* ---------- VR: the valley as a tabletop model (Quest) ---------- */
-const VRS=.01;let tableY=.6,vrPrev={},vrText="",msgText="";
+const VRS=.01;let turn=0,tableY=.6,vrPrev={},vrText="",msgText="";
 renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType("local-floor");
 const boardCanvas=document.createElement("canvas");boardCanvas.width=1024;boardCanvas.height=256;
 const boardTex=new THREE.CanvasTexture(boardCanvas);
 const board=new THREE.Mesh(new THREE.PlaneGeometry(.9,.225),new THREE.MeshBasicMaterial({map:boardTex,transparent:true,fog:false}));
 board.visible=false;scene.add(board);
 const QC=QuestControls(THREE,scene,{width:.62});QC.panel.visible=false;QC.panel.rotation.x=-1;
-QC.set({left:{stick:'Drive',trigger:'Boost',grip:'Steering mode',upper:'Table up',lower:'Table down'},right:{stick:'Flip and roll',trigger:'Boost',grip:'Boost',upper:'Reset truck',lower:'Launch / chute'}});
+QC.set({left:{stick:'Drive',trigger:'Boost',grip:'Hold: stick sets table height',upper:'Steering mode',lower:'Reset truck'},right:{stick:'Tap: turn. Click: face truck',trigger:'Boost',upper:'Chute (mountain top)',lower:'Jump and trick'}});
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);scene.add(c);c.addEventListener("connected",e=>c.userData.side=e.data.handedness);c.addEventListener("disconnected",()=>c.userData.side=null);
   c.add(new THREE.Mesh(new THREE.SphereGeometry(.012,10,8),new THREE.MeshBasicMaterial({color:0xffd25e,fog:false})));c.visible=false;return c});
-function placeTable(){world.position.set(0,tableY,-HOLE.z*VRS);board.position.set(0,tableY+.55,-1.75);QC.panel.position.set(0,tableY+.02,-.34)}
+// the player sits at the centre of the hole; the whole valley turns round that spot
+function placeTable(){world.rotation.y=turn;world.position.set(-HOLE.z*VRS*Math.sin(turn),tableY,-HOLE.z*VRS*Math.cos(turn));board.position.set(0,tableY+.55,-1.75);QC.panel.position.set(0,tableY+.02,-.34)}
 function drawBoard(){
-  const msg=$("msg").style.opacity=="1"?msgText:"",ready=cool>0?"Launch in "+Math.ceil(cool)+"s":"Launch ready (A)",t=score+"|"+got+"|"+msg+"|"+ready+rc;if(t===vrText)return;vrText=t;
+  const msg=$("msg").style.opacity=="1"?msgText:"",ready=canPull()?"B: pull the chute":"A: jump and trick",t=score+"|"+got+"|"+msg+"|"+ready+rc;if(t===vrText)return;vrText=t;
   const c=boardCanvas.getContext("2d");c.clearRect(0,0,1024,256);c.textAlign="center";
   c.fillStyle="rgba(0,0,0,.55)";c.fillRect(112,0,800,196);
   c.fillStyle="#fff";c.font="bold 64px system-ui";c.fillText(score.toLocaleString()+"   \u2605 "+got+"/"+stars.length,512,80);
@@ -608,28 +607,29 @@ function drawBoard(){
 }
 function vrMode(on){
   world.scale.setScalar(on?VRS:1);
-  if(on)placeTable();else world.position.set(0,0,0);
+  turn=0;if(on)placeTable();else{world.position.set(0,0,0);world.rotation.y=0}
   backdrop.forEach(m=>m.visible=!on);plinth.visible=board.visible=QC.panel.visible=on;
   if(!on)for(const k in QC.cards)QC.cards[k].mesh.visible=false;
   sun.castShadow=!on; // shadows off in the headset to hold frame rate
   camera.near=on?.02:1;camera.updateProjectionMatrix();vrText="";
 }
 function vrInput(){
-  let x=0,y=0,boost=false;
-  for(const src of renderer.xr.getSession().inputSources){
-    const g=src.gamepad;if(!g)continue;
-    const ax=g.axes[2]||0,ay=g.axes[3]||0,b=i=>!!(g.buttons[i]&&g.buttons[i].pressed);
+  let x=0,y=0,boost=false,lift=false;
+  const srcs=[...renderer.xr.getSession().inputSources].filter(s=>s.gamepad).sort((a,b)=>a.handedness<b.handedness?-1:1);
+  for(const src of srcs){
+    const g=src.gamepad,ax=g.axes[2]||0,ay=g.axes[3]||0,b=i=>!!(g.buttons[i]&&g.buttons[i].pressed);
     const once=(k,v,f)=>{if(v&&!vrPrev[k])f();vrPrev[k]=v};
+    if(b(0))boost=true;
     if(src.handedness==="left"){
       if(Math.hypot(ax,ay)>.18){x=ax;y=ay}
-      if(b(0))boost=true;
-      once("g",b(1),()=>$("steer").onclick());
-      if(b(4))tableY=Math.max(.2,tableY-.005);if(b(5))tableY=Math.min(1.4,tableY+.005);placeTable();
+      lift=b(1);
+      once("x",b(4),()=>respawn());once("y",b(5),()=>$("steer").onclick());
     }else{
-      if(b(0)||b(1))boost=true;
-      const d=Math.hypot(ax,ay)<.7?"":Math.abs(ax)>Math.abs(ay)?(ax>0?"right":"left"):(ay<0?"front":"back");
-      if(!d)vrPrev.stick="";else if(!vrPrev.stick){trick(d);vrPrev.stick=d}
-      once("a",b(4),()=>action());once("b",b(5),()=>respawn());
+      if(Math.abs(ax)<.3)vrPrev.flick=false;
+      else if(Math.abs(ax)>.7&&!vrPrev.flick){vrPrev.flick=true;turn+=Math.sign(ax)*Math.PI/4;placeTable()}
+      if(lift&&Math.abs(ay)>.5){tableY=clamp(tableY-Math.sign(ay)*.005,.2,1.4);placeTable()}
+      once("click",b(3),()=>{turn=Math.PI-Math.atan2(S.x-HOLE.x,S.z-HOLE.z);placeTable()});
+      once("a",b(4),()=>jump());once("b",b(5),()=>chuteButton());
     }
   }
   return{x,y,boost};
@@ -656,20 +656,16 @@ function frame(now){
   const vr=renderer.xr.isPresenting;
   if(vr)QC.update(renderer.xr.getCamera(camera),hands.filter(c=>c.userData.side).map(c=>({hand:c.userData.side,obj:c})));
   // stick directions follow where you're looking from, on screen or walking round the table
-  camRight.setFromMatrixColumn((vr?renderer.xr.getCamera(camera):camera).matrixWorld,0);camRight.y=0;camRight.normalize();camFwd.set(camRight.z,0,-camRight.x);
+  camRight.setFromMatrixColumn((vr?renderer.xr.getCamera(camera):camera).matrixWorld,0);camRight.y=0;camRight.normalize();if(vr)camRight.applyAxisAngle(UP,-turn);camFwd.set(camRight.z,0,-camRight.x);
   const inp=readInput();if(inp.x||inp.y||inp.boost)hintT+=dt;if(hintT>6)$("hint").style.display="none";acc+=dt;while(acc>1/120){step(1/120,inp);acc-=1/120}
   toys(dt);
   sun.position.set(S.x+40,Math.max(70,S.y+70)+40,S.z+60);sun.target.position.set(S.x,0,S.z);
   truck.position.set(S.x,S.y,S.z);truck.rotation.y=S.yaw;
-  pivot.rotation.set(-(S.pitch+S.flip),0,S.roll+S.rollT-bank*.6,"YXZ");
+  trickTick(dt);pivot.quaternion.copy(baseQ.setFromEuler(eul.set(-S.pitch,0,S.roll-bank*.6,"YXZ"))).multiply(trickQ);
   S.squash*=Math.pow(.01,dt);
-  // squat: the body sinks while the wheels stay planted, then everything springs out
-  const crouch=squatT>0?smooth((.55-squatT)/.35)*1.15:0,spring=S.air&&S.airT<.6&&S.vy>15?(.6-S.airT)*1.5:0;
-  body.position.y=-2-Math.sin(time*22)*S.squash*.35-crouch+spring*.5;
-  wheels.forEach(w=>w.position.y=1.25+crouch-spring);
-  if(cool>0)cool=Math.max(0,cool-dt);
-  {const b=$("launch"),label=chute.visible?"CUT CHUTE":S.air&&S.y-ground(S.x,S.z)>5?"CHUTE":cool>0?"LAUNCH "+Math.ceil(cool):"LAUNCH";
-   if(b.textContent!==label)b.textContent=label;b.classList.toggle("wait",label.startsWith("LAUNCH "))}
+  body.position.y=-2-Math.sin(time*22)*S.squash*.35;
+  {const b=$("launch"),show=chute.visible||canPull();b.style.display=show?"block":"none";const t=chute.visible?"CUT CHUTE":"CHUTE";if(b.textContent!==t)b.textContent=t;
+   const j=$("jump"),l=S.air?"TRICK":"JUMP";if(j.textContent!==l)j.textContent=l}
   if(chute.visible){chute.scale.setScalar(Math.min(1,chute.scale.x+dt*3));const k=stunt>0?1-stunt/1.1:0,e=smooth(k),n=(stuntN-1)%3;if(stunt>0)stunt-=dt;
     chute.rotation.y=n===0&&stunt>0?e*Math.PI*4:n===2&&stunt>0?e*Math.PI*2:0;
     chute.rotation.z=-bank*.8+Math.sin(time*2)*.05+(stunt>0&&n===1?Math.sin(k*Math.PI*2)*.9:0)}
