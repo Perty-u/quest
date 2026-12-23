@@ -200,16 +200,22 @@ const RAMPS_AT=[[55,12,3.14],[-60,-72,1.57],[-226,70,0],[-60,183,1.57]];
 const rubi=(x,z)=>sm(108,128,x)*sm(-14,8,z);
 const rubicon=(x,z)=>x>118&&z>0;
 const POOL={x:9999,z:9999,r:1,y:-9};const inPool=()=>false;
-const PIPE={R:16,H:13,hx:W-24,hz:D-24,c:34};
-function rimD(x,z){const qx=Math.abs(x)-(PIPE.hx-PIPE.c),qz=Math.abs(z)-(PIPE.hz-PIPE.c);return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-PIPE.c}
+const PIPE={R:12,H:11,segs:[{s:'S',a:-170,b:90},{s:'W',a:-130,b:-10},{s:'E',a:-110,b:5}]};
+for(const q of PIPE.segs){q.nx=q.s==='E'?1:q.s==='W'?-1:0;q.nz=q.s==='S'?1:0;q.foot=(q.s==='S'?D:W)-30}
+/* d: how far past the foot of the pipe, w: how much pipe there is here */
+function pipeAt(x,z){for(const q of PIPE.segs){const d=x*q.nx+z*q.nz-q.foot;if(d<-16)continue;const a=q.s==='S'?x:z;if(a<q.a-10||a>q.b+10)continue;return{q,d,a,w:sm(q.a-10,q.a+2,a)*(1-sm(q.b-2,q.b+10,a))}}return null}
+const PK=.965,PN=1-Math.sqrt(1-PK*PK),prof=d=>PIPE.H*(1-Math.sqrt(1-Math.pow(clamp(d/PIPE.R,0,1)*PK,2)))/PN;
 function height(x,z){
-  const d=rimD(x,z);let h=land0(x,z);
-  if(d>-26)h=lerp(h,(noise(x*.04,z*.04)-.5)*1.2,sm(-26,-4,d));
-  if(d>0){const t=Math.min(1,d/PIPE.R);h+=(PIPE.H+(noise(x*.035,z*.035)-.5)*5)*Math.pow(t,2.4);if(d>PIPE.R)h+=(noise(x*.11,z*.11)-.3)*3*sm(PIPE.R,PIPE.R+4,d)}
+  let h=land0(x,z);const p=pipeAt(x,z);
+  if(p){const{d,w}=p;let v=lerp(h,(noise(x*.04,z*.04)-.5)*.8,sm(-16,-3,d));
+    if(d>0)v+=prof(d);
+    if(d>PIPE.R)v+=sm(PIPE.R+1,PIPE.R+17,d)*(11+fbm(x*.05,z*.05)*14);
+    h=lerp(h,v,w)}
   return h}
 function land0(x,z){
   let h=(fbm(x*.022,z*.022)-.5)*5+(fbm(x*.06,z*.06)-.5)*1.6;
-  h+=sm(-132,-196,z)*(28+fbm(x*.035,z*.035)*30);
+  h+=sm(-132,-215,z)*(28+fbm(x*.035,z*.035)*30);
+  h+=sm(W-18,W,Math.abs(x))*24+sm(D-18,D,Math.abs(z))*(z>0?16:22);
   h+=14*Math.exp(-((x+120)**2+(z+138)**2)/1100);
   const ld=lakeD(x,z); h=lerp(h,-5.5,sm(4,-10,ld)); if(ld>=4&&ld<18) h=lerp(.25,h,sm(4,18,ld));
   for(const w of WALLS){if(x>w.x0-3&&x<w.x1+3&&z<w.zOut&&z>w.back-30){const cs=1-sm(0,w.zOut-w.zIn,z-w.zIn),side=sm(w.x0-3,w.x0+1,x)*(1-sm(w.x1-1,w.x1+3,x)),back=sm(w.back-30,w.back+10,z),k=cs*side*back;h=Math.max(h,w.h*k+(noise(x*.2,z*.2)-.5)*1.2*k)}}
@@ -264,11 +270,11 @@ function groundColor(x,z,h,c){
   const ld=lakeD(x,z);if(ld<9&&h<1.4)c.copy(sand);
   if(h<LAKE.y-.05&&ld<4){const dp=LAKE.y-h;c.copy(bedA).lerp(bedB,sm(.2,2,dp)).lerp(bedC,sm(2.4,5,dp))}
   if(pd<2.6&&slope<1.1&&h>LAKE.y)c.lerp(dirt,(1-sm(1.6,2.6,pd))*(rb>.5?.55:.9));
-  const rd=rimD(x,z);
-  if(rd>-3){const wob=rd+(noise(x*.09,z*.09)-.5)*6,along=noise((x+z)*.16,h*.5),rock=sm(2,7,wob);
-    pipeTmp.copy(earthC).lerp(gran,rock).lerp(gran2,rock*sm(.45,.8,along));if(noise((x-z)*.3,h*.9)>.68)pipeTmp.lerp(rockA,.6);
-    c.lerp(pipeTmp,sm(-3,3,wob));if(wob>PIPE.R-.5)c.copy(h>24?snow:pine).lerp(grass,noise(x*.12,z*.12))}
-  c.multiplyScalar(.93+hash(x,z)*(rd>-1?.09:.14));return c}
+  const pp=pipeAt(x,z);
+  if(pp&&pp.w>.02&&pp.d>-4&&pp.d<PIPE.R+1.4){const d=pp.d,streak=noise(pp.a*.22,d*.12);
+    pipeTmp.copy(earthC).lerp(gran,sm(.5,4.5,d)).lerp(gran2,sm(4,9,d)*sm(.4,.8,streak));if(d>PIPE.R-1.3)pipeTmp.copy(rockA).lerp(gran2,.45+streak*.4);
+    c.lerp(pipeTmp,sm(-4,.5,d)*pp.w)}
+  c.multiplyScalar(pp&&pp.d>0&&pp.d<PIPE.R?.975+hash(x,z)*.05:.93+hash(x,z)*.14);return c}
 function tileGeo(x0,z0,nx,nz){const pos=[],col=[],idx=[],c=new THREE.Color();
   const vert=(x,z,drop)=>{const h=height(x,z);pos.push(x,h-drop,z);groundColor(x,z,h,c);col.push(c.r,c.g,c.b);return pos.length/3-1};
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)vert(x0+i/nx*TW,z0+j/nz*TD,0);
@@ -378,7 +384,8 @@ const ground=(x,z)=>height(x,z)+extra(x,z);
 /* ================= plants and rocks ================= */
 const solid=[];                                     // [x,z,r] things you bump into
 const flatAt=(x,z)=>Math.hypot(height(x+1,z)-height(x-1,z),height(x,z+1)-height(x,z-1))/2;
-const keep=(x,z)=>rimD(x,z)>-3&&rimD(x,z)<PIPE.R+1||pathD(x,z)<6.5||RAMPS.some(r=>Math.hypot(r.x-x,r.z-z)<12)||BERMS.some(q=>Math.hypot(q.x-x,q.z-z)<10)||lakeD(x,z)<6||Math.hypot(x-55,z-38)<16||WALLS.some(w=>x>w.x0-2&&x<w.x1+2&&z>w.zIn-3&&z<w.zOut+12);
+const onPipe=(x,z)=>{const p=pipeAt(x,z);return p&&p.w>.1&&p.d>-4&&p.d<PIPE.R+1.5};
+const keep=(x,z)=>onPipe(x,z)||pathD(x,z)<6.5||RAMPS.some(r=>Math.hypot(r.x-x,r.z-z)<12)||BERMS.some(q=>Math.hypot(q.x-x,q.z-z)<10)||lakeD(x,z)<6||Math.hypot(x-55,z-38)<16||WALLS.some(w=>x>w.x0-2&&x<w.x1+2&&z>w.zIn-3&&z<w.zOut+12);
 const props=[];                                     // {geo,color,x,y,z,sx,sy,sz,rx,ry,kind}
 const put=(geo,color,o,kind='both')=>props.push({geo,color,kind,x:o.x,y:o.y,z:o.z,sx:o.sx||o.s||1,sy:o.sy||o.s||1,sz:o.sz||o.s||1,rx:o.rx||0,ry:o.ry||0});
 {const r=mulberry32(91),greens=[0x2f6b45,0x3b7d4a,0x285c40,0x4a8a48],trunkG=new THREE.CylinderGeometry(.2,.3,2,5,1,true),cone=new THREE.ConeGeometry(1.7,2.4,6,1,true),farG=new THREE.ConeGeometry(1.5,5.2,5,1,true);
@@ -394,7 +401,7 @@ const put=(geo,color,o,kind='both')=>props.push({geo,color,kind,x:o.x,y:o.y,z:o.
    put(tuft,r()<.5?0x7fa84a:0xb4c25e,{x,y:y+.22,z,s:.6+r()*.8},'near');if(f<550&&r()<.18){f++;put(bud,[0xffd84a,0xffffff,0x9b6bd6,0xff8a3a][(r()*4)|0],{x:x+.8,y:height(x+.8,z)+.3,z},'near')}}}
 /* the crest: pines and boulders, so the edge reads as hillside */
 {const r=mulberry32(203),cone=new THREE.ConeGeometry(1.7,2.4,6,1,true),farG=new THREE.ConeGeometry(1.5,5.2,5,1,true),rk=new THREE.DodecahedronGeometry(1,0),greens=[0x2f6b45,0x3b7d4a,0x285c40];
- for(let i=0,got=0;i<12000&&got<520;i++){const x=(r()-.5)*2*(W-1.5),z=(r()-.5)*2*(D-1.5),d=rimD(x,z);if(d<PIPE.R+.8)continue;got++;const y=height(x,z),s=.8+r()*.8,c=greens[(r()*3)|0];
+ for(let i=0,got=0;i<40000&&got<260;i++){const x=(r()-.5)*2*(W-1.5),z=(r()-.5)*2*(D-1.5),pp=pipeAt(x,z);if(!pp||pp.w<.3||pp.d<PIPE.R+2)continue;got++;const y=height(x,z),s=.8+r()*.8,c=greens[(r()*3)|0];
    if(r()<.3){put(rk,r()<.5?0x99958d:0xb4b0a6,{x,y:y+.3,z,sx:s*1.6,sy:s,sz:s*1.3,rx:r()*3,ry:r()*6})}
    else{put(cone,c,{x,y:y+1.4*s,z,s},'near');put(cone,c,{x,y:y+2.7*s,z,sx:s*.72,sy:s*.85,sz:s*.72},'near');put(farG,c,{x,y:y+2.4*s,z,s},'far')}}}
 /* climbing routes: chalked holds up each wall, shrubs on the ledges */
@@ -551,7 +558,7 @@ const wake=()=>{try{AC=AC||new AudioContext();AC.resume()}catch(e){}};
 const chime=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,.1,'triangle',i*.08));
 
 /* ================= state ================= */
-const S={pipeT:0,pipeAir:false,pipeV:0,spin:0,x:55,z:46,y:0,vy:0,yaw:1.9,mode:'hike',air:false,speed:0,climb:null,dyno:null,t:0,phase:0,bank:0,trick:null,combo:0,queued:false,high:0,tp:0,tr:0,boosting:false,boostT:0,cool:0,airT:0,turn:0,lift:-.8,slope:0};
+const S={pipe:null,pipeT:0,pipeAir:false,pipeV:0,spin:0,x:55,z:46,y:0,vy:0,yaw:1.9,mode:'hike',air:false,speed:0,climb:null,dyno:null,t:0,phase:0,bank:0,trick:null,combo:0,queued:false,high:0,tp:0,tr:0,boosting:false,boostT:0,cool:0,airT:0,turn:0,lift:-.8,slope:0};
 S.y=ground(S.x,S.z);buster.position.set(S.x+3,ground(S.x+3,S.z),S.z);
 const zoneOf=(x,z)=>lakeD(x,z)<6?'Lake':rubicon(x,z)?'Rubicon':z<-40&&x>20?'Cliffs':'Meadows';
 const inWater=(x,z)=>lakeD(x,z)<0&&height(x,z)<LAKE.y;
@@ -597,6 +604,7 @@ function dyno(){const c=S.climb;if(!c||(S.dyno&&S.dyno.t<.16))return;S.dyno={t:0
 function letGo(){if(!S.climb){if(canPull())openChute();else doJump();return}S.z=Math.max(S.z,S.climb.w.zOut)+1.6;S.climb=null;S.dyno=null;S.air=true;S.vy=3;S.cool=1.2;S.yaw=Math.PI}
 function wallHere(){for(const w of WALLS)if(S.x>w.x0&&S.x<w.x1&&S.z<w.zOut+3&&S.z>w.zIn-1&&S.y<w.h*.6)return w}
 function doJump(){wake();
+  if(S.pipe&&!S.air)return;
   if(S.climb){dyno();return}
   if(!S.air){launch(S.mode==='truck'?(S.boosting?20:15):S.mode==='bike'?12:S.mode==='foil'?11.5:9);beep(S.mode==='truck'?160:330,.18);return}
   if(chute.visible){if(!S.trick){const m=stuntN++%3;S.trick={n:CHUTE_STUNTS[m],pts:60,m,dur:1.1,t:0,glide:true};beep(660,.25,.08,'sine');beep(990,.3,.06,'sine',.15);puff(S.x,S.y+5,S.z,10)}return}
@@ -621,20 +629,38 @@ $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();doJump()});
 $('goal').onclick=()=>{const open=GOALS.filter(g=>left(g));if(!open.length)return;pinned=open[(open.indexOf(pinned)+1)%open.length];pickTarget();toast('Now tracking: '+pinned.t)};
 const SPOTS=[['Meadows',55,46,.9,'#b9dd9a'],['Lake',-12,48,1.57,'#9fd8ef'],['Cliffs',86,-82,0,'#d9d4c8'],['Rubicon',128,30,-1.9,'#f0b183']];
 let spotI=0;
-function travel(i){const[n,x,z,yaw]=SPOTS[i];S.pipeT=0;S.pipeAir=false;S.spin=0;S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;buster.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
+function travel(i){const[n,x,z,yaw]=SPOTS[i];S.pipe=null;S.pipeT=0;S.pipeAir=false;S.spin=0;S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;buster.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
 SPOTS.forEach(([n,,,,c],i)=>{const b=document.createElement('button');b.style.background=c;b.innerHTML=`${n}<small>${TAGS[n]}</small>`;b.onclick=()=>travel(i);$('travel').appendChild(b)});
 $('mapbtn').onclick=()=>$('travel').hidden=!$('travel').hidden;
 
 /* ================= movement ================= */
 function bump(nx,nz,r){for(const[x,z,q]of solid){const dx=nx-x,dz=nz-z,d=Math.hypot(dx,dz);if(d<q+r&&d>1e-3&&S.y<height(x,z)+(q>1.4?6:4)){const k=(q+r)/d;nx=x+dx*k;nz=z+dz*k}}return[nx,nz]}
 const SPD={hike:9,bike:20,truck:19,foil:17},LIMIT={hike:1.25,bike:1.25,truck:1.5,foil:99};
+/* the pipe's curve measured along its face */
+const PT=[[0,0]];for(let i=1,s=0;i<=80;i++){const d=PIPE.R*i/80,d0=PIPE.R*(i-1)/80;s+=Math.hypot(d-d0,prof(d)-prof(d0));PT.push([s,d])}
+const SMAX=PT[80][0],sOf=d=>{for(let i=1;i<=80;i++)if(PT[i][1]>=d)return lerp(PT[i-1][0],PT[i][0],(d-PT[i-1][1])/(PT[i][1]-PT[i-1][1]));return SMAX},
+  dOf=s=>{if(s<=0)return 0;for(let i=1;i<=80;i++)if(PT[i][0]>=s)return lerp(PT[i-1][1],PT[i][1],(s-PT[i-1][0])/(PT[i][0]-PT[i-1][0]));return PIPE.R};
+const pipeTheta=s=>{const d=dOf(s),e=.25;return Math.atan2(prof(Math.min(PIPE.R,d+e))-prof(Math.max(0,d-e)),Math.min(PIPE.R,d+e)-Math.max(0,d-e))};
+function pipeStep(dt){const P=S.pipe,q=P.q,g=gravity(),tx=-q.nz,tz=q.nx,dirA=q.s==='S'?-1:q.s==='E'?1:-1;
+  /* a is measured along the tangent; the segment limits are in world x or z */
+  P.a+=P.vt*dt;const lo=Math.min(q.a*dirA,q.b*dirA)+3,hi=Math.max(q.a*dirA,q.b*dirA)-3;if(P.a<lo){P.a=lo;P.vt=Math.abs(P.vt)}if(P.a>hi){P.a=hi;P.vt=-Math.abs(P.vt)}
+  const place=d=>{const along=P.a*dirA;S.x=q.s==='S'?along:q.nx*(q.foot+d);S.z=q.s==='S'?q.foot+d:along};
+  if(!P.air){P.vs-=g*Math.sin(pipeTheta(P.s))*dt;P.s+=P.vs*dt;
+    if(P.s>=SMAX&&P.vs>0){place(PIPE.R-.2);const v=P.vs;S.y=height(S.x,S.z);P.y0=S.y;P.air=true;P.v0=Math.max(v,6);launch(P.v0);S.pipeAir=true;beep(760,.2,.08,'triangle');toast('Quarter pipe! Tap for a trick',1.2)}
+    else if(P.s<=0&&P.vs<0){const vn=P.vs,vx=q.nx*vn+tx*P.vt,vz=q.nz*vn+tz*P.vt;place(0);S.y=ground(S.x,S.z);S.speed=Math.hypot(vx,vz);S.yaw=Math.atan2(-vx,-vz);S.pipe=null;S.pipeT=.5;S.vy=0;S.stick=undefined;return}
+    else{P.s=Math.min(P.s,SMAX);place(dOf(P.s));S.y=height(S.x,S.z)}
+    S.speed=Math.hypot(P.vs,P.vt)}
+  else{S.airT+=dt;S.vy-=g*dt;S.y+=S.vy*dt;place(PIPE.R-.2);
+    if(S.y<=P.y0&&S.vy<0){const v=S.vy,was=S.speed;S.air=false;S.pipeAir=false;S.y=P.y0;S.speed=1;land();P.vs=S.speed<1?v*.6:v;S.vy=0;P.air=false;P.s=SMAX;puff(S.x,S.y+.3,S.z,6)}
+    S.speed=Math.abs(S.vy)}
+  S.phase+=Math.abs(P.vs)*dt*.8}
 function step(dt){S.t+=dt;
   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
   if(keys.KeyQ)camYaw+=2*dt;if(keys.KeyR)camYaw-=2*dt;
   let ix=input.x+kx,iy=input.y+ky;let mag=Math.min(1,Math.hypot(ix,iy)),boost=boostHeld||input.boost||keys.ShiftLeft;
   S.cool-=dt;S.boostT-=dt;
-  S.pipeT-=dt;const piping=S.pipeAir&&S.air||S.pipeT>0;
-  if(piping){ix=0;iy=0}
+  S.pipeT-=dt;
+  if(S.pipe){pipeStep(dt);return}
   if(mag>.12){const a=Math.atan2(-ix,-iy);if(XR.on||S.stick===undefined||Math.abs(wrap(a-S.stick))>.3){S.stick=a;S.ref=camYaw}}else S.stick=undefined;
   if(S.climb){const{w}=S.climb,c=S.climb;
     if(S.dyno){const d=S.dyno;d.t+=dt;const k=Math.min(1,d.t/.28);c.c=lerp(d.from,d.to,1-(1-k)*(1-k));if(k>=1)S.dyno=null}else c.c=clamp(c.c-iy*(iy>0?7:2.2)*dt,0,w.h);
@@ -643,20 +669,18 @@ function step(dt){S.t+=dt;
     if(c.c>=height(S.x,w.zIn-1.2)-.6||c.c>=w.h-.2){S.climb=null;S.dyno=null;S.z=w.zIn-2;S.y=ground(S.x,S.z);S.cool=1.5;award('Summit!',200);toast('Run off the edge to base jump',3.5)}
     else if(c.c<=0&&iy>0){S.climb=null;S.z=w.zOut+2;S.y=ground(S.x,S.z);S.cool=1.2}return}
   const gliding=S.air&&chute.visible&&S.mode==='hike';
-  if(piping)mag=0;
   let want=0;const carve=!gliding&&(S.mode==='bike'||S.mode==='foil');
   if(carve){let tr=0;if(mag>.12){const d=wrap(Math.atan2(-ix,-iy)+S.ref-S.yaw),mx=S.mode==='foil'?2.3:2.8;tr=clamp(d*2.6,-mx,mx);want=S.mode==='foil'?Math.max(.65,mag):mag}
     S.turn=lerp(S.turn,tr,Math.min(1,dt*(S.mode==='foil'?3.5:6)));S.yaw+=S.turn*dt;
     const lean=clamp(S.turn*(S.mode==='foil'?.31:.24),-.68,.68)*Math.min(1,S.speed/8);S.bank=lerp(S.bank,lean,Math.min(1,dt*7))}
   else if(mag>.12){S.turn=0;const ang=Math.atan2(-ix,-iy)+S.ref,d=wrap(ang-S.yaw),rate=gliding?2.4:S.mode==='hike'?12:S.mode==='truck'?2.8:3.6;
     S.yaw+=clamp(d,-rate*dt,rate*dt);want=mag*(S.mode==='truck'&&Math.abs(d)>2.3?.5:1);S.bank=lerp(S.bank,clamp(d,-1,1)*.45,dt*4)}else S.bank=lerp(S.bank,0,dt*4);
-  S.boosting=!piping&&!!(boost||S.boostT>0);
+  S.boosting=!!(boost||S.boostT>0);
   let max=SPD[S.mode]*(S.boosting?(S.mode==='truck'?2.05:1.55):1);
   if(gliding)S.speed=lerp(S.speed,boost?21:14,dt*2);else if(S.boostT>0&&!S.air)S.speed=lerp(S.speed,max*1.1,dt*6);else if(S.mode==='foil'&&!want&&!S.air)S.speed*=Math.exp(-.22*dt);else S.speed=lerp(S.speed,want*max,dt*(S.air?.6:S.mode==='truck'?(S.boosting?4.5:2.2):S.mode==='foil'?1.6:5));
-  if(piping){S.speed=S.pipeV;S.turn=0;S.bank=lerp(S.bank,0,dt*4)}
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
   let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;
-  [nx,nz]=bump(nx,nz,S.mode==='truck'?2:.6);nx=clamp(nx,-W+3,W-3);nz=clamp(nz,-D+3,D-3);
+  [nx,nz]=bump(nx,nz,S.mode==='truck'?2:.6);nx=clamp(nx,-W+8,W-8);nz=clamp(nz,-D+8,D-8);
   // walking or riding into the lake puts you on the foil; the foil runs up any low beach
   if(S.mode==='foil'&&!inWater(nx,nz)&&height(nx,nz)>LAKE.y+3.5){nx=S.x;nz=S.z;S.speed*=-.3}
   const floor=(x,z)=>inWater(x,z)?LAKE.y+waveAt(x,z,S.t):floorAt(x,z,S.y);
@@ -664,7 +688,7 @@ function step(dt){S.t+=dt;
   // push into a climbing wall and you grab it
   if(S.mode==='hike'&&!S.air&&S.cool<=0&&mag>.3&&fz<-.45){const w=wallHere();if(w&&S.z<w.zOut+1.6){S.climb={w,c:Math.max(0,height(S.x,w.zOut))};S.speed=0;toast('Hammer the button to leap up!',3.5);beep(440,.1);return}}
   if(!S.air){
-    if(rimD(nx,nz)<=0&&run>1e-4&&(hn-here)/run>LIMIT[S.mode]*(S.mode==='truck'&&S.boosting?1.7:1)){
+    const pn=pipeAt(nx,nz);if(!(pn&&pn.w>.6&&pn.d>0&&pn.d<PIPE.R)&&run>1e-4&&(hn-here)/run>LIMIT[S.mode]*(S.mode==='truck'&&S.boosting?1.7:1)){
       if((floor(nx,S.z)-here)/(Math.abs(nx-S.x)+1e-4)<=LIMIT[S.mode])nz=S.z;else if((floor(S.x,nz)-here)/(Math.abs(nz-S.z)+1e-4)<=LIMIT[S.mode])nx=S.x;else{nx=S.x;nz=S.z;S.speed*=.3}}
     S.x=nx;S.z=nz;const h=floor(S.x,S.z);
     const vg=(h-S.y)/Math.max(dt,1e-3),drop=S.y-h;
@@ -683,16 +707,11 @@ function step(dt){S.t+=dt;
     else if(S.mode==='hike'&&!chute.visible){const hg=S.y-h;if(hg>S.high){if(S.high<=12&&hg>12)toast('Free fall! Tap for tricks, pull the chute when you like',2);S.high=hg}
       if(S.vy<-15)S.vy=-15;if(S.vy<-7&&hg<11&&hg>3&&S.high>12)openChute()}
   }
-  if(!S.air&&S.mode!=='foil'){const d=rimD(S.x,S.z);
-    if(d>PIPE.R*.6){const gx=rimD(S.x+.5,S.z)-rimD(S.x-.5,S.z),gz=rimD(S.x,S.z+.5)-rimD(S.x,S.z-.5),gl=Math.hypot(gx,gz)||1,nX=gx/gl,nZ=gz/gl;
-      let vx=-Math.sin(S.yaw),vz=-Math.cos(S.yaw);const out=vx*nX+vz*nZ;
-      if(out>.15){/* mirror off the lip, always aiming back in */
-        vx-=2*out*nX;vz-=2*out*nZ;const back=Math.max(.6,-(vx*nX+vz*nZ)),tx=vx+(vx*nX+vz*nZ)*nX*-1,tz=vz+(vx*nX+vz*nZ)*nZ*-1;
-        vx=-nX*back+tx*.5;vz=-nZ*back+tz*.5;const was=S.yaw;S.yaw=Math.atan2(-vx,-vz);S.spin=wrap(was-S.yaw);S.bank=0;
-        const fast=S.speed>7;S.pipeV=clamp(S.speed*.7,9,18);S.speed=S.pipeV;S.pipeT=.6;
-        if(fast){launch(clamp(S.pipeV*.55+(S.mode==='truck'?5:S.mode==='hike'?3:6),8,18));S.pipeAir=true;beep(760,.2,.08,'triangle');toast('Quarter pipe! Tap for a trick',1.2)}
-      }}}
-  if(!S.air)S.pipeAir=false;
+  if(!S.air&&!S.climb&&S.mode!=='foil'&&S.pipeT<=0){const p=pipeAt(S.x,S.z);
+    if(p&&p.w>.6&&p.d>.8&&p.d<PIPE.R*.8){const q=p.q,vx=-Math.sin(S.yaw)*S.speed,vz=-Math.cos(S.yaw)*S.speed,vn=vx*q.nx+vz*q.nz,vt=vx*-q.nz+vz*q.nx;
+      if(vn>2.5){const g=gravity(),fast=S.speed>7&&vn>S.speed*.3,air=clamp(S.speed*.75,10,17);
+        S.pipe={q,s:sOf(p.d),a:p.a*(q.s==='S'?-1:q.s==='E'?1:-1),vs:fast?Math.sqrt(air*air+2*g*(PIPE.H-prof(p.d))):vn,vt:clamp(vt*.45,-7,7),air:false,y0:0};
+        S.bank=0;S.turn=0;S.trick=null;return}}}
   // jumps, berm lips and boost pads
   if((!S.air||S.airT===0)&&S.mode!=='foil'&&S.speed>7){
     for(const r of RAMPS){const[u0,v]=rampLocal(r,ox,oz),[u1]=rampLocal(r,S.x,S.z);if(Math.abs(v)<r.W&&Math.abs(u1)<2&&u0*u1<=0&&u0!==u1){launch((5+Math.min(S.speed,32)*(S.mode==='truck'?.42:.42))*(r.H>3?(S.mode==='truck'?1.32:1.55):1)*(S.mode==='truck'&&S.boosting?1.18:1));beep(700,.2,.08,'triangle');toast(['Send it!','Huck it!','Big one!'][(Math.random()*3)|0]+' Tap for a trick',1.3);break}}
@@ -702,6 +721,7 @@ function step(dt){S.t+=dt;
   if(inPool(S.x,S.z)&&!S.air){S.speed*=1-Math.min(1,dt*1.8);if(S.speed>2&&Math.random()<dt*14)puff(S.x,POOL.y+.2,S.z,3)}
   S.phase+=S.speed*dt*(S.mode==='hike'?1.1:.8)}
 
+const V1=new THREE.Vector3(),V2=V1.clone(),V3=V1.clone(),V4=V1.clone(),V5=V1.clone(),V6=V1.clone(),V7=V1.clone(),pipeQ=new THREE.Quaternion(),pipeM=new THREE.Matrix4();
 function animate(dt){
   S.spin*=Math.exp(-dt*5);
   player.position.set(S.x,S.y,S.z);player.rotation.set(0,S.yaw+S.spin,0,'YXZ');
@@ -754,13 +774,20 @@ function animate(dt){
     t.userData.body.position.y=Math.sin(S.t*11+x)*.04*Math.min(1,speed/6);
     t.userData.wheels.forEach((w,i)=>{w.sp.rotation.x-=speed*dt/1.15;const expect=avg+(i<2?1:-1)*(front-back)/2+(i%2?1:-1)*(rgt-lft)/2;w.hub.position.y=1.25+(air?-.35:clamp(hs[i]-expect,-.55,.7))})};
   if(S.mode==='truck')poseTruck(truck,S.x,S.y,S.z,S.yaw,S.speed,S.air,true);
+  if(S.pipe){const P=S.pipe,q=P.q,th=P.air?Math.PI/2:pipeTheta(P.s),N=V1.set(q.nx,0,q.nz),T=V2.set(-q.nz,0,q.nx),
+      U=V3.copy(N).multiplyScalar(Math.cos(th));U.y=Math.sin(th);
+    const Y=V4.copy(N).multiplyScalar(-Math.sin(th));Y.y=Math.cos(th);
+    let f;if(P.air){const k=clamp((P.v0-S.vy)/(2*P.v0),0,1),a=Math.PI*sm(.08,.92,k);f=V5.copy(U).multiplyScalar(Math.cos(a)).addScaledVector(T,Math.sin(a)*(P.vt<0?-1:1))}
+    else f=V5.copy(U).multiplyScalar(P.vs).addScaledVector(T,P.vt).normalize();
+    const Z=V6.copy(f).negate(),X=V7.crossVectors(Y,Z).normalize();Z.crossVectors(X,Y);pipeQ.setFromRotationMatrix(pipeM.makeBasis(X,Y,Z));
+    const o=S.mode==='truck'?truck:player;if(!P.q0)P.q0=o.quaternion.clone();P.q0.slerp(pipeQ,Math.min(1,dt*16));o.quaternion.copy(P.q0);o.position.set(S.x,S.y,S.z);S.tp=S.tr=0}
   for(const a of AI){const n=a.path[(a.i+1)%a.path.length],dx=n[0]-a.x,dz=n[1]-a.z,d=Math.hypot(dx,dz);if(d<6)a.i=(a.i+1)%a.path.length;
     const want=Math.atan2(-dx,-dz);a.h+=clamp(wrap(want-a.h),-1.6*dt,1.6*dt);const sp=S.mode==='truck'&&Math.hypot(a.x-S.x,a.z-S.z)<8?0:7;
     a.x-=Math.sin(a.h)*sp*dt;a.z-=Math.cos(a.h)*sp*dt;poseTruck(a.m,a.x,height(a.x,a.z),a.z,a.h,sp,false,false)}
   /* Buster: trots behind on foot, rides in the truck bed, waits at the shore */
   const B=buster.userData;
   if(S.mode==='truck'){const c=Math.cos(S.yaw),s=Math.sin(S.yaw);buster.position.set(truck.position.x+1.75*s,truck.position.y+1.55,truck.position.z+1.75*c);buster.rotation.y=S.yaw;B.legs.forEach(l=>l.rotation.x=0)}
-  else if(S.climb||S.air||S.mode==='foil'){/* waits */}
+  else if(S.climb||S.air||S.pipe||S.mode==='foil'){/* waits */}
   else{const tx=S.x+Math.sin(S.yaw)*3+Math.cos(S.yaw)*1.4,tz=S.z+Math.cos(S.yaw)*3-Math.sin(S.yaw)*1.4,dx=tx-buster.position.x,dz=tz-buster.position.z,d=Math.hypot(dx,dz);
     if(d>45||Math.abs(ground(buster.position.x,buster.position.z)-S.y)>9&&d>6)buster.position.set(tx,ground(tx,tz),tz);
     else if(d>.8){const sp=Math.min(d*3,S.mode==='bike'?32:14)*dt;buster.position.x+=dx/d*sp;buster.position.z+=dz/d*sp;buster.rotation.y=Math.atan2(-dx,-dz)}
@@ -787,7 +814,7 @@ function animate(dt){
 /* ================= camera, HUD ================= */
 const camT=new THREE.Vector3(),camP=new THREE.Vector3();let camInit=false;
 function follow(dt){
-  if(S.speed>3&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
+  if(S.speed>3&&!S.pipe&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
   if(S.climb)camYaw+=wrap(0-camYaw)*Math.min(1,dt*3);
   const dist=camDist*(S.mode==='truck'?1.35:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*(innerWidth<innerHeight?1.18:1);
   const pitch=S.climb?.16:camPitch;
@@ -843,10 +870,17 @@ function xrFollow(dt){
   if(d>LEASH){const k=Math.min(1,dt*6)*(d-LEASH)/d;XR.cx+=dx*k;XR.cz+=dz*k}
   XR.y=lerp(XR.y,S.y,Math.min(1,dt*(S.air?(chute.visible?2:S.vy<-8?2.8:.7):2)))}
 function recentre(){XR.cx=S.x;XR.cz=S.z;XR.y=S.y}
+/* a floating card fades out whenever the rider is under or behind it */
+const eyeV=new THREE.Vector3(),meV=new THREE.Vector3();
+function getOutOfTheWay(mesh,hw,hh,dt){mesh.updateWorldMatrix(true,false);eyeV.setFromMatrixPosition(renderer.xr.getCamera().matrixWorld);mesh.worldToLocal(eyeV);
+  let clear=1;for(const up of[.5,2.2,3.6]){mesh.worldToLocal(meV.set(S.x,S.y+up,S.z));const k=eyeV.z/(eyeV.z-meV.z);
+    if(k>0&&k<3){const x=eyeV.x+(meV.x-eyeV.x)*k,y=eyeV.y+(meV.y-eyeV.y)*k;if(Math.abs(x)<hw+.1&&Math.abs(y)<hh+.1)clear=0}}
+  const m=mesh.material;m.transparent=true;m.opacity=lerp(m.opacity,clear,Math.min(1,dt*14));mesh.visible=m.opacity>.03}
 function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(renderer.xr.getReferenceSpace());if(p){const m=p.transform.matrix;let fx=-m[8],fz=-m[10];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;XR.face=Math.atan2(-fx,-fz);XR.T.set(m[12]+fx*.72,clamp(m[13]-.88,.25,1),m[14]+fz*.72);XR.placed=true;XR.y=S.y}}
   const yaw=camYaw-XR.face,c=Math.cos(yaw),s=Math.sin(yaw),U=XR.U,T=XR.T;rig.scale.setScalar(U);rig.rotation.y=yaw;
   rig.position.set(XR.cx-U*(T.x*c+T.z*s),XR.y-U*T.y,XR.cz-U*(-T.x*s+T.z*c));
-  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(0,.8,-.6);hudM.scale.setScalar(1.15);hudM.rotation.x=.05;if(QC){QC.panel.position.set(0,-.1,.36);QC.panel.rotation.x=-.9;QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})))}
+  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(0,.8,-.6);hudM.scale.setScalar(1.15);hudM.rotation.x=.05;if(QC){QC.panel.position.set(0,-.1,.36);QC.panel.rotation.x=-.9;QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})));getOutOfTheWay(QC.panel,.35,.1,dt)}
+  getOutOfTheWay(hudM,.345,.115,dt);
   scene.fog.near=FOG0/U;scene.fog.far=FOG1/U;const far=(FOG1+80)/U;if(Math.abs(camera.far-far)>.2){camera.far=far;camera.updateProjectionMatrix()}}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
 $('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
@@ -861,14 +895,15 @@ function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z)
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
  const list=[];for(const root of[rider,bike,foil,truck])root.traverse(o=>{if(o.isMesh)list.push(o)});
  for(const o of list){const g=new THREE.Mesh(o.geometry,ghostMat);g.renderOrder=1;o.renderOrder=2;o.add(g)}
- buster.traverse(o=>{if(o.isMesh)o.renderOrder=2})}
+ buster.traverse(o=>{if(o.isMesh)o.renderOrder=2});
+ for(const root of[rider,buster,bike,foil,truck,chute])root.traverse(o=>{o.frustumCulled=false})}
 function frame(now,xrFrame){const dt=clamp((now-last)/1000,0,.05);last=now;
   if(XR.on)controlsXR(dt);step(dt);animate(dt);
   if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);drawVR();}else follow(dt);
   stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on);
   light(S.x,S.y,S.z);hud(dt);lodUpdate();renderer.render(scene,camera)}
 autoMode();pickTarget();renderer.setAnimationLoop(frame);
-window.G={tiles,lodUpdate,LAKE,WV,waveAmp,floorAt,critters,canPull,openChute,uFocus,xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
+window.G={player,QC,hudM,tiles,lodUpdate,LAKE,WV,waveAmp,floorAt,critters,canPull,openChute,uFocus,xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
 </script>
 </body>
 </html>
