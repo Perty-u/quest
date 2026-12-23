@@ -161,7 +161,7 @@ let neonRose,MILL;
  /* waterfront side of the bridge block */
  house(-231,-104,7,9,17,0xe3cfae);house(-231,-84,7,8,12,0xb5654a);house(-213,-108,7,6,9,0x9c4f42);house(-213,-82,7,8,11,0xd9b98c);house(-196,-110,5,5,8,0xc98a5e);
  const ex=[-144,-124,-104,-85,-66],ez=[-186,-162,-140],ez2=[-70,-45,-20,2];
- for(let i=0;i<4;i++)for(const[a,b]of[...ez.slice(1).map((v,k)=>[ez[k],v]),...ez2.slice(1).map((v,k)=>[ez2[k],v])]){const x=(ex[i]+ex[i+1])/2,z=(a+b)/2,w=ex[i+1]-ex[i]-11,d=b-a-12;if(d<4)continue;if(i===2&&a===-70)continue;
+ for(let i=0;i<4;i++)for(const[a,b]of[...ez.slice(1).map((v,k)=>[ez[k],v]),...ez2.slice(1).map((v,k)=>[ez2[k],v])]){const x=(ex[i]+ex[i+1])/2,z=(a+b)/2,w=ex[i+1]-ex[i]-11,d=b-a-12;if(d<4||i===2&&a===-70||i&&a<-100)continue;
   if(r()<.5){house(x-w*.0,z,w,d,5+r()*3,east[r()*8|0])}else{const n=2,q=d/n;for(let k=0;k<n;k++)house(x,z-d/2+q*(k+.5),w*.9,q*.82,3.8+r()*1.4,east[r()*8|0],{gable:2.2+r(),roof:[0x4a4552,0x7a4a42,0x4f5f68][r()*3|0]})}}
  /* the brick chimney where the swifts go at dusk */
  {const x=-231,z=-32;const g=at(x,z);house(x,z,8,13,7,0xb5654a);g.cyl(1.2,1.6,15,0xa85a42,x,L.CITYY+12,z,0,0,10);g.cyl(1.45,1.45,.8,0x8d4a3a,x,L.CITYY+19.6,z,0,0,10)}
@@ -256,10 +256,33 @@ export let beam;
  {const[x,z]=[298,340],y=land(x,z),g=at(x,z),c=0xd98249,e=0xb85a37;g.geo(lump.rock[0],c,x,y+2,z,6.6,4.2,6.4);g.geo(lump.rock[1],c,x-4.4,y+1.2,z+.4,3.2,2.4,3);g.geo(lump.rock[0],e,x-3.6,y+4.2,z-.4,3.6,1.3,4);g.ball(.9,0x6a2f2a,x-6,y+2.6,z-1.6,.6,1,1,8);g.ball(.9,0x6a2f2a,x-6,y+2.6,z+2,.6,1,1,8)}
  /* ski lift: towers and cable; the chairs ride in life.js */
  LIFT.push([264,108],[272,90],[281,71],[289,52]);for(const p of LIFT){const y=land(...p);p.push(y+7.5);const g=at(p[0],p[1]);g.cyl(.22,.3,8,0x4f5a72,p[0],y+3.8,p[1],0,0,6);g.box(3.6,.3,.3,0x4f5a72,p[0],y+7.7,p[1],0,.5);post(p[0],p[1],.4,y+7)}for(let i=1;i<LIFT.length;i++)for(const s of[-1.5,1.5]){const a=LIFT[i-1],b=LIFT[i];at(a[0],a[1]).rod([a[0]+s,a[2],a[1]+s*.4],[b[0]+s,b[2],b[1]+s*.4],.05,0x4a4456,.05,3)}
- /* dog park fence, tunnel, tyres */
- {const q=L.DOG,c=0xc79a63,step=4;const seg=(ax,az,bx,bz)=>{const n=Math.round(Math.hypot(bx-ax,bz-az)/step);for(let i=0;i<n;i++){const x=lerp(ax,bx,i/n),z=lerp(az,bz,i/n),X=lerp(ax,bx,(i+1)/n),Z=lerp(az,bz,(i+1)/n);if(L.lineD((x+X)/2,(z+Z)/2,L.TRAILS[9].p)<3)continue;const y=land(x,z),Y=land(X,Z),g=at(x,z);if(y<.8)continue;g.box(.22,1.4,.22,c,x,y+.7,z);for(const h of[.5,1.1])g.rod([x,y+h,z],[X,Y+h,Z],.07,c,.07,4)}};seg(q.x0,q.z1,q.x1,q.z1);seg(q.x0,q.z0+4,q.x0,q.z1);seg(q.x1,q.z0+4,q.x1,q.z1);
-  const g=at(-20,-186),T=(x,z)=>land(x,z);g.torus(1.5,.4,0x3f9c95,-24,T(-24,-186)+.9,-186,0,.4);g.torus(1.5,.4,0x3f9c95,-24.4,T(-24,-186)+.9,-185,0,.4);g.torus(1.5,.4,0x3f9c95,-24.8,T(-24,-186)+.9,-184,0,.4);
-  for(let k=0;k<6;k++){const x=-6+k*1.5,z=-196-k*.4;g.cyl(.07,.07,1.4,k%2?0xe5574a:0xfbeee0,x,T(x,z)+.7,z,0,0,5)}g.box(4,.15,1.2,0xe5574a,-40,T(-40,-186)+.8,-186,.0,.3,.24);g.cyl(.3,.4,.9,0x8a6245,-40,T(-40,-186)+.4,-186,0,0,6);g.box(2.6,.12,.7,0xb98a5a,8,T(8,-170)+.6,-170);g.box(.2,.6,.6,0x7a5a42,7,T(8,-170)+.3,-170);g.box(.2,.6,.6,0x7a5a42,9,T(8,-170)+.3,-170);g.cyl(.35,.3,.9,0xe5574a,11,T(11,-168)+.45,-168,0,0,8);sign('RIVER DOG PARK',-6,-161,.2)}
+ /* the river dog park: fence, track arch, loop, tunnel, ball field, agility toys */
+ {const T=(x,z)=>land(x,z),c=0xc79a63,RD=0xe5574a,TL=0x3f9c95,YL=0xf2b134,CR=0xfbeee0,step=4;
+  for(let k=1;k<L.FENCE.length;k++){const[ax,az]=L.FENCE[k-1],[bx,bz]=L.FENCE[k],n=Math.round(Math.hypot(bx-ax,bz-az)/step);for(let i=0;i<n;i++){const x=lerp(ax,bx,i/n),z=lerp(az,bz,i/n),X=lerp(ax,bx,(i+1)/n),Z=lerp(az,bz,(i+1)/n);if(L.GATES.some(q=>Math.hypot((x+X)/2-q[0],(z+Z)/2-q[1])<4))continue;const y=T(x,z),Y=T(X,Z),g=at(x,z);if(y<.8)continue;g.box(.22,1.4,.22,c,x,y+.7,z);for(const h of[.5,1.1])g.rod([x,y+h,z],[X,Y+h,Z],.07,c,.07,4)}}
+  /* start line and arch */
+  {const x=-52,z=-152,y=T(x,z),g=at(x,z);for(const s of[-1,1]){g.cyl(.28,.34,5,RD,x,y+2.5,z+s*4.6,0,0,8);g.ball(.42,YL,x,y+5.2,z+s*4.6);post(x,z+s*4.6,.4,y+5)}for(let i=0;i<10;i++)for(let j=0;j<2;j++){g.box(.3,.62,.96,(i+j)%2?0x2a2630:CR,x,y+4.2+j*.62,z-4.3+i*.955);g.box(.8,.04,.7,(i+j)%2?0x2a2630:CR,x-.4+j*.8,Math.max(T(x-.4+j*.8,z-3.15+i*.7),y-.1)+.05,z-3.15+i*.7)}}
+  /* tyre stacks on the outside of the corners */
+  for(const[x,z]of[[-109,-158],[-110,-163],[-110,-200],[-105,-209],[8,-203],[9,-198],[7.6,-172],[2,-166.4]]){const y=T(x,z),g=at(x,z);for(let i=0;i<3;i++)g.torus(.62,.26,i===1?CR:0x2f2a33,x,y+.3+i*.5,z,1.5708,0,0,6.2832,12,6)}
+  /* the loop */
+  {const{x,z,R,s}=L.LOOP,y=T(x,z)+.08,g=at(x,z),n=36,q=(a,o)=>{const t=a/6.2832;return[x+s*(1-2*t)+o,y+R*(1-Math.cos(a)),z-R*Math.sin(a)]};for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,C=i%6<3?0xf08a3c:CR,p=[q(a,-1.45),q(a,1.45),q(b,1.45),q(b,-1.45)],N=[0,Math.cos((a+b)/2),Math.sin((a+b)/2)];g.quad(p[0],p[1],p[2],p[3],C,N);g.quad(p[3],p[2],p[1],p[0],0xc46a2a,N.map(v=>-v));for(const o of[-1.5,1.5])g.rod(q(a,o),q(b,o),.13,TL,.13,5)}
+   for(const o of[-1,1]){const X=x+o*4.6;g.rod([X,y-.2,z-3],[x+o*.3,y+R*2+.3,z],.16,TL,.12,6);g.rod([X,y-.2,z+3],[x+o*.3,y+R*2+.3,z],.16,TL,.12,6);post(X,z-3,.2,y+3);post(X,z+3,.2,y+3)}
+   for(const o of[-1,1])for(let i=0;i<4;i++){const X=x+o*s,Z=z+o*(5+i*2.4);g.quad([X-.7,y+.0,Z+o*.7],[X+.7,y,Z+o*.7],[X,y,Z-o*.5],[X,y,Z-o*.5],YL,[0,1,0]);g.quad([X,y,Z-o*.5],[X,y,Z-o*.5],[X+.7,y,Z+o*.7],[X-.7,y,Z+o*.7],YL,[0,1,0])}}
+  /* a striped tunnel */
+  for(let i=0;i<9;i++){const x=-89+i*2.2,z=-160,y=T(x,z),g=at(x,z);g.torus(2.2,.30,[RD,CR,TL][i%3],x,y,z,0,1.5708,0,3.1416,16,6)}
+  /* ball field */
+  {const F=L.FIELD,g=at(F.x,F.z),w=0xf6f2e4,ln=(ax,az,bx,bz)=>{const n=Math.ceil(Math.hypot(bx-ax,bz-az)/2.6);for(let i=0;i<n;i++){const a=[lerp(ax,bx,i/n),lerp(az,bz,i/n)],b=[lerp(ax,bx,(i+1)/n),lerp(az,bz,(i+1)/n)];g.rod([a[0],T(...a)+.03,a[1]],[b[0],T(...b)+.03,b[1]],.09,w,.09,4)}};
+   ln(F.x0,F.z0,F.x1,F.z0);ln(F.x0,F.z1,F.x1,F.z1);ln(F.x0,F.z0,F.x0,F.z1);ln(F.x1,F.z0,F.x1,F.z1);ln(F.x,F.z0,F.x,F.z1);for(let i=0;i<14;i++){const a=i/14*6.2832,b=(i+1)/14*6.2832;ln(F.x+Math.cos(a)*4,F.z+Math.sin(a)*4,F.x+Math.cos(b)*4,F.z+Math.sin(b)*4)}
+   for(const[x,o,C]of[[F.x0,-1,RD],[F.x1,1,TL]]){const y=T(x,F.z);for(const s of[-1,1]){g.cyl(.16,.16,3.4,C,x,y+1.7,F.z+s*4,0,0,8);g.rod([x,y+3.4,F.z+s*4],[x+o*2,y+.1,F.z+s*4],.08,C,.08,5);post(x,F.z+s*4,.25,y+3.4)}g.rod([x,y+3.4,F.z-4],[x,y+3.4,F.z+4],.16,C,.16,8);for(let i=0;i<=8;i++)g.rod([x+o*.06,y+3.3,F.z-4+i],[x+o*2,y+.1,F.z-4+i],.03,CR,.03,4);for(let i=1;i<4;i++)g.rod([x+o*i*.5,y+3.4-i*.82,F.z-4],[x+o*i*.5,y+3.4-i*.82,F.z+4],.03,CR,.03,4)}}
+  /* hoops over the jumps */
+  L.HOOPS.forEach(([x,z,yaw],i)=>{const kk=L.KICKS.reduce((b,k)=>Math.hypot(k[0]-x,k[1]-z)<Math.hypot(b[0]-x,b[1]-z)?k:b),y=T(kk[0],kk[1])+kk[4]+1.7,g=at(x,z),C=[RD,YL,TL][i%3];L.HOOPS[i][3]=y;g.torus(2.1,.2,C,x,y,z,0,yaw,0,6.2832,22,7);const dx=yaw?0:1.9,dz=yaw?1.9:0;for(const s of[-1,1])g.rod([x+dx*s*1.15,T(x+dx*s,z+dz*s)-.3,z+dz*s*1.15],[x+dx*s*1.15,y,z+dz*s*1.15],.12,c,.10,6)});
+  for(const[x,z]of L.HYDRANTS){const y=T(x,z),g=at(x,z);g.cyl(.3,.34,.8,RD,x,y+.4,z,0,0,8);g.ball(.3,RD,x,y+.82,z);g.box(.9,.2,.2,YL,x,y+.55,z);g.box(.2,.2,.7,YL,x,y+.55,z)}
+  /* weave poles, seesaw, bench, parasols */
+  for(let k=0;k<8;k++){const x=-34+k*1.8,z=-171.4;at(x,z).cyl(.07,.07,1.4,k%2?RD:CR,x,T(x,z)+.7,z,0,0,5)}
+  {const g=at(-44,-169);g.box(4,.15,1.2,RD,-46,T(-46,-170)+.8,-170,.0,.3,.24);g.cyl(.3,.4,.9,0x8a6245,-46,T(-46,-170)+.4,-170,0,0,6)}
+  for(const[x,z,C]of[[-3,-172,RD],[-29,-158.6,TL],[-54,-158.6,YL],[-99,-170,RD]]){const y=T(x,z),g=at(x,z);g.box(2.6,.12,.7,0xb98a5a,x,y+.6,z);for(const s of[-1,1])g.box(.2,.6,.6,0x7a5a42,x+s,y+.3,z);g.cyl(.05,.05,2.8,0x8a6245,x,y+1.4,z-.7,0,0,5);g.cyl(0,1.9,.7,C,x,y+2.9,z-.7,0,0,8)}
+  /* a flag on the hill */
+  {const{x,z}=L.MOUND,y=T(x,z),g=at(x,z);g.cyl(.07,.09,5,CR,x,y+2.5,z,0,0,6);g.quad([x,y+4.9,z],[x+2,y+4.3,z],[x,y+3.7,z],[x,y+3.7,z],RD);g.quad([x,y+3.7,z],[x,y+3.7,z],[x+2,y+4.3,z],[x,y+4.9,z],RD)}
+  sign('RIVER DOG PARK',-33,-144.6,0);sign('RC TRACK',-56,-157.6,1.2)}
  /* kickers */
  for(const k of L.KICKS){const g=at(k[0],k[1]),c={wood:0xc79a63,dirt:0xb98552,snow:0xf2f5fa,sand:0xe3cb98}[k[6]],c2={wood:0x9a7248,dirt:0x96683f,snow:0xc9d8ee,sand:0xc7ab78}[k[6]],fx=-Math.sin(k[2]),fz=-Math.cos(k[2]),n=8,P=(t,v,y)=>{const x=k[0]+fx*(t-1)*k[3]+fz*v*k[5],z=k[1]+fz*(t-1)*k[3]-fx*v*k[5];return[x,(y===undefined?land(x,z)+k[4]*Math.pow(t,1.55)+(k[6]==='snow'?.42:.10):land(x,z)-.8),z]};
   for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;for(let q=-1;q<1;q+=.25)g.quad(P(b,q),P(b,q+.25),P(a,q+.25),P(a,q),k[6]==='wood'&&i%2?0xb98a55:c,[-fx*.3,1,-fz*.3]);for(const s of[-1,1]){const l=P(a,s),m=P(b,s),q=P(a,s,0),r=P(b,s,0);g.quad(q,r,m,l,c2);g.quad(l,m,r,q,c2)}}const a=P(1,-1),b=P(1,1);const A=P(1,-1,0),B=P(1,1,0);g.quad(a,b,B,A,c2);g.quad(A,B,b,a,c2)}
@@ -272,19 +295,30 @@ export let beam;
 
 /* ---------- waterfalls ---------- */
 export const FALLS=[{n:'Multnomah',x:132,w:4.2,z:-146},{n:'Latourell',x:76,w:3,z:-158},{n:'Horsetail',x:188,w:3,z:-158},{n:'Bridal Veil',x:104,w:2,z:-156},{n:'Oneonta',x:220,w:2.2,z:-156},{n:'Punch Bowl',x:250,w:5,z:-106},{n:'Willamette',x:-165,w:33,z:72}];
-{const P=[],Uv=[],Le=[],ix=[];for(const f of FALLS){const path=[];let z=f.z,y=0,vy=0,air=false,len=0;const flo=q=>{const w=waterY(f.x,q);return w!==null?w+.12:land(f.x,q)+.3};y=flo(z);let px=z,py=y;path.push([z,y,0]);
+{const P=[],Uv=[],Le=[],As=[],ix=[];for(const f of FALLS){if(f.n==='Willamette')continue;const path=[];let z=f.z,y=0,vy=0,air=false,len=0;const flo=q=>{const w=waterY(f.x,q);return w!==null?w+.12:land(f.x,q)+.3};y=flo(z);let px=z,py=y;path.push([z,y,0]);
   for(let i=0;i<900;i++){if(!air){const n=z-.3,h=flo(n);if((y-h)/.3>1.35){air=true;vy=-1;z=n}else{z=n;y=h}}else{vy-=20*.035;z-=2.4*.035;y+=vy*.035;const h=flo(z);if(y<=h){y=h;air=false}}
    if(Math.hypot(z-px,y-py)>.9){len+=Math.hypot(z-px,y-py);path.push([z,y,len]);px=z;py=y}
    if(!air&&waterY(f.x,z)!==null&&y<(f.n==='Willamette'?1:9)&&len>5){path.push([z-.8,y,len+1]);f.end=[f.x,y,z];break}if(!air&&y<5&&z<f.z-30&&f.n!=='Willamette'&&f.n!=='Punch Bowl'){f.end=[f.x,y,z];break}}
-  f.top=path[0][1];f.end=f.end||[f.x,y,z];const b=P.length/3,T=path[path.length-1][2];path.forEach(([z,y,l],i)=>{const w=f.w*.5*(1+.35*l/T);for(let k=0;k<=4;k++){const q=k/4-.5;P.push(f.x+q*2*w,y,z-.5*(1-4*q*q));Uv.push(k/4*(f.w>10?6:1),l/T);Le.push(T)}if(i)for(let k=0;k<4;k++){const a=b+i*5+k;ix.push(a-5,a,a-4,a-4,a,a+1)}})}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setAttribute('len',new THREE.Float32BufferAttribute(Le,1));g.setIndex(ix);const m=new THREE.Mesh(g,fallMat());m.renderOrder=5;m.frustumCulled=false;scene.add(m)}
+  f.top=path[0][1];f.end=f.end||[f.x,y,z];const b=P.length/3,T=path[path.length-1][2];path.forEach(([z,y,l],i)=>{const w=f.w*.5*(1+.35*l/T);for(let k=0;k<=4;k++){const q=k/4-.5;P.push(f.x+q*2*w,y,z-.5*(1-4*q*q));Uv.push(k/4,l/T);Le.push(T);As.push(1,0,1)}if(i)for(let k=0;k<4;k++){const a=b+i*5+k;ix.push(a-5,a,a-4,a-4,a,a+1)}})}
+ /* Willamette Falls: the whole river steps over a broken basalt ledge in four white sheets */
+ {const f=FALLS[FALLS.length-1],cx=f.x=L.WIL.x(62),n1=(u,k)=>noise(u*7+k,k*3.1)-.5,sheets=[[-19,-9.6],[-8.6,1.2],[2.4,10.4],[11.2,19]];f.top=11.2;f.end=[cx,.25,57.5];
+  sheets.forEach(([a,b],q)=>{const nu=Math.round((b-a)/1.1);for(let i=0;i<=nu;i++){const e=i/nu,u=lerp(a,b,e),bow=-1.6*Math.cos(u/19*1.5),w=n1(u,q),led=5.6+w*3,z0=62.9+bow*.35+w;
+    const path=[[67.4,11.12,1],[z0+1.2,11.14,1],[z0+.2,11.02,1],[z0-.5,10.2,1],[z0-1.0,8.6,1],[z0-1.35,led+.5,1],[z0-1.9,led,1],[z0-2.9,led-.35,1],[z0-3.5,led-1.5,1],[z0-3.95,led*.4,1],[z0-4.3,.55,1],[z0-5.2,.42,1],[z0-7.5,.40,.72],[z0-11-w*4,.38,0]],T=20;let l=0;
+    path.forEach(([z,y,al],j)=>{if(j)l+=Math.hypot(z-path[j-1][0],y-path[j-1][1]);const fan=j>10?1+(j-10)*.05:1;P.push(cx+u*fan,y,z);Uv.push(j>10?.5+(e-.5)*.7:e,Math.min(1,l/T));Le.push(T);As.push((b-a)/4.4,q*1.7,al)});
+    if(i)for(let j=1;j<path.length;j++){const m=path.length,c=P.length/3-m+j,d=c-m;ix.push(d-1,c-1,d,d,c-1,c)}}});
+  /* the ledge itself */
+  const R=rng(31),g=at(cx,60);for(let u=-20;u<=20;u+=1.9){const w=n1(u,1);g.geo(lump.rock[(u*10&1)],0x4f4a55,cx+u,2.0+w,61.2+w-.5*Math.cos(u/19*1.5),1.9+R()*.5,3.3+w*2,1.5+R()*.4,0,R()*3)}
+  for(const[u,h]of[[-9.1,11.6],[1.8,12.3],[10.8,11.4],[-19.6,11.5],[19.8,11.8]]){g.geo(lump.rock[0],0x6a6068,cx+u,h*.45,61.3,1.5,h*.56,2.1,0,u);g.geo(lump.rock[1],0x7da046,cx+u,h-.4,62,1.2,.7,1.7,0,u)}
+  for(const[u,z,k]of[[-13,53.5,1.3],[5.4,54.5,1.6],[8,52,.9],[-4,52.4,.8]]){g.geo(lump.rock[1],0x5d5560,cx+u,.2,z,k*1.4,k,k*1.2,0,u);post(cx+u,z,k*1.2,k+.4)}
+  sign('WILLAMETTE FALLS',cx+24,56,-2.4)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setAttribute('len',new THREE.Float32BufferAttribute(Le,1));g.setAttribute('aS',new THREE.Float32BufferAttribute(As,3));g.setIndex(ix);const m=new THREE.Mesh(g,fallMat());m.renderOrder=5;m.frustumCulled=false;scene.add(m)}
 /* ---------- round puffs: mist, spray, dust, all in one draw ---------- */
 const PN=320,puffA=new Float32Array(PN*4),puffC=new Float32Array(PN*4),puffs=[];
 {const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('aP',new THREE.InstancedBufferAttribute(puffA,4).setUsage(THREE.DynamicDrawUsage));g.setAttribute('aC',new THREE.InstancedBufferAttribute(puffC,4).setUsage(THREE.DynamicDrawUsage));
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'attribute vec4 aP,aC;varying vec4 vC;varying vec2 q;void main(){vC=aC;q=position.xy;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);r=normalize(r);u=normalize(u);vec4 e=viewMatrix*vec4(aP.xyz,1.);vC.a*=smoothstep(6.,13.,-e.z/length(viewMatrix[0].xyz)-aP.w*2.);gl_Position=projectionMatrix*viewMatrix*vec4(aP.xyz+(r*q.x+u*q.y)*aP.w,1.);}',fragmentShader:'varying vec4 vC;varying vec2 q;void main(){float d=length(q);float e=fwidth(d);float a=1.-smoothstep(1.-e*1.5,1.,d);if(a<.02)discard;gl_FragColor=vec4(vC.rgb*mix(1.,.93,smoothstep(.55,.60,d+q.y*-.3)),vC.a*a);}'}));m.frustumCulled=false;m.renderOrder=7;scene.add(m);puffs.mesh=m}
 export function puff(x,y,z,o={}){if(puffs.length>=PN-70)return;const sp=o.v??4;puffs.push({x,y,z,vx:(Math.random()-.5)*sp*2+(o.vx||0),vy:Math.random()*sp*(o.up??1)+(o.vy||0),vz:(Math.random()-.5)*sp*2+(o.vz||0),s:(o.s??.5)*(.7+Math.random()*.7),t:0,l:(o.l??.6)*(.7+Math.random()*.6),c:o.c??0xffffff,a:o.a??.9,g:o.g??9,grow:o.grow??1.2})}
 export const burst=(n,x,y,z,o)=>{for(let i=0;i<n;i++)puff(x,y,z,o)};
-const MISTS=[];FALLS.forEach((f,k)=>{const n=f.w>10?16:f.n==='Punch Bowl'?10:8;for(let i=0;i<n;i++)MISTS.push([f.end[0]+(hashy(k*31+i)-.5)*f.w*1.3,f.end[1],f.end[2]-hashy(k*17+i)*2.5,hashy(k*7+i*3),1.5+hashy(i+k)*1.3])});
+const MISTS=[];FALLS.forEach((f,k)=>{const n=f.w>10?30:f.n==='Punch Bowl'?10:8;for(let i=0;i<n;i++)MISTS.push([f.end[0]+(hashy(k*31+i)-.5)*f.w*1.3,f.end[1],f.end[2]-hashy(k*17+i)*2.5,hashy(k*7+i*3),f.w>10?.8+hashy(i+k)*.8:1.5+hashy(i+k)*1.3])});
 function hashy(n){const s=Math.sin(n*127.1+3.7)*43758.5;return s-Math.floor(s)}
 const PCOL=new THREE.Color();
 export function puffStep(dt,t,px,pz){let n=0;for(const m of MISTS){if(Math.hypot(m[0]-px,m[2]-pz)>190)continue;const k=(t*.32+m[3])%1;puffA[n*4]=m[0]+Math.sin(m[3]*40+k*3)*1.2;puffA[n*4+1]=m[1]+k*3.6;puffA[n*4+2]=m[2]-k*2.2;puffA[n*4+3]=m[4]*(.45+k*.9);puffC[n*4]=.95;puffC[n*4+1]=.98;puffC[n*4+2]=.98;puffC[n*4+3]=.62*Math.sin(Math.min(1,k*1.05)*Math.PI);n++}

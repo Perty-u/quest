@@ -96,7 +96,7 @@ each((i,x,z)=>{let y=h[i];const cs=coastSd(x,z);
 /* ---------- 5. roads are graded, town is flat ---------- */
 const at=(x,z)=>{const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.001),i=u|0,j=v|0,f=u-i,g=v-j,a=j*W+i;return f+g<1?h[a]+(h[a+1]-h[a])*f+(h[a+W]-h[a])*g:h[a+W+1]+(h[a+W]-h[a+W+1])*(1-f)+(h[a+1]-h[a+W+1])*(1-g)};
 each((i,x,z)=>{for(const c of[...L.CITY,{x0:L.SK.x0-3,x1:L.SK.x1+5,z0:L.SK.z0-3,z1:L.SK.z1+7}]){const d=Math.max(c.x0-x,x-c.x1,c.z0-z,z-c.z1);if(d<14&&wilSd(x,z)>1.5&&riverSd(x,z)>2)h[i]=lerp(L.CITYY,h[i],sm(2,14,d))}
- {const q=L.DOG,d=Math.max(q.x0-x,x-q.x1,q.z0-z,z-q.z1);if(d<10&&riverSd(x,z)>2)h[i]=lerp(3.2+(fbm(x*.07,z*.07)-.5)*2.6,h[i],sm(0,10,d))}
+ {const d=L.dogD(x,z);if(d<9&&riverSd(x,z)>2)h[i]=lerp(L.parkY(x,z),h[i],sm(0,9,d))}
  {const q=L.TULIP,d=Math.max(q.x0-x,x-q.x1,q.z0-z,z-q.z1);if(d<20)h[i]=lerp(12+3*Math.sin(x*.03)*Math.cos(z*.04),h[i],sm(0,20,d))}
 });
 const roadD=new Float32Array(N).fill(99),profs=[];
@@ -141,7 +141,9 @@ function forest(x,z,y){
  f*=1-.82*sm(322,340,x+n*20-10)*sm(-40,-80,z);if(x>400)f*=.25;
  {const d=hoodD(x,z)*L.hoodK(Math.atan2(z-HOOD.z,x-HOOD.x));f*=1-.97*(1-sm(128,150,d))}
  return clamp(f,0,.95)}
-const clear=(x,z,m)=>L.inSkate(x,z,6)||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.inCity(x,z,2)||L.inDog(x,z,2)||L.inR(L.TULIP,x,z,3)||L.inR(L.VINE,x,z,3)||L.inR(L.ORCH,x,z,2)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='snow'?26:0),k[1]+Math.cos(k[2])*(k[6]==='snow'?26:0)],[k[0]-Math.sin(k[2])*(k[6]==='snow'?52:30),k[1]-Math.cos(k[2])*(k[6]==='snow'?52:30)])<(k[6]==='snow'?11:5))||L.GULLIES.some(g=>lineD(x,z,g)<15)||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot((x-250)/1.5,z-104)<20||Math.hypot(x+388,z+118)<14;
+const clear=(x,z,m)=>L.inSkate(x,z,6)||diveTop(x,z)||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.inCity(x,z,2)||L.inDog(x,z,2)||L.inR(L.TULIP,x,z,3)||L.inR(L.VINE,x,z,3)||L.inR(L.ORCH,x,z,2)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='snow'?26:0),k[1]+Math.cos(k[2])*(k[6]==='snow'?26:0)],[k[0]-Math.sin(k[2])*(k[6]==='snow'?52:30),k[1]-Math.cos(k[2])*(k[6]==='snow'?52:30)])<(k[6]==='snow'?11:5))||L.GULLIES.some(g=>lineD(x,z,g)<15)||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot((x-250)/1.5,z-104)<20||Math.hypot(x+388,z+118)<14;
+/* open ground all round the rim of the high dive, so you can see to run and jump */
+function diveTop(x,z){const d=Math.hypot(x-L.BOWL.x,z-L.BOWL.z);return d<54&&at(x,z)>17}
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
 const R=rng(77);
 {const st=6.4;for(let a=X0+9;a<X1-9;a+=st)for(let b=Z0+9;b<Z1-9;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R();if(y<1.4||coastSd(x,z)<14)continue;const wl=lakeY[Math.round((x-X0)/CELL)+W*Math.round((z-Z0)/CELL)];if(wl&&y<wl+.6)continue;
@@ -163,7 +165,7 @@ for(let x=L.TULIP.x0+1.3;x<L.TULIP.x1;x+=2.6)for(let z=L.TULIP.z0+1;z<L.TULIP.z1
 for(let x=L.VINE.x0;x<L.VINE.x1;x+=5)for(let z=L.VINE.z0;z<L.VINE.z1;z+=4)if(nearRoad(x,z)>7&&at(x,z)>1.2&&wilSd(x,z)>4)put('vine',x,z,1,.25);
 for(let x=L.ORCH.x0;x<L.ORCH.x1;x+=7.5)for(let z=L.ORCH.z0;z<L.ORCH.z1;z+=7)if(nearRoad(x,z)>7&&trailD(x,z)>4)put('pear',x+(R()-.5),z+(R()-.5),.8+R()*.3,R());
 /* street trees */
-for(const[x0,x1]of[[-246,-186],[-146,-66]])for(let z=-176;z<8;z+=12)for(const x of x0<-200?[-231,-213,-196]:[-114,-95,-75]){if(L.inSkate(x,z,7)||deckD(x,z)<3||L.KICKS.some(k=>segD(x,z,k,[k[0]-Math.sin(k[2])*30,k[1]-Math.cos(k[2])*30])<3.5))continue;if(R()<.62)put('street',x+4.6,z,.8+R()*.35,R(),R()<.35?1:0)}
+for(const[x0,x1]of[[-246,-186],[-146,-66]])for(let z=-176;z<8;z+=12)for(const x of x0<-200?[-231,-213,-196]:[-114,-95,-75]){if(L.inSkate(x,z,7)||L.inDog(x+4.6,z,3)||deckD(x,z)<3||L.KICKS.some(k=>segD(x,z,k,[k[0]-Math.sin(k[2])*30,k[1]-Math.cos(k[2])*30])<3.5))continue;if(R()<.62)put('street',x+4.6,z,.8+R()*.35,R(),R()<.35?1:0)}
 /* ---------- 8. colour ---------- */
 const hex=c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255],mix=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
 const K=Object.fromEntries(Object.entries({floor:0x47713f,floor2:0x5f8a43,moss:0x7da046,meadow:0xa5b955,wheat:0xdcb65c,wheat2:0xc99a4c,sand:0xe9d3a2,wetsand:0xc3a783,snow:0xf5f2ee,snow2:0xe4ebf4,basalt:0x5d5560,basalt2:0x7a6d6b,mossrock:0x6f8741,tuff:0xd8743f,tuff2:0xeda768,tuff3:0xb9503a,volc:0x7a6a72,volc2:0x9c7f78,city:0xc9bba6,mud:0x8a6245,bed:0x3f7d84,coast:0x6c6a5e,rim:0x6a4f4c,dry:0xd3b071,soil:0x9b7a4e}).map(([k,v])=>[k,hex(v)]));
@@ -209,6 +211,7 @@ function stroke(p,R,fn){for(let k=1,acc=0;k<p.length;k++){const a=p[k-1],b=p[k],
  for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const x=X0+(i+.5)*MU,z=Z0+(j+.5)*MU,t=clamp(((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/(l*l),0,1),d=Math.hypot(x-a[0]-(b[0]-a[0])*t,z-a[1]-(b[1]-a[1])*t);if(d<R)fn(j*MW+i,d,acc+t*l)}acc+=l}}
 for(const r of L.ROADS)if(r.st)stroke(r.p,10,(k,d)=>{const v=Math.round((1-d/10)*255);if(v>G[k])G[k]=v});
 for(const r of L.ROADS)if(!r.st)stroke(r.p,10,(k,d,u)=>{const v=Math.round((1-d/10)*255);if(v>=G[k]){G[k]=v;if(d<4.7)B[k]=u%9<4.5?255:128}});
+stroke(L.TRACK,9,(k,d)=>{if(G[k]<130){const v=Math.round((1-d/9)*255);if(v>B[k])B[k]=v}});
 for(const t of L.TRAILS)stroke(t.p,5,(k,d)=>{if(G[k]<130){const v=Math.round((1-d/5)*255);if(v>B[k])B[k]=v}});
 const png=new PNG({width:MW,height:MH,colorType:2,inputHasAlpha:true});for(let i=0;i<MW*MH;i++){png.data[i*4]=Math.round(sh[i]*255);png.data[i*4+1]=G[i];png.data[i*4+2]=B[i];png.data[i*4+3]=255}
 fs.writeFileSync(out+'/map.png',PNG.sync.write(png,{colorType:2,inputHasAlpha:true,deflateLevel:9}));

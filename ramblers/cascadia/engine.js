@@ -129,12 +129,12 @@ float ampR(float x){return .22+.78*smoothstep(180.,340.,x);}
 float pk(float s){s=.5+.5*s;return s*s*s;}
 float wv(vec2 p,float t){float o=ampO(p.x),r=(1.-o)*ampR(p.x);
  float set=.72+.28*sin(t*.21),cr=smoothstep(.55,.95,sin(t*.105));
- float a=1.9*set*pk(sin(p.x*.105+sin(p.y*.021)*1.1-t*1.25))+.28*pk(sin(p.x*.17+p.y*.10-t*1.7))+1.5*cr*pk(sin(p.x*.06+p.y*.085-t*1.05));
+ float a=.60*set*pk(sin(p.x*.075+sin(p.y*.021)*1.1-t*.95))+.12*pk(sin(p.x*.17+p.y*.10-t*1.3))+.40*cr*pk(sin(p.x*.05+p.y*.07-t*.85));
  float b=1.05*pk(sin(p.x*.30+sin(p.y*.09)*1.2-t*2.2))+.35*pk(sin(p.x*.17-p.y*.33-t*1.9));
  return o*a+r*b;}`;
 export const pk=s=>{s=.5+.5*s;return s*s*s};
 export function waveAt(x,z,t){const f=clamp((x+452)/68,0,1),o=1-f*f*(3-2*f),q=clamp((x-180)/160,0,1),r=(1-o)*(.22+.78*q*q*(3-2*q)),c=clamp((Math.sin(t*.105)-.55)/.4,0,1);
- let a=0,b=0;if(o>.001)a=1.9*(.72+.28*Math.sin(t*.21))*pk(Math.sin(x*.105+Math.sin(z*.021)*1.1-t*1.25))+.28*pk(Math.sin(x*.17+z*.10-t*1.7))+1.5*c*c*(3-2*c)*pk(Math.sin(x*.06+z*.085-t*1.05));
+ let a=0,b=0;if(o>.001)a=.60*(.72+.28*Math.sin(t*.21))*pk(Math.sin(x*.075+Math.sin(z*.021)*1.1-t*.95))+.12*pk(Math.sin(x*.17+z*.10-t*1.3))+.40*c*c*(3-2*c)*pk(Math.sin(x*.05+z*.07-t*.85));
  if(r>.001)b=1.05*pk(Math.sin(x*.30+Math.sin(z*.09)*1.2-t*2.2))+.35*pk(Math.sin(x*.17-z*.33-t*1.9));return o*a+r*b}
 export const waterMat=(still)=>new THREE.ShaderMaterial({uniforms:Object.assign({},U,{uC:{value:new THREE.Vector2()}}),transparent:true,depthWrite:true,vertexShader:`${GU}${WAVE}
 uniform sampler2D uDepth;uniform vec2 uC;varying vec3 vW;varying float vH,vFl;varying vec3 vN;attribute float flow;
@@ -166,12 +166,12 @@ void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)}
 
 /* ---------- waterfalls ---------- */
 export const fallMat=()=>new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:`${GU}
-varying vec2 vU;varying vec3 vW;attribute float len;varying float vL;void main(){vU=uv;vL=len;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${GLSL}
-varying vec2 vU;varying vec3 vW;varying float vL;
-void main(){float x=abs(vU.x-.5)*2.;float y=vU.y*vL;float a=texture2D(uNoise,vec2(vU.x*.55,y*.010+uT*.32)).g,b=texture2D(uNoise,vec2(vU.x*1.3+.4,y*.022+uT*.55)).g;
+varying vec2 vU;varying vec3 vW;attribute float len;attribute vec3 aS;varying vec3 vS;varying float vL;void main(){vU=uv;vL=len;vS=aS;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${GLSL}
+varying vec2 vU;varying vec3 vW,vS;varying float vL;
+void main(){float x=abs(vU.x-.5)*2.;float y=vU.y*vL;float nx=vU.x*vS.x+vS.y,a=texture2D(uNoise,vec2(nx*.55,y*.010+uT*.32)).g,b=texture2D(uNoise,vec2(nx*1.3+.4,y*.022+uT*.55)).g;
  float k=a*.6+b*.4;float edge=smoothstep(1.,.72,x+(b-.5)*.7);
  vec3 c=mix(vec3(.60,.76,.82),vec3(.97,.99,.98),smoothstep(.40,.50,k));c=mix(c,vec3(.80,.90,.92),smoothstep(.60,.56,k)*.35);
- gl_FragColor=vec4(mist(c*mix(vec3(1.),uLight,.5),vW),edge*mix(.96,.80,vU.y));}`});
+ gl_FragColor=vec4(mist(c*mix(vec3(1.),uLight,.5),vW),edge*mix(.96,.80,vU.y)*smoothstep(.02,.55,vS.z+(k-.5)*.8*step(vS.z,.98)));}`});
 
 /* ---------- sky: a poured gradient, flat cloud bars, paper ridges on the horizon ---------- */
 export const sky=()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,

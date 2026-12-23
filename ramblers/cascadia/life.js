@@ -31,7 +31,7 @@ export function lifeStep(dt,t,S){
  for(let bi=0;bi<beasts.length;bi++){const b=beasts[bi];if(crowd.k<1&&b.b!=='whale'&&b.b!=='cruise'&&(bi*7%10)/10>=crowd.k){if(b.g)b.g.visible=false;continue}const dx=b.x-S.x,dz=b.z-S.z,d=Math.hypot(dx,dz),lim=b.k==='whale'||b.k==='orca'?230:b.b==='soar'?200:FAR;
   if(d>lim){if(b.g)b.g.visible=false;if(b.b==='cruise'||b.b==='whale'||b.b==='orca'||b.b==='soar')b.t+=dt;continue}if(!b.g)b.make();b.g.visible=true;b.t+=dt;const o={ph:b.ph,go:b.go,t:b.t};BEH[b.b](b,dt,t,S,d,o);
   b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.yaw;b.m.pose(b.rig,o)}
- flocks(dt,t,S);boat(dt,t,S);kiters(dt,t,S);dogs(dt,t,S);squatchStep(dt,t,S);skaters(dt,t,S);chairs(t,S);busterStep(dt,t,S)}
+ flocks(dt,t,S);boat(dt,t,S);kiters(dt,t,S);dogs(dt,t,S);ballStep(dt,S);squatchStep(dt,t,S);skaters(dt,t,S);chairs(t,S);busterStep(dt,t,S)}
 const walk=(b,dt,sp,yaw,lim=1.1)=>{b.yaw+=clamp(wrap(yaw-b.yaw),-3*dt,3*dt);const nx=b.x-Math.sin(b.yaw)*sp*dt,nz=b.z-Math.cos(b.yaw)*sp*dt,h=W.ground(nx,nz);if(W.waterY(nx,nz)!==null&&b.k!=='otter'&&b.k!=='beaver'||(h-W.ground(b.x,b.z))/Math.max(.001,sp*dt)>lim){b.tgt=null;b.yaw+=1.2*dt*8;return}b.x=nx;b.z=nz};
 const BEH={
  graze(b,dt,t,S,d,o){const flee=d<(b.k==='bear'?0:13)&&(S.speed>4||d<5);if(flee){b.st=1;b.next=b.t+2.2;b.fy=Math.atan2(-(b.x-S.x),-(b.z-S.z))+Math.sin(b.hx)*.5}if(b.t>b.next){b.st=b.st===0?2:0;b.next=b.t+rnd(2,6);b.fy=Math.atan2(-(b.hx+rnd(-b.r,b.r)-b.x),-(b.hz+rnd(-b.r,b.r)-b.z))}
@@ -102,13 +102,30 @@ function trail(b,i,dt,S,extra=0){const f=[-Math.sin(S.yaw),-Math.cos(S.yaw)],sid
  if(d<GAP){tx=S.x+dx/d*(GAP+3)+dz/d*side;tz=S.z+dz/d*(GAP+3)-dx/d*side}dogRun(b,dt,tx,tz,Math.max(b.top+2,Math.min(24,S.speed*1.05)));
  /* never closer than this, whatever the car does */
  const ex=b.x-S.x,ez=b.z-S.z,e=Math.hypot(ex,ez);if(e<GAP-1.6&&e>.01){const k=Math.min(1,dt*9)*(GAP-1.6-e)/e;b.x+=ex*k;b.z+=ez*k}return e}
-function dogs(dt,t,S){const near=Math.hypot(-18-S.x,-186-S.z)<120;if(!near){for(const b of pack)if(b.g)b.g.visible=false;return}const rc=S.mode==='rc';let close=99;
+function dogs(dt,t,S){const near=Math.hypot(-50-S.x,-180-S.z)<150;if(!near){for(const b of pack)if(b.g)b.g.visible=false;return}const rc=S.mode==='rc';let close=99;
  pack.forEach((b,i)=>{b.t+=dt;const o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t:t+b.off*9,wag:rc?16:7};
   if(rc){close=Math.min(close,trail(b,i,dt,S));if(b.sp>5&&!b.hop&&R()<dt*.35){b.hop=1;b.hv=5.5}if(b.sp>5&&W.kindAt(b.x,b.z)===5&&R()<dt*10)puff(b.x,b.y+.12,b.z,{s:.13,v:2.2,c:0x7a5238,l:.4});if(b.sp<.6&&R()<dt*.25)ev.go('bark2')}
-  else{if(b.t>4+b.off){b.t=0;b.wx=clamp(b.x+rnd(-14,14),L.DOG.x0+4,L.DOG.x1-4);b.wz=clamp(b.z+rnd(-12,12),L.DOG.z0+10,L.DOG.z1-4)}dogRun(b,dt,b.wx??b.x,b.wz??b.z,b.st%2?3:9)}
+  else{if(b.t>4+b.off){b.t=0;b.wx=clamp(b.x+rnd(-14,14),L.DOG.x0+4,L.DOG.x1-4);b.wz=clamp(b.z+rnd(-12,12),L.DOG.z0+10,L.DOG.z1-4);if(!L.inDog(b.wx,b.wz,-2)){b.wx=b.x;b.wz=b.z}}dogRun(b,dt,b.wx??b.x,b.wz??b.z,b.st%2?3:9)}
   dogDraw(b,o)});
  if(rc&&S.speed>4&&close<20)chase+=dt}
 export const chaseReset=()=>chase=0;
+/* the big ball: shove it with the car, or a shin, into either goal */
+export const ball={x:L.FIELD.x,z:L.FIELD.z,y:9,vx:0,vy:0,vz:0,idle:0,wait:0,m:null,r:1.35};
+const BQ=new THREE.Quaternion(),BA=new THREE.Vector3();
+function ballStep(dt,S){const b=ball,F=L.FIELD,d0=Math.hypot(b.x-S.x,b.z-S.z);if(d0>170){if(b.m)b.m.visible=false;return}
+ if(!b.m){const g=new Geo();g.part(0);const C=[0xe5574a,0xfbf4e6,0xf2b134,0xfbf4e6,0x3f9c95,0xfbf4e6],n=12,m=8,P=(i,j)=>{const a=i/n*6.2832,e=j/m*Math.PI;return[Math.sin(e)*Math.cos(a)*b.r,Math.cos(e)*b.r,Math.sin(e)*Math.sin(a)*b.r]};for(let i=0;i<n;i++)for(let j=0;j<m;j++)g.quad(P(i+1,j),P(i+1,j+1),P(i,j+1),P(i,j),C[(i>>1)%6]);b.m=new THREE.Mesh(g.build(),ink());scene.add(b.m)}
+ b.m.visible=true;const home=()=>{b.x=F.x;b.z=F.z;b.y=W.land(F.x,F.z)+9;b.vx=b.vy=b.vz=0;b.idle=0};if(b.wait>0&&(b.wait-=dt)<=0)home();
+ const rr=b.r+(S.mode==='rc'?.75:.6),dx=b.x-S.x,dz=b.z-S.z,d=Math.hypot(dx,dz)||1;b.idle+=dt;
+ if(d<rr&&Math.abs(b.y-S.y-.6)<1.9&&!S.lp){let ux=dx/d,uz=dz/d;const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);/* a little help toward the goal you are facing */
+  const gx=(fx>0?F.x1:F.x0)-b.x,gz=F.z-b.z,gl=Math.hypot(gx,gz)||1;if(L.inR(F,b.x,b.z,2)&&(gx*fx+gz*fz)/gl>.5){ux=lerp(ux,gx/gl,.45);uz=lerp(uz,gz/gl,.45);const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l}
+  const hit=S.speed*Math.max(0,fx*dx/d+fz*dz/d)*1.25+1.5,al=b.vx*ux+b.vz*uz;if(al<hit){b.vx+=ux*(hit-al);b.vz+=uz*(hit-al);if(hit>7){b.vy=Math.max(b.vy,hit*.30);ev.go('kick',hit)}}b.x=S.x+dx/d*rr;b.z=S.z+dz/d*rr;b.idle=0}
+ const px=b.x,pz=b.z;b.vy-=18*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;
+ for(const p of pack){const ex=b.x-p.x,ez=b.z-p.z,e=Math.hypot(ex,ez);if(e<b.r+.5&&e>.01&&b.y<p.y+2.4){b.vx+=ex/e*3;b.vz+=ez/e*3;b.x=p.x+ex/e*(b.r+.5);b.z=p.z+ez/e*(b.r+.5)}}
+ const r=W.bump(b.x,b.z,b.r*.9,b.y-.6);if(r[2]){const k=b.vx*r[2][0]+b.vz*r[2][1];b.x=r[0];b.z=r[1];if(k<0){b.vx-=1.6*k*r[2][0];b.vz-=1.6*k*r[2][1]}}
+ if(!L.inDog(b.x,b.z,-1.6)){if(L.inDog(px,b.z,-1.6)){b.x=px;b.vx*=-.7}else if(L.inDog(b.x,pz,-1.6)){b.z=pz;b.vz*=-.7}else{b.x=px;b.z=pz;b.vx*=-.7;b.vz*=-.7}}
+ const h=W.land(b.x,b.z)+b.r;if(b.y<h){b.y=h;if(b.vy<-3)b.vy*=-.55;else b.vy=0;const q=1.2;b.vx-=(W.land(b.x+q,b.z)-W.land(b.x-q,b.z))/(2*q)*9*dt;b.vz-=(W.land(b.x,b.z+q)-W.land(b.x,b.z-q))/(2*q)*9*dt;const f=Math.exp(-dt*.55);b.vx*=f;b.vz*=f}
+ const v=Math.hypot(b.vx,b.vz);if(v>.05){BA.set(b.vz/v,0,-b.vx/v);BQ.setFromAxisAngle(BA,v*dt/b.r);b.m.quaternion.premultiply(BQ)}b.m.position.set(b.x,b.y,b.z);
+ if(!b.wait||b.wait<=0){if((px>F.x0&&b.x<=F.x0||px<F.x1&&b.x>=F.x1)&&Math.abs(b.z-F.z)<3.9&&b.y<W.land(b.x,b.z)+3.6){b.wait=1.8;b.vx*=.15;b.vz*=.15;ev.go('goal',b);cheerT=1.6}else if(b.idle>15&&!L.inR(F,b.x,b.z,1))home()}}
 /* Buster: beside you on land, along for the ride in the car, the swan and the sled */
 function busterStep(dt,t,S){const b=buster,o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t,wag:9};if(Math.hypot(b.x-S.x,b.z-S.z)>40||b.y===0){b.x=S.x+2;b.z=S.z+2;b.y=W.floorAt(b.x,b.z,S.y+2)}
  if(b.seat){b.go=0;o.go=0;o.ph=0;o.hd=Math.sin(t*1.7)*.12;o.hy=Math.sin(t*.8)*.4;b.x=b.seat.x;b.z=b.seat.z;if(!b.g)dogDraw(b,o);b.g.visible=true;b.g.position.copy(b.seat);b.g.quaternion.copy(b.sq);b.m.pose(b.rig,o);return}

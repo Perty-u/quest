@@ -30,12 +30,26 @@ export const HAYSTACK=[[-409,34,17,40],[-398,52,6,17],[-421,17,5,13],[-436,-62,9
 export const BEACON={x:214,z:-338,r:23,h:62};
 /* ---- town ---- */
 export const CITYY=6;
-export const CITY=[{x0:-246,x1:-186,z0:-196,z1:14},{x0:-146,x1:-66,z0:-190,z1:14}];
+export const CITY=[{x0:-246,x1:-186,z0:-196,z1:14},{x0:-146,x1:-115,z0:-190,z1:-136},{x0:-146,x1:-66,z0:-136,z1:14}];
 export const inCity=(x,z,m=0)=>CITY.some(c=>x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m);
 export const SK={x0:-143,x1:-49,z0:-134,z1:-75,y:CITYY};
 export const inSkate=(x,z,m=0)=>x>SK.x0-m&&x<SK.x1+m&&z>SK.z0-m&&z<SK.z1+m;
-export const DOG={x0:-52,x1:10,z0:-208,z1:-164};
-export const inDog=(x,z,m=0)=>x>DOG.x0-m&&x<DOG.x1+m&&z>DOG.z0-m&&z<DOG.z1+m;
+/* the river dog park: an L of old city blocks with an RC track, a loop, a ball field and a hill */
+export const DOG={x0:-112,x1:10,z0:-212,z1:-146};
+const DP=[{x0:-112,x1:-14,z0:-212,z1:-146},{x0:-52,x1:10,z0:-208,z1:-164}];
+export const inDog=(x,z,m=0)=>DP.some(q=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m);
+export const dogD=(x,z)=>Math.min(...DP.map(q=>Math.max(q.x0-x,x-q.x1,q.z0-z,z-q.z1)));
+export const FENCE=[[-112,-208],[-112,-146],[-14,-146],[-14,-164],[10,-164],[10,-204]],GATES=[[-40,-146],[-112,-162],[-2,-164]];
+export const TRACK=curve([[-52,-152],[-70,-152],[-88,-152],[-101,-155],[-106,-166],[-105,-182],[-106,-196],[-99,-205],[-84,-206],[-66,-203],[-48,-206],[-28,-204],[-8,-205],[3,-200],[4,-188],[3,-176],[-4,-169],[-16,-167],[-22,-160],[-29,-153],[-40,-152],[-52,-152]],3);
+export const MOUND={x:-82,z:-180,h:6},FIELD={x0:-47,x1:-6,z0:-197,z1:-175,x:-26.5,z:-186},LOOP={x:-57,z:-180,R:4.2,s:1.7};
+export const HOOPS=[[-70.4,-180,1.5708],[-93.6,-180,1.5708],[-82,-191.6,0],[-82,-168.4,0],[-72.5,-204.6,1.5708]];   /* to jump through */
+export const HYDRANTS=[[-51,-166],[-63,-195],[-95,-161]];
+const trackAt=(x,z)=>{let b=99,k=0;for(let i=1;i<TRACK.length;i++){const d=segD(x,z,TRACK[i-1],TRACK[i]);if(d<b){b=d;k=i}}const n=TRACK.length,a=TRACK[(k-3+n)%n],m=TRACK[k],c=TRACK[(k+3)%n],ux=m[0]-a[0],uz=m[1]-a[1],vx=c[0]-m[0],vz=c[1]-m[1],bend=(ux*vz-uz*vx)/(Math.hypot(ux,uz)*Math.hypot(vx,vz)+1e-6),q=TRACK[k-1],side=(m[0]-q[0])*(z-q[1])-(m[1]-q[1])*(x-q[0]);return[b,bend*side<0?Math.abs(bend):0]};
+export const parkY=(x,z)=>{const flat=Math.max(lerp(3.7,5.8,sm(-174,-149,z)),lerp(3.7,5.8,sm(-101,-111,x)));let y=flat+(fbm(x*.07,z*.07)-.5)*1.8;
+ y=lerp(flat,y,sm(0,6,Math.max(FIELD.x0-3-x,x-FIELD.x1-3,FIELD.z0-3-z,z-FIELD.z1-3)));y=lerp(flat,y,sm(3,7,Math.max(Math.abs(x-LOOP.x)-3,Math.abs(z-LOOP.z)-13)));
+ y+=MOUND.h*(1-sm(7,16,Math.hypot(x-MOUND.x,z-MOUND.z)));const[d,b]=trackAt(x,z);y=lerp(flat,y,sm(3,6.5,d));
+ y+=1.9*sm(.12,.5,b)*Math.exp(-(((d-5.4)/1.9)**2));                                                    /* banked corners */
+ if(x<-60&&x>-91.2&&z>-160)y+=.55*(1-Math.cos((x+60)/10.4*6.2832))*(1-sm(3.6,6,d));return y};        /* whoops */
 export const TULIP={x0:-66,x1:52,z0:120,z1:196},VINE={x0:-190,x1:-112,z0:162,z1:236},ORCH={x0:330,x1:386,z0:-158,z1:-104};
 const inR=(q,x,z,m=0)=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m;export{inR};
 /* ---- roads: kind 0 highway, 1 street ---- */
@@ -52,8 +66,10 @@ export const ROADS=[
 ];
 for(const z of[-186,-162,-140,-118,-72,-45,-20,2])ROADS.push({n:'st',st:1,p:[[-240,z],[-188,z]]});
 for(const x of[-240,-222,-204,-188])ROADS.push({n:'st',st:1,p:[[x,-186],[x,2]]});
-for(const z of[-186,-162,-140,-70,-45,-20,2])ROADS.push({n:'st',st:1,p:[[-144,z],[-66,z]]});
-for(const x of[-144,-124,-104,-85,-66])for(const[a,b]of[[-186,-140],[-70,2]])ROADS.push({n:'st',st:1,p:[[x,a],[x,b]]});
+for(const z of[-70,-45,-20,2])ROADS.push({n:'st',st:1,p:[[-144,z],[-66,z]]});
+for(const x of[-144,-124,-104,-85,-66])ROADS.push({n:'st',st:1,p:[[x,-70],[x,2]]});
+for(const z of[-186,-162])ROADS.push({n:'st',st:1,p:[[-144,z],[-121,z]]});for(const x of[-144,-121])ROADS.push({n:'st',st:1,p:[[x,-186],[x,-140]]});
+ROADS.push({n:'st',st:1,p:[[-144,-140],[-16,-140]]});
 export const TRAILS=[
  {n:'falls',p:curve([[56,-196],[76,-196.5],[104,-191],[132,-200],[160,-191],[188,-197],[220,-190],[250,-184]])},
  {n:'bowl',p:curve([[250,-190],[246,-172],[252,-158],[250,-148]])},
@@ -64,7 +80,6 @@ export const TRAILS=[
  {n:'forest',p:curve([[-262,-190],[-256,-150],[-266,-110],[-256,-70],[-262,-30],[-262,-8]])},
  {n:'beach',p:curve([[-350,30],[-362,34],[-372,34]])},
  {n:'light',p:curve([[-350,-120],[-372,-120],[-388,-118]])},
- {n:'dog',p:curve([[-8,-150],[-12,-164],[-30,-178],[-36,-196],[-14,-200],[4,-188],[2,-172],[-12,-164]])},
 ];
 /* bridges you can ride: from a to b, H deck height, ramp length in from each end */
 export const DECKS=[
@@ -80,8 +95,9 @@ export const deckU=(d,x,z)=>{const dx=d.b[0]-d.a[0],dz=d.b[1]-d.a[1],L=Math.hypo
 export const KICKS=[
  [312,-131,2.95,6,2.1,2.4,'dirt'],[310,-147,3.6,6,2.4,2.4,'dirt'],[320,-160,3.0,7,2.8,2.6,'dirt'],
  [403,-140,3.3,6,2,2.4,'dirt'],[415,-156,3.1,6,2.2,2.4,'dirt'],
- [-215,-118,-1.5708,6,2,2.4,'wood'],[-204,-60,3.1416,6,2,2.4,'wood'],[-124,-30,3.1416,6,2,2.4,'wood'],[-104,-160,0,6,2,2.4,'wood'],[-85,-34,0,6,2.2,2.4,'wood'],
- [-30,-190,-1.2,4,1.3,1.8,'wood'],[-14,-176,1.6,4,1.4,1.8,'wood'],[-40,-176,3,4,1.3,1.8,'wood'],[2,-180,.4,4,1.4,1.8,'wood'],
+ [-215,-118,-1.5708,6,2,2.4,'wood'],[-204,-60,3.1416,6,2,2.4,'wood'],[-124,-30,3.1416,6,2,2.4,'wood'],[-85,-34,0,6,2.2,2.4,'wood'],
+ [-75.5,-180,-1.5708,4.4,1.5,2,'wood'],[-88.5,-180,1.5708,4.4,1.5,2,'wood'],[-82,-186.5,0,4.4,1.5,2,'wood'],[-82,-173.5,3.1416,4.4,1.5,2,'wood'],
+ [-77.6,-205,-1.5708,7,2,3,'dirt'],[-31,-204.3,-1.5708,6,1.5,3,'dirt'],[4,-191,3.1416,5,1.2,2.8,'dirt'],[-36,-170,1.5708,4.4,1.5,2,'wood'],
  [-364,60,0,6,2,2.6,'sand'],[-364,-30,3.14,6,2,2.6,'sand'],
 ];
 /* Mount Hood is a snow park: a round top, then two wide benches with easy slopes between.
@@ -96,7 +112,7 @@ export const SPOTS=[
  {n:'Hood River',s:'Kite the Columbia',x:372,z:-262,yaw:1.57,k:'river'},
  {n:'Multnomah Falls',l:[0,-6],s:'Falls trail and rain',x:132,z:-203,yaw:3.14,k:'falls'},
  {n:'Punch Bowl',l:[34,40],s:'Cliff dive',x:250,z:-153,yaw:3.14,k:'falls'},
- {n:'Dog Park',l:[-8,-26],s:'RC car versus dogs',x:-12,z:-168,yaw:.4,k:'dog'},
+ {n:'Dog Park',l:[-8,-26],s:'RC track, loop and ball',x:-44,z:-152,yaw:1.5708,k:'dog'},
  {n:'Portland',l:[-34,28],s:'Orange e-bike',x:-204,z:-72,yaw:3.14,k:'city'},
  {n:'Burnside',l:[46,0],s:'Skate under the bridge',x:-96,z:-80,yaw:0,k:'skate'},
  {n:'Oregon Coast',s:'Wing foil with whales',x:-410,z:84,yaw:1.57,k:'coast'},
