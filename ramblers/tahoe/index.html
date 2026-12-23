@@ -518,9 +518,11 @@ chute.visible=false;inner.add(chute);
 inner.add(bike,foil);bike.visible=foil.visible=false;
 const hinge=(o,y)=>{const h=new THREE.Group();h.position.y=y;for(const c of[...o.children]){c.position.y-=y;h.add(c)}o.add(h);return h};
 const bikeH=hinge(bike,.8),foilH=hinge(foil,.95);
-const flames=new THREE.Group();{for(const x of[-1.2,1.2])for(const[rad,len,c]of[[.75,4.6,0xff7a1a],[.42,3.2,0xffe14d]]){const m=new THREE.Mesh(new THREE.ConeGeometry(rad,len,8).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));m.position.set(x,2.2,3+len/2);flames.add(m)}}truck.add(flames);flames.visible=false;
+const flames=new THREE.Group();{for(const x of[-1.2,1.2])for(const[rad,len,c]of[[.75,4.6,0xff7a1a],[.42,3.2,0xffe14d]]){const m=new THREE.Mesh(new THREE.ConeGeometry(rad,len,8).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));m.position.set(x,2.2,3+len/2);flames.add(m)}}truck.userData.spin.children[0].add(flames);flames.visible=false;
 const AI=[{m:truck2,x:150,z:14,h:0,i:1,path:PATHS[3]},{m:truck3,x:212,z:146,h:0,i:5,path:PATHS[3]}];
 for(const o of[rider,buster,bike,foil,chute,truck,truck2,truck3])weld(o);
+/* the dog's seat in the truck bed spins with the truck */
+const dogSeat=new THREE.Object3D();dogSeat.position.set(0,1.68,1.9);truck.userData.spin.children[0].add(dogSeat);
 /* soft blob shadows */
 const blobShadow=r=>{const m=new THREE.Mesh(new THREE.CircleGeometry(r,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x10200e,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4}));scene.add(m);return m};
 const shMe=blobShadow(1),shDog=blobShadow(.8),shT=[blobShadow(2.8),blobShadow(2.8)];
@@ -786,9 +788,9 @@ function animate(dt){
     a.x-=Math.sin(a.h)*sp*dt;a.z-=Math.cos(a.h)*sp*dt;poseTruck(a.m,a.x,height(a.x,a.z),a.z,a.h,sp,false,false)}
   /* Buster: trots behind on foot, rides in the truck bed, waits at the shore */
   const B=buster.userData;
-  if(S.mode==='truck'){const c=Math.cos(S.yaw),s=Math.sin(S.yaw);buster.position.set(truck.position.x+1.75*s,truck.position.y+1.55,truck.position.z+1.75*c);buster.rotation.y=S.yaw;B.legs.forEach(l=>l.rotation.x=0)}
+  if(S.mode==='truck'){dogSeat.getWorldPosition(buster.position);dogSeat.getWorldQuaternion(buster.quaternion);B.legs.forEach(l=>l.rotation.x=0)}
   else if(S.climb||S.air||S.pipe||S.mode==='foil'){/* waits */}
-  else{const tx=S.x+Math.sin(S.yaw)*3+Math.cos(S.yaw)*1.4,tz=S.z+Math.cos(S.yaw)*3-Math.sin(S.yaw)*1.4,dx=tx-buster.position.x,dz=tz-buster.position.z,d=Math.hypot(dx,dz);
+  else{buster.rotation.x=buster.rotation.z=0;const tx=S.x+Math.sin(S.yaw)*3+Math.cos(S.yaw)*1.4,tz=S.z+Math.cos(S.yaw)*3-Math.sin(S.yaw)*1.4,dx=tx-buster.position.x,dz=tz-buster.position.z,d=Math.hypot(dx,dz);
     if(d>45||Math.abs(ground(buster.position.x,buster.position.z)-S.y)>9&&d>6)buster.position.set(tx,ground(tx,tz),tz);
     else if(d>.8){const sp=Math.min(d*3,S.mode==='bike'?32:14)*dt;buster.position.x+=dx/d*sp;buster.position.z+=dz/d*sp;buster.rotation.y=Math.atan2(-dx,-dz)}
     buster.position.y=ground(buster.position.x,buster.position.z);B.legs.forEach((l,i)=>l.rotation.x=d>.8?Math.sin(S.t*13+(i%3?0:3.14))*.7:0)}
