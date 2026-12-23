@@ -9,7 +9,7 @@ export const U={
  uSky0:{value:new THREE.Color()},uSky1:{value:new THREE.Color()},uSky2:{value:new THREE.Color()},
  uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uShade:{value:new THREE.Color()},uLight:{value:new THREE.Color()},
  uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},
- uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
+ uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
 };
 /* a small tiling texture: R soft blotches, G vertical strokes, B fine grain */
 {const S=256,d=new Uint8Array(S*S*4),h=(x,y,p,s)=>{x=((x%p)+p)%p;y=((y%p)+p)%p;let n=x*374761393+y*668265263+s*144269;n=(n^(n>>>13))*1274126177;n=n^(n>>>16);return(n>>>0)/4294967296};
@@ -21,7 +21,7 @@ export const U={
  const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;U.uNoise.value=t}
 
 const GU=`
-uniform float uT,uWet,uBow,uStar,uNight,uGreen,uBeat;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
+uniform float uCut,uT,uWet,uBow,uStar,uNight,uGreen,uBeat;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
 `;
 export const GLSL=GU+`/* mist: flat steps, thick in the valleys, thin around high ground so peaks stand clear */
 vec3 mist(vec3 c,vec3 w){float d=distance(w,uEye);float f=smoothstep(uFog.x,uFog.y,d);
@@ -83,8 +83,8 @@ uniform float uGlow;uniform vec3 uTint;
 #endif
 void main(){vec3 n=normalize(vN);
  #ifdef CUT
- /* whatever stands between you and the camera opens up like a porthole */
- if(vW.y>uP.y+.4){vec3 a=uP+vec3(0.,1.6,0.)-uEye;float L2=dot(a,a),t=dot(vW-uEye,a)/L2;if(t>.01&&t<.98){float D=sqrt(L2),r=t*D*.17+1.4*t;if(distance(vW,uEye+a*t)<r)discard;}}
+ /* only when something really hides you (uCut, worked out in the game) does it open up, and only just enough to see you through */
+ if(uCut>.05&&vW.y>uP.y+.5){vec3 a=uP+vec3(0.,1.2,0.)-uEye;float t=dot(vW-uEye,a)/dot(a,a);if(t>.0&&t<.94){float q=distance(vW,uEye+a*t)/(t*uCut);if(q<1.&&q<.72+.28*fract(52.98*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.0671,.00584)))))discard;}}
  #endif
  #ifdef HULL
   gl_FragColor=vec4(mist(uShade*.30,vW),1.);

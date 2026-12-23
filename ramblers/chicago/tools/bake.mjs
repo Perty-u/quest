@@ -125,7 +125,7 @@ for(let k=0;k<160;k++){const x=140+R()*370,z=200+R()*84,s=sdAt(x,z);if(s>7&&s<16
 for(let k=0;k<12000;k++){const x=-330+R()*340,z=-378+R()*90,d=L.chainSd(x,z);if(L.WRAMPS.some(w=>Math.hypot(x-w[0],z-w[1])<16))continue;if(d<-.6&&d>-4.6&&noise(x*.09,z*.09)>.56&&R()<.4)put('lily',x,z,.7+R()*.7,R(),R()<.3?1:0);else if(d>-.4&&d<1.4&&noise(x*.07+9,z*.07)>.5&&R()<.5)put('cattail',x,z,.8+R()*.5,R())}
 for(let k=0;k<260;k++){const a=R()*6.283,q=L.LAGOON,x=q.x+Math.cos(a)*(q.rx-.6),z=q.z+Math.sin(a)*(q.rz-1);if(noise(x*.1,z*.1)>.5)put('cattail',x,z,.7+R()*.4,R())}
 /* corn, with a maze in it */
-for(const c of L.CORN)for(let x=c.x0+1.2;x<c.x1;x+=2.5)for(let z=c.z0+1;z<c.z1;z+=2.5){if(nearRoad(x,z)<6.5||L.inR(L.MAZE,x,z)&&MZ(x,z)||L.PADS.some(p=>Math.hypot(x-p.x,z-p.z)<10))continue;put('corn',x+(R()-.5)*.4,z+(R()-.5)*.4,.85+R()*.3,R(),L.inR(L.MAZE,x,z,2)?1:0)}
+for(const c of L.CORN)for(let x=c.x0+1.2;x<c.x1;x+=2.5)for(let z=c.z0+1;z<c.z1;z+=2.5){if(nearRoad(x,z)<6.5||L.inR(L.MAZE,x,z)&&MZ(x,z)||L.ovalD(x,z)<5.6||L.PADS.some(p=>Math.hypot(x-p.x,z-p.z)<10))continue;put('corn',x+(R()-.5)*.4,z+(R()-.5)*.4,.85+R()*.3,R(),L.inR(L.MAZE,x,z,2)?1:0)}
 /* street trees */
 for(const x of[52.6,63.2])for(let z=-150;z<148;z+=9.5)if(Math.abs(z)>25&&nearRoad(x,z)>4.4&&!L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<8))put('street',x,z,.62+R()*.25,R(),R()<.4?1:0);
 for(const x of L.SX)if(x<50)for(let z=-250;z<236;z+=13){if(Math.abs(z)<30||x===-48&&z>-226&&z<116||x===30&&z>40&&z<116||z>38&&z<50||z>106&&z<118||L.duneK(x,z)>.1)continue;const X=x+4.7;if(nearRoad(X,z)>4.4&&L.inCity(X,z)&&R()<.55&&!L.KICKS.some(k=>segD(X,z,k,[k[0]-Math.sin(k[2])*26,k[1]-Math.cos(k[2])*26])<3.2)&&deckD(X,z)>2&&RD[Math.round((X-X0)/CELL)+W*Math.round((z-Z0)/CELL)]>4)put('street',X,z,.55+R()*.3,R(),R()<.4?1:0)}
@@ -154,7 +154,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  if(L.inR(L.CONC,x,z,2)){c=mix(K.stone,K.walk,.6);t=4}
  if(L.inMke(x,z)&&y>1){const d=L.bpD(x,z);c=mix(K.lawn,K.lawn2,sm(.42,.55,n));t=0;if(cs<9){c=mix(K.stone,K.walk,n2*.5);t=4}if(d<L.bpDep(x,z)+9||z>-268&&Math.abs(x-L.BP.x)<16){c=mix(K.walk,K.city,.5);t=4}else if(x>206&&z<-282||x<104&&z<-334&&x>66){c=K.city2.map(v=>v*.72);t=4}}
  if(L.inDog(x,z,0)){const m=fbm(x*.09+2,z*.09);c=mix(mix(K.meadow,K.lawn,n2),K.mud,sm(.5,.62,m));if(m>.56)t=5}
- if(cornIn(x,z)){c=L.inR(L.MAZE,x,z)&&MZ(x,z)?K.soil:mix(K.corn,K.soil,.35);t=6}
+ if(cornIn(x,z)){c=L.inR(L.MAZE,x,z)&&MZ(x,z)?K.soil:mix(K.corn,K.soil,.35);t=6;const o=L.ovalD(x,z);if(o<6.5){c=mix(mix(K.soil,K.mud,.35+n2*.5),c,sm(4.4,6.5,o));if(o<5)t=5}}
  for(const p of L.PADS)if(!p.roof&&Math.hypot(x-p.x,z-p.z)<8){c=K.city2;t=4}
  const lv=lakeY[i];if(lv&&y<lv+.5)c=mix(q.d<20?K.quartz2:K.wetsand,K.bed,sm(0,3,lv-y));
  if(y<0)c=mix(K.wetsand,K.bed,sm(0,4,-y));

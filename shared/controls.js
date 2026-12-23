@@ -1,5 +1,7 @@
 /* Shared by all the Quest games: a labelled picture of both controllers that stays up,
    and a small labelled card beside each real controller when you look at it.
+   Both stay faint so they don't cover the game. Keep looking at one for a moment and it turns
+   solid and comes closer, big enough to read; look away and it settles back.
    map = {left:{trigger,stick,upper,lower,menu,grip}, right:{...}} with only the parts in use. */
 window.QuestControls=function(T,parent,o){
  o=o||{};const fix=o.fix||(m=>m);
@@ -8,6 +10,10 @@ window.QuestControls=function(T,parent,o){
   const mesh=new T.Mesh(new T.PlaneGeometry(mw,mw*h/w),m);mesh.renderOrder=28;mesh.frustumCulled=false;parent.add(mesh);return{c,x:c.getContext('2d'),t,m,mesh}};
  const panel=sheet(1600,460,o.width||1),cards={left:sheet(800,460,.22),right:sheet(800,460,.22)};
  for(const k in cards)cards[k].mesh.visible=false;
+ /* the games place the panel and fade it themselves, so the zoom and faintness are added only while it is being drawn */
+ const REST=.2,DWELL=.65,gaze={g:0,t:0,off:0},cg={left:{g:0,t:0},right:{g:0,t:0}},near=new T.Matrix4(),keep=new T.Matrix4(),W=o.width||1;let zoomOn=false,lastT=0;
+ panel.mesh.onBeforeRender=()=>{const m=panel.m;panel.op=m.opacity;m.opacity=panel.op*(REST+(1-REST)*gaze.g);if(zoomOn){keep.copy(panel.mesh.matrixWorld);panel.mesh.matrixWorld.copy(near)}};
+ panel.mesh.onAfterRender=()=>{panel.m.opacity=panel.op;if(zoomOn)panel.mesh.matrixWorld.copy(keep)};
  const NAMES={left:{trigger:'Trigger',stick:'Stick',upper:'Y',lower:'X',menu:'Menu',grip:'Grip'},right:{trigger:'Trigger',stick:'Stick',upper:'B',lower:'A',menu:'Meta',grip:'Grip'}};
  const box=(x,a,b,w,h,r,f,s)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fillStyle=f;x.fill();if(s){x.strokeStyle=s;x.lineWidth=4;x.stroke()}};
  const circ=(x,a,b,r,f,s)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=f;x.fill();x.strokeStyle=s||'#8fa3ad';x.lineWidth=4;x.stroke()};
@@ -36,12 +42,21 @@ window.QuestControls=function(T,parent,o){
   back(panel,1600);one(panel.x,420,'left',map.left||{});one(panel.x,1180,'right',map.right||{});panel.t.needsUpdate=true;
   back(cards.left,800);one(cards.left.x,400,'left',map.left||{});cards.left.t.needsUpdate=true;
   back(cards.right,800);one(cards.right.x,400,'right',map.right||{});cards.right.t.needsUpdate=true}
- const head=new T.Vector3(),fwd=new T.Vector3(),to=new T.Vector3(),inv=new T.Matrix4(),look=new T.Matrix4(),up=new T.Vector3(0,1,0);
+ const head=new T.Vector3(),fwd=new T.Vector3(),to=new T.Vector3(),inv=new T.Matrix4(),look=new T.Matrix4(),up=new T.Vector3(0,1,0),pp=new T.Vector3(),pq=new T.Quaternion(),ps=new T.Vector3(),ph=new T.Vector3(),pf=new T.Vector3(),tq=new T.Quaternion(),pi=new T.Matrix4(),ease=(a,b,k)=>a+(b-a)*Math.min(1,k);
  /* cam is the headset camera, hands a list of {hand:'left'|'right', obj:controller in the same parent} */
  function update(cam,hands){parent.updateWorldMatrix(true,false);inv.copy(parent.matrixWorld).invert();
   head.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv);fwd.set(0,0,-1).transformDirection(cam.matrixWorld).transformDirection(inv);
+  const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-lastT));lastT=now;
+  /* the big panel: does the middle of your view land on it? */
+  {const M=panel.mesh;M.updateWorldMatrix(true,false);M.matrixWorld.decompose(pp,pq,ps);ph.setFromMatrixPosition(cam.matrixWorld);pf.set(0,0,-1).transformDirection(cam.matrixWorld);pi.copy(M.matrixWorld).invert();
+   const dist=ph.distanceTo(pp),wide=W*ps.x,zoom=Math.max(1,Math.min(2.6,.95*dist*.82/wide)),a=ph.clone().applyMatrix4(pi),b=pf.clone().transformDirection(pi),t=-a.z/b.z,k=gaze.g>.3?Math.max(1.1,zoom*.95):1.12;
+   const on=M.visible&&a.z>0&&b.z<0&&Math.abs(a.x+b.x*t)<W/2*k&&Math.abs(a.y+b.y*t)<W*.144*(k+.25);
+   if(on){gaze.t+=dt;gaze.off=0}else if((gaze.off+=dt)>.3)gaze.t=0;
+   gaze.g=ease(gaze.g,gaze.t>DWELL?1:0,dt*(gaze.t>DWELL?6:5));if(gaze.g<.004)gaze.g=0;zoomOn=gaze.g>0;M.renderOrder=gaze.g>.05?44:28;
+   if(zoomOn){look.lookAt(ph,pp,up);tq.setFromRotationMatrix(look);pq.slerp(tq,gaze.g);pp.lerp(ph,.18*gaze.g);ps.multiplyScalar(1+(zoom-1)*gaze.g);near.compose(pp,pq,ps)}}
   const seen={};for(const h of hands){const card=cards[h.hand];if(!card)continue;const p=new T.Vector3().setFromMatrixPosition(h.obj.matrixWorld).applyMatrix4(inv);to.copy(p).sub(head);const d=to.length(),a=to.normalize().angleTo(fwd);
    if(!(d>.12&&d<1.1&&a<(card.mesh.visible?.4:.28)))continue;seen[h.hand]=1;card.mesh.visible=true;card.mesh.position.copy(p);card.mesh.position.y+=.12;
-   look.lookAt(head,card.mesh.position,up);card.mesh.quaternion.setFromRotationMatrix(look);card.mesh.renderOrder=45}
-  for(const k in cards)if(!seen[k])cards[k].mesh.visible=false}
- return{panel:panel.mesh,cards,set,update,canvas:panel.c}};
+   look.lookAt(head,card.mesh.position,up);card.mesh.quaternion.setFromRotationMatrix(look);card.mesh.renderOrder=45;
+   const c=cg[h.hand];c.t+=dt;c.g=ease(c.g,c.t>.45?1:0,dt*7);card.m.opacity=REST+(1-REST)*c.g;card.mesh.scale.setScalar(1+.5*c.g);card.mesh.position.y+=.03*c.g}
+  for(const k in cards)if(!seen[k]){cards[k].mesh.visible=false;cg[k].t=cg[k].g=0}}
+ return{panel:panel.mesh,cards,set,update,canvas:panel.c,gaze}};

@@ -89,6 +89,11 @@ export const inBP=(x,z,m=0)=>Math.abs(x-BP.x)<66&&z>-372&&z<-246&&bpD(x,z)<bpDep
 export function bpH(x,z){if(Math.abs(x-BP.x)>66||z<-372||z>-246)return null;const d=bpD(x,z);if(d<0)return BP.y+.02;if(d>bpDep(x,z))return null;return bpGate(x,z)?BP.y+.02:BP.y+1.4+d*.62}
 export const CORN=[{x0:-300,x1:-206,z0:-8,z1:78},{x0:-420,x1:-336,z0:14,z1:92},{x0:-300,x1:-212,z0:168,z1:240}];
 export const MAZE={x0:-292,x1:-216,z0:0,z1:70};
+/* how far outside the corn you are, and the muddy ovals the pickup has worn into two of the fields */
+export const cornD=(x,z)=>Math.min(...CORN.map(c=>Math.max(c.x0-x,x-c.x1,c.z0-z,z-c.z1)));
+export const OVALS=[{x:-378,z:53,rx:28,rz:25},{x:-248,z:204,rx:24,rz:24}];
+export const ovalD=(x,z)=>Math.min(...OVALS.map(o=>Math.abs(Math.hypot((x-o.x)/o.rx,(z-o.z)/o.rz)-1)*Math.min(o.rx,o.rz)));
+export const PARKED={x:-203,z:44,yaw:.5};
 /* ---- roads: kind 0 highway, 1 street ---- */
 export const ROADS=[
  {n:'lsd',p:curve([[40,-352],[58,-322],[76,-278],[90,-232],[100,-190],[107,-150],[111,-100],[111,-50],[111,0],[111,50],[111,110],[106,140],[88,150.5],[60,151],[42,160],[38,186],[38,236],[44,268],[62,306],[104,344],[170,362],[250,366],[330,368],[410,368],[470,366],[514,362]])},
@@ -139,11 +144,15 @@ export const KICKS=[
  [58,-92,0,6,2,2.4,'diy'],[4,78,3.1416,6,2,2.4,'diy'],[-22,-72,0,6,2,2.4,'diy'],[44,24,1.5708,6,2,2.2,'diy'],[-9,88,1.5708,6,2.1,2.4,'diy'],[30,-70,3.1416,6,2,2.4,'diy'],[58,64,0,6,2,2.4,'diy'],[4,-112,0,6,2.1,2.4,'diy'],[30,126,0,6,2,2.4,'diy'],[84,-84,1.5708,6,2,2.4,'diy'],
  [-10,16.6,1.5708,5,1.7,1.8,'diy'],[76,16.6,-1.5708,5,1.7,1.8,'diy'],[-120,70,0,6,2.2,2.4,'diy'],[-134,112,1.5708,6,2.1,2.4,'diy'],[4,196,3.1416,6,2.2,2.4,'diy'],[-9,208,1.5708,6,2.1,2.4,'diy'],[82,142,.2,5,1.7,2.2,'diy'],[136.2,-92,-1.5708,8,2.4,2.8,'pier'],
  [26,-246,-1.4,3,.9,1.3,'wood'],[46,-224,1.6,3,.9,1.3,'wood'],[36,-240,2.6,2.6,.8,1.2,'wood'],[54,-236,.3,3,1,1.3,'wood'],[22,-240,.2,2.4,.7,1.2,'wood'],[44,-246,1.2,2.6,.8,1.2,'wood'],[32,-228,-.6,2.6,.8,1.2,'wood'],
- [-389,-160,.1,7,2.4,2.4,'dirt'],[-391,-190,-.1,7,2.6,2.4,'dirt'],[-386,-226,.2,7,2.8,2.4,'dirt'],[-398,-259,.5,7,2.8,2.4,'dirt'],[-528,-172,0,7,2.6,2.4,'dirt'],[-530,-204,.1,7,2.8,2.4,'dirt'],[-515,-252,-.7,7,2.8,2.4,'dirt'],
+ [-389,-160,.1,7.5,2.4,3.2,'dirt'],[-391,-190,-.1,7.5,2.6,3.2,'dirt'],[-386,-226,.2,7.5,2.8,3.2,'dirt'],[-398,-259,.5,7.5,2.8,3.2,'dirt'],[-528,-172,0,7.5,2.6,3.2,'dirt'],[-530,-204,.1,7.5,2.8,3.2,'dirt'],[-522,-139.2,.54,7.5,2.8,3.2,'dirt'],
+ [-350,53,0,10,2.4,4.6,'berm'],[-406,53,3.1416,10,2.4,4.6,'berm'],[-224,204,0,10,2.4,4.6,'berm'],
  [150,340,-1.5,15,6,5.5,'sand'],[212,346,-1.57,16,6.4,5.5,'sand'],[330,348,-1.57,16,6.4,5.5,'sand'],[392,346,-1.57,17,7,6,'sand'],[262,262,-1.95,14,5.4,5,'sand'],[348,234,-1.8,14,5.4,5,'sand'],[60,344,-2.4,13,5,5,'sand'],
 ];
 /* which of them can be hit from either end */
-export const twoWay=k=>k[6]!=='dirt'&&k[6]!=='pier';
+export const twoWay=k=>k[6]!=='dirt'&&k[6]!=='pier'&&k[6]!=='berm';
+/* the ones out in the country are heaped earth or blown sand: they rise, break at a wandering lip and melt into the ground at the sides */
+export const natural=k=>k[6]==='dirt'||k[6]==='sand'||k[6]==='berm';
+export function moundH(k,x,z){const fx=-Math.sin(k[2]),fz=-Math.cos(k[2]),v=(x-k[0])*fz-(z-k[1])*fx,s=k[0]*1.7+k[1],B=k[3]*(k[6]==='sand'?1:.62),u=(x-k[0])*fx+(z-k[1])*fz+Math.sin(v*.9+s)*.22+v*v*.03;if(u<-k[3]||u>B)return 0;const c=Math.abs(v+Math.sin(u*.55+s)*.35)/k[5];if(c>1.4)return 0;const a=u<0?Math.pow(1+u/k[3],1.5):Math.pow(1-u/B,1.35);return k[4]*a*(1-sm(.42,1.4,c))*(1+(noise(x*.55+7,z*.55)-.5)*.5*sm(.3,.9,c))}
 /* floating ramps, two back to back: x, z of the ridge, heading, length of each side, height, half width */
 export const WRAMPS=[
  [84,1,1.5708,9,2.9,3.6],[4,-2,1.5708,9,2.9,3.6],[-34,3,-1.5708,9,2.9,3.6],[-68,62,3.1416,9,2.9,3.4],[-68,112,0,9,2.9,3.4],[-82,-54,.27,9,2.9,3.4],[-92.5,-90,3.24,9,2.9,3.4],[-117,-204,.2,9,2.9,3.4],
@@ -179,5 +188,6 @@ export const SPOTS=[
  {n:'Devil’s Lake',s:'Learn to sail, then cliff dive',l:[0,84],x:-458,z:-140,yaw:0,k:'devil'},
  {n:'Chain O’ Lakes',s:'Pontoon boat stunts',l:[-20,-4],x:-14,z:-344,yaw:1.6,k:'chain'},
  {n:'The Dunes',s:'Sand dirt bike',x:240,z:352,yaw:-1.35,k:'dunes'},
+ {n:'Back Forty',s:'Rear-drive pickup in the corn',l:[-14,-6],x:-350,z:76,yaw:0,k:'farm'},
  {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},
 ];
