@@ -278,7 +278,7 @@ const ctr=[0,1].map(i=>{const grip=R.xr.getControllerGrip(i),c=R.xr.getControlle
  c.addEventListener('selectend',()=>{if(o.held&&run)throwVR(o,i);o.held=false});return o});
 function throwVR(o,i){const h=o.hist;if(reload[i]>0||h.length<2)return;const a=h[0],b=h[h.length-1],v=b.p.clone().sub(a.p).divideScalar(Math.max(.02,b.t-a.t));
  if(v.length()<.5)return;reload[i]=.3;const from=HP[i].clone();v.multiplyScalar(5.5);const best=aimed(from,v.clone().normalize(),.4);launch(from,v,best)}
-const QC=QuestControls(T,rig,{width:1.1});QC.panel.position.set(0,-.4,-1.3);QC.panel.rotation.x=-.95;QC.panel.visible=false;
+const QC=QuestControls(T,rig,{width:1.1});QC.panel.position.set(-1.05,.4,-1.6);QC.panel.scale.setScalar(.6);QC.panel.rotation.set(0,.58,0);QC.panel.visible=false;
 const throwing='Hold, swing, let go: throw';
 QC.set({left:{trigger:throwing,stick:'Steer',upper:'Next tent',grip:'Honk'},right:{trigger:throwing,stick:'Steer',upper:'Next tent',grip:'Honk'}});
 navigator.xr?.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').hidden=false});

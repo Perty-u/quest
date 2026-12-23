@@ -606,7 +606,7 @@ const meter3=new T.Sprite(new T.SpriteMaterial({map:mt,depthTest:false,fog:false
 const QC=window.QuestControls?QuestControls(T,stage,{width:.62}):null;
 if(QC){QC.panel.visible=false;QC.panel.rotation.x=-1;QC.set({left:{stick:'Move',grip:'Hold: right stick sets table height',trigger:'Shoot / steal / jump'},right:{trigger:'Hold to shoot, let go in the green',lower:'Same as trigger',upper:'Special move',stick:'Turn the table'}})}
 const hands=[0,1].map(i=>{const c=ren.xr.getController(i);stage.add(c);c.addEventListener('connected',e=>c.userData.side=e.data.handedness);c.addEventListener('disconnected',()=>c.userData.side=null);return c});
-function placeTable(){scene.rotation.y=vrTurn;const s=sin(vrTurn),c=cos(vrTurn);scene.position.set(-(VC.x*c+VC.z*s)*VRS,tableY,-1.22-(-VC.x*s+VC.z*c)*VRS);board.position.set(0,tableY+.66,-2.35);if(QC)QC.panel.position.set(0,tableY-.06,-.1)}
+function placeTable(){scene.rotation.y=vrTurn;const s=sin(vrTurn),c=cos(vrTurn);scene.position.set(-(VC.x*c+VC.z*s)*VRS,tableY,-1.22-(-VC.x*s+VC.z*c)*VRS);board.position.set(0,tableY+.66,-2.35);if(QC){QC.panel.position.set(-1.15,tableY+.6,-1.9);QC.panel.rotation.set(0,.54,0)}}
 function vrMode(on){vrOn=on;scene.scale.setScalar(on?VRS:1);vrTurn=0;if(on)placeTable();else{scene.position.set(0,0,0);scene.rotation.y=0}
  farM.forEach(m=>m.visible=!on);for(const[m,n]of forest)m.count=on?n:m.userData.n;plinth.visible=dome.visible=board.visible=on;
  if(QC){QC.panel.visible=on;if(!on)for(const k in QC.cards)QC.cards[k].mesh.visible=false}

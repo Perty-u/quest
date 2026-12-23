@@ -1121,7 +1121,7 @@ function getOutOfTheWay(mesh,hw,hh,dt){mesh.updateWorldMatrix(true,false);eyeV.s
 function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(renderer.xr.getReferenceSpace());if(p){const m=p.transform.matrix;let fx=-m[8],fz=-m[10];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;XR.face=Math.atan2(-fx,-fz);XR.T.set(m[12]+fx*.72,clamp(m[13]-.88,.25,1),m[14]+fz*.72);XR.placed=true;XR.y=S.y}}
   const yaw=camYaw-XR.face,c=Math.cos(yaw),s=Math.sin(yaw),U=XR.U,T=XR.T;rig.scale.setScalar(U);rig.rotation.y=yaw;
   rig.position.set(XR.cx-U*(T.x*c+T.z*s),XR.y-U*T.y,XR.cz-U*(-T.x*s+T.z*c));
-  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(0,.8,-.6);hudM.scale.setScalar(1.15);hudM.rotation.x=.05;if(QC){QC.panel.position.set(0,-.1,.36);QC.panel.rotation.x=-.9;QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})));getOutOfTheWay(QC.panel,.35,.1,dt)}
+  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(-.44,.95,-.36);hudM.scale.setScalar(.8);hudM.rotation.set(.18,.5,0,'YXZ');if(QC){QC.panel.position.set(-.44,.79,-.36);QC.panel.scale.setScalar(.7);QC.panel.rotation.set(.04,.5,0,'YXZ');QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})));getOutOfTheWay(QC.panel,.35,.1,dt)}
   getOutOfTheWay(hudM,.345,.115,dt);
   scene.fog.near=FOG0/U;scene.fog.far=FOG1/U;const far=(FOG1+80)/U;if(Math.abs(camera.far-far)>.2){camera.far=far;camera.updateProjectionMatrix()}}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});

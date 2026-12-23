@@ -1393,7 +1393,7 @@ function frameRig(){const u=SPAN/XR.R,T=XR.T,c=Math.cos(XR.yaw),s=Math.sin(XR.ya
  CLIP.value.set(cam.x,cam.y,SPAN);
  decal.position.set(T.x,T.y+30/u,T.z);decal.scale.setScalar(XR.R);decal.rotation.y=-XR.yaw;
  stage.position.copy(T);stage.rotation.y=XR.face;tub.scale.set(XR.R,1,XR.R);
- hudM.position.set(0,.36,-XR.R-.06);hudM.rotation.x=-.18;placeMenu();QC.panel.position.set(0,.02,XR.R-.04);QC.panel.rotation.x=-.85}
+ hudM.position.set(-XR.R-.1,.66,-.3);hudM.scale.setScalar(.55);hudM.rotation.set(0,.55,0);placeMenu();QC.panel.position.set(-XR.R-.1,.4,-.3);QC.panel.scale.setScalar(.8);QC.panel.rotation.set(0,.55,0)}
 
 let xrLast=0;const noCull=o=>{o.frustumCulled=false};
 function xrFrame(now,frame){const dt=Math.min(.05,Math.max(0,(now-xrLast)/1000)||.014);xrLast=now;if(!XR.placed)place(frame);

@@ -740,7 +740,7 @@ function recentre(){XR.cx=S.x;XR.cz=S.z;XR.y=S.y}
 function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(renderer.xr.getReferenceSpace());if(p){const m=p.transform.matrix;let fx=-m[8],fz=-m[10];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;XR.face=Math.atan2(-fx,-fz);XR.T.set(m[12]+fx*1.0,clamp(m[13]-.75,.35,1.1),m[14]+fz*1.0);XR.placed=true;XR.y=S.y}}
   const yaw=camYaw-XR.face,c=Math.cos(yaw),s=Math.sin(yaw),U=XR.U,T=XR.T;rig.scale.setScalar(U);rig.rotation.y=yaw;
   rig.position.set(XR.cx-U*(T.x*c+T.z*s),XR.y-U*T.y,XR.cz-U*(-T.x*s+T.z*c));
-  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(0,.74,-.75);hudM.scale.setScalar(1.15);hudM.rotation.x=.05;if(QC){QC.panel.position.set(0,-.22,.55);QC.panel.rotation.x=-.9;QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})))}
+  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(-.44,.95,-.36);hudM.scale.setScalar(.8);hudM.rotation.set(.18,.5,0,'YXZ');if(QC){QC.panel.position.set(-.44,.79,-.36);QC.panel.scale.setScalar(.7);QC.panel.rotation.set(.04,.5,0,'YXZ');QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})))}
   scene.fog.near=150/U*3;scene.fog.far=520/U*3}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
 $('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=20000;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
