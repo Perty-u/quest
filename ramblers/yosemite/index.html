@@ -302,7 +302,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWi
 renderer.shadowMap.enabled=false;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
 renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
-const FOG0=190,FOG1=420;
+const FOG0=150,FOG1=320;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6f5,FOG0,FOG1);
 const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,4000);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -659,17 +659,17 @@ function beast(kind){const g=new THREE.Group(),legs=[],wings=[];const B=(w,h,d,c
  herd('squirrel',7,-10,-66,45,5);herd('squirrel',6,-20,62,40,5);herd('squirrel',5,-140,66,40,5);
  for(let i=0;i<16;i++){const x=i<6?LAKE.x-20+r()*40:-260+r()*380,z=i<6?LAKE.z-20+r()*40:rz(x)+(r()-.5)*16,g=beast('duck');critters.push({kind:'duck',g,hx:x,hz:z,x,z,tx:x,tz:z,h:r()*6,wait:r()*3,sp:1.6,p:r()*6})}
  for(let i=0;i<9;i++){const g=beast('fish'),x=i<3?LAKE.x-20+r()*30:-250+i*55;critters.push({kind:'fish',g,x,z:i<3?LAKE.z-15+r()*30:rz(x),p:r()*9})}
- herd('tourist',5,62,-24,22,1.8);herd('tourist',3,10,-64,26,1.8);herd('tourist',4,45,-72,12,1.5);herd('tourist',4,150,-66,16,1.5);herd('tourist',3,-124,-66,20,1.5);herd('tourist',3,-240,-72,14,1.5);herd('tourist',3,-272,62,10,1.2);herd('tourist',4,-20,66,20,1.8);
+ herd('tourist',2,62,-24,22,1.8);herd('tourist',1,10,-64,26,1.8);herd('tourist',2,45,-72,12,1.5);herd('tourist',2,150,-66,16,1.5);herd('tourist',1,-124,-66,20,1.5);herd('tourist',1,-240,-72,14,1.5);herd('tourist',1,-272,62,10,1.2);herd('tourist',2,-20,66,20,1.8);
  for(const[cx,cz,y,rad]of[[-130,-50,108,34],[-40,20,88,48],[90,-30,96,40],[200,20,120,38],[-220,30,70,30],[10,-60,66,26]]){const g=beast('eagle');critters.push({kind:'eagle',g,x:cx,z:cz,y,rad,p:r()*6})}}
 /* flocks of small birds: every one of them in a single draw call */
-const FLOCKS=[[-60,-20,22],[40,30,30],[150,-40,26],[-170,10,18],[-10,-60,40],[90,50,20],[200,30,60],[-110,-30,55],[10,0,16],[-230,20,34]];
+const FLOCKS=[[-60,-20,22],[150,-40,26],[-10,-60,40],[200,30,60]];
 const flockGeo=new THREE.BufferGeometry();flockGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.5,-1.3,.5,.2,0,0,.2, 0,0,-.5,0,0,.2,1.3,.5,.2],3));
-const flock=new THREE.InstancedMesh(flockGeo,new THREE.MeshBasicMaterial({color:0x23262b,side:THREE.DoubleSide}),FLOCKS.length*9);flock.frustumCulled=false;scene.add(flock);
+const flock=new THREE.InstancedMesh(flockGeo,new THREE.MeshBasicMaterial({color:0x23262b,side:THREE.DoubleSide}),FLOCKS.length*5);flock.frustumCulled=false;scene.add(flock);
 const birdO=new THREE.Object3D();
-function birdsUpdate(t){let n=0;for(const[cx,cz,y]of FLOCKS)for(let i=0;i<9;i++,n++){const a=t*.32+cx+i*.17,rad=13+(i*5%7);
+function birdsUpdate(t){let n=0;for(const[cx,cz,y]of FLOCKS)for(let i=0;i<5;i++,n++){const a=t*.32+cx+i*.17,rad=13+(i*5%7);
   birdO.position.set(cx+Math.cos(a)*rad+(i%3)*1.6,y+Math.sin(a*2.3+i)*2,cz+Math.sin(a)*rad+(i%4)*1.2);birdO.rotation.set(0,-a+Math.PI,0);birdO.scale.set(.8,Math.sin(t*11+i*1.9),.8);birdO.updateMatrix();flock.setMatrixAt(n,birdO.matrix)}
   flock.instanceMatrix.needsUpdate=true}
-function wildUpdate(dt){const t=S.t;birdsUpdate(t);for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?220*220:a.kind==='bird'?170*170:95*95);
+function wildUpdate(dt){const t=S.t;birdsUpdate(t);for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?140*140:a.kind==='bird'?100*100:a.kind==='tourist'?60*60:75*75);
   if(far){g.visible=false;continue}g.visible=true;
   if(a.kind==='eagle'||a.kind==='bird'){a.p+=dt*9/a.rad;g.position.set(a.x+Math.cos(a.p)*a.rad,a.y+Math.sin(a.p*2)*2,a.z+Math.sin(a.p)*a.rad);g.rotation.set(0,Math.PI-a.p,-.25);const f=a.kind==='bird'?Math.sin(t*13+a.p*9)*.7:Math.sin(t*5+a.p*9)*.35*(Math.sin(t*.5+a.p)>0?1:.15);g.userData.wings[0].rotation.z=-f;g.userData.wings[1].rotation.z=f;continue}
   if(a.kind==='fish'){a.p+=dt;const c=a.p%5,k=c/1.1;g.visible=k<1;if(k<1){g.position.set(a.x+k*3,LAKE.y-.4+Math.sin(k*Math.PI)*2.6,a.z);g.rotation.set(0,-Math.PI/2,0);g.rotateX(Math.cos(k*Math.PI)*1.1)}continue}
@@ -1096,7 +1096,7 @@ function hud(dt){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;bannerT-=dt;
   const done=GOALS.filter(g=>!left(g)).length;
   if(!target){$('gz').textContent='Yosemite';$('gt').textContent='You did it all!';$('gs').textContent='Explore as long as you like';beam.visible=false;return}
   const d=Math.hypot(target.x-S.x,target.z-S.z);
-  $('gz').textContent=`${pinned.zone} · ${done}/${GOALS.length} · ${save.score||0} pts`;$('gt').textContent=pinned.t;$('gs').textContent=`${Math.round(d)} m${pinned.items.length>1?` · ${left(pinned)} left`:''} · tap for another`;
+  $('gz').textContent=`${pinned.zone} · ${done}/${GOALS.length} · ${save.score||0} pts`;$('gt').textContent=pinned.t;$('gs').textContent=`${Math.round(d)} m${pinned.items.length>1?` · ${left(pinned)} left`:''} · tap for another${XR.on&&XR.fps?` · ${XR.fps} fps`:''}`;
   $('arrowP').setAttribute('transform',`rotate(${(wrap(camYaw-Math.atan2(S.x-target.x,S.z-target.z))*180/Math.PI).toFixed(0)})`);
   beam.visible=!pinned.air&&d>14;beam.position.set(target.x,target.y+32,target.z);vrDirty=true}
 
@@ -1144,14 +1144,15 @@ function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(re
   getOutOfTheWay(hudM,.345,.115,dt);
   scene.fog.near=FOG0/U;scene.fog.far=FOG1/U;const far=(FOG1+80)/U;if(Math.abs(camera.far-far)>.2){camera.far=far;camera.updateProjectionMatrix()}}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
-$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(.9);
-  renderer.xr.setFoveation(1);await renderer.xr.setSession(ses);ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
+$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(.85);
+  renderer.xr.setFoveation(1);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;lens();renderer.setSize(innerWidth,innerHeight)});
 let last=performance.now();
 const uFocus={value:new THREE.Vector3()},uCut={value:6.5};
-function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<120,vis=d<FOG1+30;
-    t.hi.visible=vis&&d<145;t.lo.visible=vis&&d>=145;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
+function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<140;for(const o of ledges)o.visible=Math.hypot(o.position.x-S.x,o.position.z-S.z)<110;for(const c of climbers)if(!c.sit)c.g.visible=Math.hypot(c.x-S.x,c.z-S.z)<110;
+  for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<85,vis=d<FOG1+30;
+    t.hi.visible=vis&&d<120;t.lo.visible=vis&&d>=120;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near&&d<210}}
 /* wherever something is in front of you, your shape shows through in warm yellow */
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
  const list=[];for(const root of[rider,bike,foil,bus,rc])root.traverse(o=>{if(o.isMesh)list.push(o)});
@@ -1159,7 +1160,7 @@ function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z)
  buster.traverse(o=>{if(o.isMesh)o.renderOrder=2});
  for(const root of[rider,buster,bike,foil,bus,rc,chute])root.traverse(o=>{o.frustumCulled=false})}
 const GM=GameShell.menu({title:'Ramblers Yosemite',vr:()=>$('vr')});
-function frame(now,xrFrame){const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;
+function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else if(now-XR.t0>1000){XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now}}const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;
   if(XR.on)controlsXR(dt);step(dt);animate(dt);
   if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);drawVR();}else follow(dt);
   stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on);
