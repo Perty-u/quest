@@ -78,10 +78,10 @@ const segDist=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(
 const RIVER=[-53,-56,-53,26];
 
 /* the mountain fills the west block: five switchback roads climb the south face to the summit and the jump platform */
-const DECK={x0:-148,x1:-118,z0:-19,z1:11,h:85,rise:11};
+const DECK={x0:-148,x1:-118,z0:-19,z1:11,h:68,rise:9};
 const deckY=z=>DECK.h+DECK.rise*Math.pow(clamp((z-DECK.z0)/(DECK.z1-DECK.z0),0,1),1.8);
 const MT={x1:-68,z1:77};
-const LEGS=[[70,0,17],[47,37,20],[24,40,57],[1,75,60],[-22,78,85]];   // z, height at the east end, height at the west end
+const LEGS=[[70,0,14],[47,30,16],[24,32,46],[1,60,48],[-22,62,68]];   // z, height at the east end, height at the west end
 const wind=x=>4.5*Math.sin((x+80)*.075);                  // the roads snake as they cross the face
 const legH=(k,x)=>{const [,a,b]=LEGS[k],u=clamp((-80-x)/(k===4?39:100),0,1);return a+(b-a)*u};
 function mtnAt(x,z){ // [height, 1 where it is road]
@@ -91,11 +91,13 @@ function mtnAt(x,z){ // [height, 1 where it is road]
     const back=smooth((-50-z)/12), h=legH(4,x)+back*(18+noise(x*.4,z*.5)*5+12*Math.max(0,1-Math.abs(x+160)/40));
     return [h,back<.02?1:0];
   }
-  let k=0;while(k<4&&z<LEGS[k+1][0]+7)k++;           // on leg k's shelf, or on the slope above it
+  let k=0;while(k<4&&z<LEGS[k+1][0]+8)k++;           // on leg k's shelf, or on the slope above it
   const z0=LEGS[k][0];
-  let h=legH(k,x),road=1;
-  if(z<z0-7){const t=smooth((z0-7-z)/(z0-LEGS[k+1][0]-14));h=lerp(h,legH(k+1,x),t)+(noise(x*.6,z*.7)*2.5+noise(x*.2+2,z*.23)*4.5)*Math.sin(t*Math.PI);road=0}
-  else if((k===1||k===3)&&Math.abs(x+132)<18) h+=1.3*Math.pow(Math.sin((x+132)*.35),2);   // whoops on two of the roads
+  // wide shelves, wider still on the one that runs under the jump, each tipped toward the player so you can see it
+  const under=k===3?smooth((30-Math.abs(x+133))/12):0, back=9.5+4.5*under, tip=.2;
+  let h=legH(k,x)+(z0-z)*tip,road=1;
+  if(z<z0-back){const t=smooth((z0-back-z)/(z0-LEGS[k+1][0]-8-back));h=lerp(legH(k,x)+back*tip,legH(k+1,x)-8*tip,t)+(noise(x*.6,z*.7)*2.5+noise(x*.2+2,z*.23)*4.5)*Math.sin(t*Math.PI)*(1-under);road=0}
+  else if(k===1&&Math.abs(x+132)<18) h+=1.3*Math.pow(Math.sin((x+132)*.35),2);   // whoops on two of the roads
   for(let j=0;j<4;j++){const a=LEGS[j][0],b=LEGS[j+1][0];if(z>a||z<b)continue;       // hairpins swap ends, blended in
     const w=j%2===0?smooth((-170-x)/8):smooth((x+93)/8);if(w<=0)continue;
     h=lerp(h,lerp(legH(j,x),legH(j+1,x),(a-z)/(a-b)),w);if(w>.6)road=1;}
@@ -194,7 +196,7 @@ const onRoad=(x,z)=>Math.abs(Math.hypot(x-HOLE.x,z-HOLE.z)-52)<4.5||roads.some(s
     if(y<-1) k=inLake(x,z)?0x8d7a55:0x6d6a63;
     else if(mtn(x,z)>.3){
       const road=mtnAt(x,z)[1];
-      k=road?(n>.25?0xb98a5c:0xc99a68):y>96?0xeef4fb:slope>.9?(noise(x*.9,y*.25)>0?0x77757a:0xa29b93):y<42?(n>0?0x5f9436:0x769c4a):n>0?0x9d9894:0x87827e;
+      k=road?(n>.25?0xb98a5c:0xc99a68):y>77?0xeef4fb:slope>.9?(noise(x*.9,y*.25)>0?0x77757a:0xa29b93):y<34?(n>0?0x5f9436:0x769c4a):n>0?0x9d9894:0x87827e;
     }
     else if(jh>.25&&jh>=mh){
       const a=Math.abs(ji.v),flag=ji.j===jumps[0]||ji.j===jumps[8]||(ji.j.x===135&&ji.j.z===110);
@@ -292,7 +294,7 @@ function rockFace(ax,az,bx,bz,top,ox,oz){ // a craggy wall from the ground up to
     const crag=(noise(t*len*1.3,v*9)+noise(t*len*.35+4,v*3))*.55*Math.sin(Math.PI*Math.min(1,v*1.05));
     p.setXYZ(i,x+ox*crag,y,z+oz*crag);
     const streak=noise(t*len*1.9,y*.12);
-    c.setHex(y>96?0xeef4fb:streak>.35?0x6f6c70:streak<-.3?0xc4bcb2:0x9b948f);c.offsetHSL(0,0,(rnd()-.5)*.07);col.push(c.r,c.g,c.b);
+    c.setHex(y>77?0xeef4fb:streak>.35?0x6f6c70:streak<-.3?0xc4bcb2:0x9b948f);c.offsetHSL(0,0,(rnd()-.5)*.07);col.push(c.r,c.g,c.b);
   }
   g.setAttribute("color",new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
   const m=mesh(g,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0,side:THREE.DoubleSide}),0,0,0);m.castShadow=false;return m;
@@ -307,7 +309,7 @@ rockFace(EDGE.x0,EDGE.z0,MT.x1,EDGE.z0,t=>[-4,mtn(EDGE.x0+(MT.x1-EDGE.x0)*t,EDGE
     for(const x of[DECK.x0,DECK.x1]){const r=mesh(box(.35,.35,Math.hypot(1.5,y1-y0)+.1),0xf2e2c0,x,(y0+y1)/2+1.6,z+.75);r.rotation.x=m.rotation.x;mesh(box(.35,1.8,.35),0x6e4526,x,y0+.8,z)}
   }
   mesh(box(w,1,.8),0xffb000,cx,DECK.h+DECK.rise-.5,DECK.z1);
-  for(const x of[DECK.x0+1.5,cx,DECK.x1-1.5]){const a=new THREE.Vector3(x,64,DECK.z0+9),b=new THREE.Vector3(x,DECK.h+DECK.rise*.6,DECK.z1-4),d=b.clone().sub(a),m=mesh(box(1.3,d.length(),1.3),0x6e4526,x,(a.y+b.y)/2,(a.z+b.z)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
+  for(const x of[DECK.x0+1.5,cx,DECK.x1-1.5]){const a=new THREE.Vector3(x,DECK.h-17,DECK.z0+9),b=new THREE.Vector3(x,DECK.h+DECK.rise*.6,DECK.z1-4),d=b.clone().sub(a),m=mesh(box(1.3,d.length(),1.3),0x6e4526,x,(a.y+b.y)/2,(a.z+b.z)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
 }
 // pines low down, boulders higher up, never on the road
 { const rk=[],tr=[];
@@ -359,7 +361,7 @@ const starMat=mat(0xffd21f,{emissive:0x996600});
 const stars=[[0,9,3],[-22,4,-30],[10,4,-31],[-53,3,-20],[0,8,-44],[28,7,9],[35,4,-36],[-26,3,-52],[14,4,21],[-33,4,-6],
   [122,9,0],[120,9,62],[-108,9,145],[135,11,126],[0,4,168],[-115,11,126],[52,4,93],[-52,4,93],[0,4,145],[175,5,-55]].map(([x,h,z])=>{
   const y=(Math.abs(x+53)<1?ground(x,z):terrain(x,z))+h-1;return{m:mesh(starGeo,starMat,x,y,z),got:false}});
-[...[[-130,70],[-130,47],[-130,24],[-130,1],[-170,-42]].map(([x,z])=>{if(z>-30)z-=wind(x);return[x,mtn(x,z)+2,z]}),[-133,101,24],[-133,88,48],[-133,68,76],[ARCH.x,9,ARCH.z]].forEach(([x,y,z])=>stars.push({m:mesh(starGeo,starMat,x,y,z),got:false}));
+[...[[-130,70],[-130,47],[-130,24],[-130,1],[-170,-42]].map(([x,z])=>{if(z>-30)z-=wind(x);return[x,mtn(x,z)+2,z]}),[-133,81,24],[-133,70,48],[-133,54,76],[ARCH.x,9,ARCH.z]].forEach(([x,y,z])=>stars.push({m:mesh(starGeo,starMat,x,y,z),got:false}));
 const puffs=[];for(let i=0;i<60;i++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:0xe7b987,transparent:true,opacity:0}));world.add(m);puffs.push({m,t:0})}
 let pi=0;
 function puff(x,y,z,n=1,color=0xe7b987,spread=1.5){for(let i=0;i<n;i++){const p=puffs[pi=(pi+1)%puffs.length];p.m.position.set(x+(Math.random()-.5)*spread,y+Math.random()*.5,z+(Math.random()-.5)*spread);p.m.material.color.setHex(color);p.t=1}}
@@ -438,7 +440,7 @@ function jump(){
   }
   S.air=true;S.airT=0;S.vy=boosting?25:20;takeoff=S.y;summit=onSummit();combo=0;queued=false;S.y+=.3;puff(S.x,S.y,S.z,8);
 }
-const onSummit=()=>S.x<MT.x1&&S.y>=74;
+const onSummit=()=>S.x<MT.x1&&S.y>=61;
 const canPull=()=>S.air&&summit&&!chute.visible&&S.y-ground(S.x,S.z)>5;
 function chuteButton(){
   if(chute.visible){chute.visible=false;cut=true;say("Chute cut!",700)}
