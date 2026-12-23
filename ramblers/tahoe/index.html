@@ -20,6 +20,8 @@ canvas{display:block}
 #travel{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top));padding:8px;display:grid;gap:6px;width:200px}
 #travel button{border:0;border-radius:10px;padding:11px 12px;font:700 15px Outfit,sans-serif;text-align:left;color:#14232a}
 #travel[hidden]{display:none}
+#travel{z-index:5}
+#zoombtn{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top));padding:11px 14px;border:0;font:700 14px Outfit,sans-serif;min-width:92px}
 #travel small{display:block;font-weight:500;font-size:12px;opacity:.75}
 #banner{position:fixed;left:50%;top:12%;transform:translate(-50%,0);text-align:center;color:#fff;font-weight:800;font-size:34px;text-shadow:0 2px 14px rgba(0,0,0,.45);pointer-events:none;opacity:0;transition:opacity .5s;white-space:nowrap}
 #banner small{display:block;font-size:14px;font-weight:700}
@@ -34,6 +36,8 @@ canvas{display:block}
 #stick i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.7)}
 #vr{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);border:0;border-radius:999px;padding:12px 20px;background:#fff;color:#14232a;font:800 15px Outfit,sans-serif;display:none}
 #help{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));padding:8px 11px;font-size:12px;line-height:1.5;max-width:190px;pointer-events:none;transition:opacity 1s}
+@media (max-width:600px),(max-height:520px){#goal{padding:7px 10px 7px 7px;max-width:calc(100vw - 122px)}#arrow{width:28px;height:28px}#goal b{font-size:13px}#goal small,#goal span{font-size:10px}#help{display:none}
+ .b{width:66px;height:66px;font-size:13px}#bJump{width:76px;height:76px}#banner{top:24%;font-size:24px}#toast{top:calc(122px + env(safe-area-inset-top));white-space:nowrap}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
 </head>
@@ -41,6 +45,7 @@ canvas{display:block}
 <div id="goal" class="card"><div id="arrow"><svg viewBox="-12 -12 24 24"><path id="arrowP" d="M0-10 8 8 0 4-8 8z" fill="#14232a"/></svg></div><div><small id="gz"></small><b id="gt"></b><span id="gs"></span></div></div>
 <button id="mapbtn" class="card">Travel</button>
 <div id="travel" class="card" hidden></div>
+<button id="zoombtn" class="card">Zoom</button>
 <div id="banner"></div>
 <div id="toast" class="card"></div>
 <div id="help" class="card">Drag left side to move<br>Drag right side to look<br>Tap Jump again in the air to trick</div>
@@ -815,10 +820,17 @@ function animate(dt){
 
 /* ================= camera, HUD ================= */
 const camT=new THREE.Vector3(),camP=new THREE.Vector3();let camInit=false;
+/* how far back the flat-screen camera sits; phones start pulled back. Upright screens also get a wider lens */
+const ZOOMS=[['Close',1],['Mid',1.7],['Far',2.7],['Map',4.6]];
+let zoomI=matchMedia('(pointer:coarse)').matches?1:0;try{const z=localStorage.getItem('ramblerszoom');if(z!==null&&ZOOMS[+z])zoomI=+z}catch(e){}
+function lens(){camera.fov=innerWidth<innerHeight?66:52;camera.updateProjectionMatrix()}
+const zoomLabel=()=>$('zoombtn').textContent='Zoom: '+ZOOMS[zoomI][0];
+$('zoombtn').onclick=()=>{zoomI=(zoomI+1)%ZOOMS.length;try{localStorage.setItem('ramblerszoom',zoomI)}catch(e){}zoomLabel()};
+zoomLabel();lens();
 function follow(dt){
   if(S.speed>3&&!S.pipe&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
   if(S.climb)camYaw+=wrap(0-camYaw)*Math.min(1,dt*3);
-  const dist=camDist*(S.mode==='truck'?1.35:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*(innerWidth<innerHeight?1.18:1);
+  const dist=camDist*(S.mode==='truck'?1.35:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*ZOOMS[zoomI][1];
   const pitch=S.climb?.16:camPitch;
   camT.set(S.x,S.y+(S.mode==='truck'?3:2),S.z);
   camP.set(S.x+Math.sin(camYaw)*Math.cos(pitch)*dist,camT.y+Math.sin(pitch)*dist,S.z+Math.cos(camYaw)*Math.cos(pitch)*dist);
@@ -888,7 +900,7 @@ if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)
 $('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
   renderer.xr.setFoveation(.7);await renderer.xr.setSession(ses);ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
 
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;lens();renderer.setSize(innerWidth,innerHeight)});
 let last=performance.now();
 const uFocus={value:new THREE.Vector3()},uCut={value:6.5};
 function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<125,vis=d<FOG1+30;
