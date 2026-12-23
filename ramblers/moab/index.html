@@ -43,6 +43,11 @@ canvas{display:block}
 /* upright phone, held like a Game Boy: buttons up where the thumb rests */
 @media (pointer:coarse) and (orientation:portrait){#btns{bottom:calc(19vh + env(safe-area-inset-bottom))}}
 #vr{display:none!important}
+@media (max-height:520px) and (orientation:landscape){
+#banner{top:auto;bottom:88px;font-size:20px}
+#banner small{display:inline;margin-left:8px;font-size:13px}
+#toast{top:auto;bottom:52px;font-size:13px;padding:6px 12px}
+}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
 </head>
@@ -1245,6 +1250,7 @@ function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<2
 const GM=GameShell.menu({title:'Ramblers Moab',vr:()=>$('vr')});
 {let padB=false;const boost=on=>{if(on){wake();if(S.climb){letGo();return}if(canPull()){openChute();return}boostHeld=true;padB=true}else if(padB){boostHeld=false;padB=false}};
 Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump · RT or X: boost · B: chute or let go · Y: next goal · Back: travel · Start: pause',
+ labels:{'#bJump':0,'#bBoost':7,'#mapbtn':8,'#goal':3,'#zoombtn':'R stick','#cambtn':11},
  menu:()=>Pad.shown('travel'),back:root=>{if(root.id==='travel'){root.hidden=true;return true}},
  release(){boost(false);input.x=input.y=0},
  play(p){Pad.drive(input,p);if(p.used)wake();

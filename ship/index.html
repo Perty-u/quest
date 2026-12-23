@@ -1421,6 +1421,7 @@ window.__xr={HC,MC,QC,hud:()=>hudHits,storm:()=>storm,hudM,XR,enterXR,rig,hits:(
 Pad.game({help:'Left stick: sail · A: dock · RT or LT: gust · B or X: special · Y: upgrade · Start: captain\'s cabin',
  menu:()=>[...document.querySelectorAll('.veil')].filter(v=>!v.hidden&&v.getClientRects().length).pop()||null,
  back(){if(!$('sheet').hidden){closeSheet();return true}if(!$('pick').hidden){$('pick').hidden=true;return true}return true},
+ labels:{'#gale':7,'#spec':1,'#dock':0,'#lvl':3,'#map':9},
  pause(){if(playing())openSheet('chart')},release(){padV=null},
  play(p){let x=p.lx,y=p.ly;if(p.held(15))x=1;if(p.held(14))x=-1;if(p.held(13))y=1;if(p.held(12))y=-1;padV=x||y?{x,y}:null;if(p.used)ac();
   if(!playing())return;if(p.hit(0)&&docked>=0)enterPort(docked);if(p.hit(6)||p.hit(7))gale();if(p.hit(1)||p.hit(2))special();if(p.hit(3)&&G.pend)openPick()}});

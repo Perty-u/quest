@@ -482,6 +482,7 @@ const GMENU=GameShell.menu({title:'Monkey Motorcar',vr:()=>$('vr'),closed:true,h
 let ax=.5,ay=.45,steering=false,holding=false;const drop=()=>{if(holding){p0=null;mode='';holding=false}if(steering){steer=0;steering=false}};
 addEventListener('pointerdown',()=>mark.hidden=true);
 Pad.game({help:'Left stick: steer · Right stick: aim · A or RT: throw · hold LT or X: hold food out · B or Y: next area · Start: pause',
+ labels:{'#skip':3},
  menu:()=>Pad.shown('card'),release(){drop();mark.hidden=true},
  play(p){if(!run)return;if(p.used){mark.hidden=false;ac&&ac.resume()}
   if(p.lx){steer=p.lx;steering=true}else if(steering){steer=0;steering=false}

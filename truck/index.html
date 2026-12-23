@@ -24,6 +24,7 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 @media (orientation:landscape){#hint{bottom:14px;padding:0 200px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #vr{display:none!important}
+@media (orientation:landscape) and (max-height:520px){#hint{top:44px;bottom:auto;padding:0 120px}#msg{top:86px}}
 </style>
 </head>
 <body>
@@ -658,6 +659,7 @@ $("stars").textContent=`★ 0/${stars.length}`;
 let last=performance.now(),acc=0,time=0,spin=0,hintT=0;
 const GM=GameShell.menu({title:"Monster Valley",vr:()=>$("vr")});
 Pad.game({help:'Left stick: drive · RT: gas boost · A: jump or trick · B: chute · X: reset truck · Y: steering mode · Back: camera · Start: pause',
+ labels:{'#jump':0,'#boost':7,'#steer':3,'#view':8,'#reset':2},
  release(){padBoost=false;input.x=input.y=0},
  play(p){Pad.drive(input,p);padBoost=p.held(7);if(p.hit(0))jump();if(p.hit(1))chuteButton();if(p.hit(2))respawn();if(p.hit(3))$("steer").onclick();if(p.hit(8))$("view").click()}});
 function frame(now){

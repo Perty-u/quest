@@ -401,6 +401,7 @@ renderer.setAnimationLoop(frame);$('load').remove();
 {let padB=false,padD=false,flick=0;
 const hold=on=>{if(on){if(!boostTap()){boostHeld=true;padB=true}}else if(padB){boostHeld=false;padB=false}};
 Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or trick · RT or X: boost or glide · Y: next stamp · Back: map · Start: pause',
+ labels:{'#bJump':0,'#bBoost':7,'#mapB':8,'#goal':3,'#cam':11,'#zoom':'R stick'},
  release(){hold(false);input.x=input.y=0},
  custom(p){if(!MAP.open||Pad.shown('gs-over')){if(!MAP.open)MAP.pad=false;return false}
   if(!MAP.pad){MAP.pad=true;MAP.draw()}

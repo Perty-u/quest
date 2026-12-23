@@ -4,7 +4,9 @@
 window.Pad=(()=>{
  let g={},was=[],inMenu=false,sel=null,rep=0,down=false,last=performance.now(),moving=false;
  const css=document.createElement('style');css.textContent=`.pad-focus{outline:4px solid #4de3ff!important;outline-offset:3px;filter:brightness(1.12)}
- #pad-tip{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:300;max-width:min(520px,92vw);background:rgba(20,16,40,.94);color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 16px;font:700 14px/1.45 system-ui,sans-serif;text-align:center;pointer-events:none}`;
+ #pad-tip{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:300;max-width:min(520px,92vw);background:rgba(20,16,40,.94);color:#fff;border:2px solid #fff;border-radius:14px;padding:10px 16px;font:700 14px/1.45 system-ui,sans-serif;text-align:center;pointer-events:none}
+ .pad-tag{position:fixed;z-index:160;box-sizing:border-box;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:#14102a;border:2px solid #14102a;font:900 12px/18px system-ui,sans-serif;text-align:center;pointer-events:none}
+ .pad-tag[hidden]{display:none}`;
  document.head.appendChild(css);
  const seen=e=>!!e&&!e.disabled&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
  const shown=id=>{const e=document.getElementById(id);return e&&!e.hidden&&seen(e)?e:null};
@@ -14,11 +16,25 @@ window.Pad=(()=>{
  function move(list,dx,dy){if(!sel){focus(list[0]);return}const c=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]},[x,y]=c(sel);let best=null,bd=1e9;
   for(const e of list){if(e===sel)continue;const[a,b]=c(e),along=(a-x)*dx+(b-y)*dy,side=Math.abs((a-x)*dy)+Math.abs((b-y)*dx);if(along<8)continue;const d=along+side*2;if(d<bd){bd=d;best=e}}
   focus(best||list[(list.indexOf(sel)+(dx+dy>0?1:-1)+list.length)%list.length])}
- function tip(){if(!g.help)return;document.getElementById('pad-tip')?.remove();const d=document.createElement('div');d.id='pad-tip';d.textContent=g.help;document.body.appendChild(d);setTimeout(()=>d.remove(),9000)}
+ function tip(){if(!g.help)return;document.getElementById('pad-tip')?.remove();const d=document.createElement('div');d.id='pad-tip';d.textContent=words(g.help,read()?kind(read()):'xbox');document.body.appendChild(d);setTimeout(()=>d.remove(),9000)}
+ /* a small tag beside each on-screen button says which controller button does the same thing */
+ const NAMES={xbox:['A','B','X','Y','LB','RB','LT','RT','Back','Start','','R3'],ps:['✕','○','□','△','L1','R1','L2','R2','Share','Options','','R3'],nin:['B','A','Y','X','L','R','ZL','ZR','−','+','','R3']};
+ const kind=gp=>/057e|nintendo|switch|joy-?con|pro controller/i.test(gp.id)?'nin':!/xbox|045e/i.test(gp.id)&&/054c|playstation|dualsense|dualshock/i.test(gp.id)?'ps':'xbox';
+ const words=(text,k)=>text.replace(/\b(Back|Start|LB|RB|LT|RT|A|B|X|Y)\b/g,w=>NAMES[k][NAMES.xbox.indexOf(w)]);
+ const tags=new Map();let tagAt=0;
+ const hideTags=()=>{for(const t of tags.values())t.hidden=true};
+ function label(gp){const k=kind(gp);
+  for(const[q,b] of Object.entries({'#gs-btn':9,...g.labels})){const e=document.querySelector(q);let t=tags.get(q);
+   const r=e&&seen(e)?e.getBoundingClientRect():null,cx=r&&r.left+r.width/2,cy=r&&r.top+r.height/2,over=r&&document.elementFromPoint(cx,cy);
+   if(!over||!(e===over||e.contains(over))){if(t)t.hidden=true;continue}
+   if(!t){t=document.createElement('div');t.className='pad-tag';t.setAttribute('aria-hidden','true');document.body.appendChild(t);tags.set(q,t)}
+   const name=typeof b==='string'?b:NAMES[k][b];if(t.textContent!==name)t.textContent=name;t.hidden=false;
+   t.style.left=Math.max(2,r.left-7)+'px';t.style.top=Math.max(1,r.top-8)+'px'}}
  addEventListener('gamepadconnected',()=>setTimeout(tip,50));
- addEventListener('gamepaddisconnected',()=>{was=[];g.release?.();focus(null)});
+ addEventListener('gamepaddisconnected',()=>{was=[];g.release?.();focus(null);hideTags()});
  function tick(now){requestAnimationFrame(tick);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
-  const gp=read();if(!gp||document.hidden||window.GameShell?.inVR?.())return;
+  const gp=read();if(!gp||document.hidden||window.GameShell?.inVR?.()){hideTags();return}
+  if(now-tagAt>200){tagAt=now;label(gp)}
   const b=gp.buttons.map(x=>x.pressed||x.value>.5),hit=i=>!!b[i]&&!was[i];
   const[lx,ly]=stick(gp.axes[0],gp.axes[1]),[rx,ry]=stick(gp.axes[2],gp.axes[3]);
   const p={lx,ly,rx,ry,dt,held:i=>!!b[i],hit,used:b.some(Boolean)||!!(lx||ly||rx||ry)};
