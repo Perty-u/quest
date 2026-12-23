@@ -66,7 +66,7 @@ await new Promise((ok,no)=>new THREE.TextureLoader().load(new URL('map.png',impo
 scene.add(sky());
 /* ---------- land in tiles, three levels of detail sharing one set of points ---------- */
 export const tiles=[];const lm=landMat();
-const LODS=[1,3,8];
+const LODS=[1,2,4];
 {const ixs=LODS.map(s=>{const cs=[],rs=[];for(let i=0;i<TCX;i+=s)cs.push(i);cs.push(TCX);for(let j=0;j<TCZ;j+=s)rs.push(j);rs.push(TCZ);const w=TCX+1,out=[];
   for(let b=0;b<rs.length-1;b++)for(let a=0;a<cs.length-1;a++){const p=rs[b]*w+cs[a],q=rs[b]*w+cs[a+1],r=rs[b+1]*w+cs[a],t=rs[b+1]*w+cs[a+1];out.push(p,r,q,q,r,t)}
   const B=w*(TCZ+1),edge=(l,o,f)=>{for(let k=0;k<l.length-1;k++){const p=l[k][0],q=l[k+1][0],u=B+l[k][1],v=B+l[k+1][1];f?out.push(p,q,u,q,v,u):out.push(p,u,q,q,u,v)}};
@@ -127,14 +127,14 @@ const kinds=[];{let o=0;const swayM=ink({sway:1}),stillM=ink({stone:1});
 const farMat=ink();
 /* farm rows always stay; everything wild is shuffled so a headset can draw just the first part */
 {const keep={tulip:1,vine:1,pear:1,street:1},R=rng(9);for(const t of tiles)t.props=t.props.map(p=>[keep[kinds[p.k].name]?-1:R(),p]).sort((a,b)=>a[0]-b[0]).map((e,i,l)=>{if(e[0]<0)t.fixed=i+1;return e[1]})}
-let nearKey='',thinK=1;export function thin(k){thinK=k;nearKey='';for(const t of tiles)if(t.far)t.far.geometry.setDrawRange(0,k>=1?Infinity:t.marks[t.cut(k)])}
+let nearKey='',thinK=1;export function thin(k){thinK=k;nearKey='';for(const t of tiles)t.dk=-1}
 for(const t of tiles){let n=0;for(const p of t.props)n+=kinds[p.k].lo.p.length/3;if(!n)continue;const P=new Float32Array(n*3),Nn=new Int8Array(n*4),C=new Uint8Array(n*4);let o=0;t.marks=[0];t.cut=k=>{const f=t.fixed||0;return Math.round(f+(t.props.length-f)*k)};for(const p of t.props){const K=kinds[p.k],lo=K.lo,c=Math.cos(p.r),s=Math.sin(p.r),T=TINT[K.name]?TINT[K.name][p.c]:null,v=.9+.2*((p.r*7)%1);for(let i=0;i<lo.p.length;i+=3,o++){const x=lo.p[i],z=lo.p[i+2];P[o*3]=p.x+(x*c+z*s)*p.s;P[o*3+1]=p.y+lo.p[i+1]*p.s;P[o*3+2]=p.z+(z*c-x*s)*p.s;const a=lo.n[i],b=lo.n[i+2];Nn[o*4]=(a*c+b*s)*127;Nn[o*4+1]=lo.n[i+1]*127;Nn[o*4+2]=(b*c-a*s)*127;for(let q=0;q<3;q++)C[o*4+q]=clamp(lo.c[i+q]*(T?T[q]:v)*255,0,255);C[o*4+3]=255}t.marks.push(o)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,4,true));g.setAttribute('color',new THREE.BufferAttribute(C,4,true));g.computeBoundingSphere();t.far=new THREE.Mesh(g,farMat);t.far.visible=false;t.far.matrixAutoUpdate=false;scene.add(t.far)}
 /* which tiles are close enough for the good trees */
 const TWX=TCX*CELL/2,TWZ=TCZ*CELL/2,rectD=(t,x,z)=>Math.hypot(Math.max(0,Math.abs(x-t.cx)-TWX),Math.max(0,Math.abs(z-t.cz)-TWZ));
 const IM=new THREE.Matrix4(),IQ=new THREE.Quaternion(),IY=new THREE.Vector3(0,1,0),IP=new THREE.Vector3(),IS=new THREE.Vector3(),IC=new THREE.Color();
-export const lodCfg={near:46,mid:120,far:430};
-export function lod(x,z){let key='';for(const t of tiles){const d=rectD(t,x,z),n=d<(t.near?lodCfg.near+10:lodCfg.near),vis=d<lodCfg.far||t.top>62&&d<lodCfg.far*1.9;if(n!==t.near)t.near=n;if(n)key+=t.i+',';if(t.lod.length){const l=d<34?0:d<lodCfg.mid?(t.top>40&&d<90?0:1):2;for(let k=0;k<3;k++)t.lod[k].visible=vis&&k===l}if(t.far)t.far.visible=vis&&!n;if(t.still)t.still.visible=d<lodCfg.far-60}
+export const lodCfg={near:46,mid:210,far:900};
+export function lod(x,z){let key='';for(const t of tiles){const d=rectD(t,x,z),n=d<(t.near?lodCfg.near+10:lodCfg.near),vis=d<lodCfg.far;/* the land itself is always there; only plants stop */if(n!==t.near)t.near=n;if(n)key+=t.i+',';if(t.lod.length){const l=d<34?0:d<lodCfg.mid?(t.top>40&&d<90?0:1):2;for(let k=0;k<3;k++)t.lod[k].visible=k===l}if(t.far){t.far.visible=vis&&!n;const q=thinK*(d<380?1:d<620?.6:.38);if(t.dk!==q&&!n){t.dk=q;t.far.geometry.setDrawRange(0,q>=1?Infinity:t.marks[t.cut(q)])}}if(t.still)t.still.visible=d<lodCfg.far*1.25}
  if(key!==nearKey){nearKey=key;const n=kinds.map(()=>0);for(const t of tiles)if(t.near)for(let q=0,Q=thinK>=1||!t.cut?t.props.length:t.cut(thinK);q<Q;q++){const p=t.props[q],K=kinds[p.k];if(n[p.k]>=K.cap)continue;const i=n[p.k]++;K.mesh.setMatrixAt(i,IM.compose(IP.set(p.x,p.y,p.z),IQ.setFromAxisAngle(IY,p.r),IS.setScalar(p.s)));const T=TINT[K.name]?TINT[K.name][p.c]:null,v=.9+.2*((p.r*7)%1);K.mesh.setColorAt(i,T?IC.setRGB(T[0]*v,T[1]*v,T[2]*v):IC.setRGB(v,v,v*.97))}
   kinds.forEach((K,i)=>{K.mesh.count=n[i];K.mesh.instanceMatrix.needsUpdate=true;K.mesh.instanceColor.needsUpdate=true})}}
 

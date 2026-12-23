@@ -11,7 +11,8 @@ const PK=.965,PN=1-Math.sqrt(1-PK*PK),prof=u=>(1-Math.sqrt(1-u*u*PK*PK))/PN;
 const gauss=(d,w)=>Math.exp(-((d/w)**2));
 /* a butte: a skirt of rubble, then a sheer tower with a flat top */
 function butte(x,z,[bx,bz,foot,r,H]){const q=.9+.2*noise(x*.11+bx,z*.11),d=Math.hypot(x-bx,z-bz)*q;if(d>foot)return 0;const skirt=H*(bx>440&&bz>200?.44:.34)*Math.pow(sm(foot,r*.9,d),1.25);const flute=(noise(Math.atan2(z-bz,x-bx)*5+9,bx)-.5)*r*.22;return Math.max(skirt,d<r+flute+3?H*(.985+.03*noise(x*.2,z*.2))*sm(r+flute+3,r+flute-1.2,d):0)}
-function height(x,z){
+function height(x,z){const y=height0(x,z);if(x>-380||x<-462||z>-86||z<L.NTOP-13||L.virginSd(x,z)>2.4)return y;return lerp(y,Math.min(L.slotY(x,z),Math.max(y,L.slotY(x,z))),sm(-88,-97,z)*sm(2.4,.2,L.virginSd(x,z)))}
+function height0(x,z){
  const ws=L.waterSd(x,z);
  /* the desert floor: long swells, low sandstone waves, sudden little ledges */
  let y=FLOOR+(fbm(x*.017,z*.017)-.42)*7;{const t=fbm(x*.012+40,z*.012);const k=sm(.56,.68,t);y+=k*(3+4*noise(x*.05,z*.05));const led=y/2.6,f=led-Math.floor(led);y=lerp(y,(Math.floor(led)+sm(.55,.95,f))*2.6,.5*k)}
@@ -101,11 +102,11 @@ const SL=Math.hypot(SUN[0],SUN[2]),sunTan=SUN[1]/SL,sx=SUN[0]/SL,sz=SUN[2]/SL;
 /* ---------- what grows and lies where ---------- */
 const nearRoad=(x,z)=>roadD[clamp(Math.round((x-X0)/CELL),0,NX)+W*clamp(Math.round((z-Z0)/CELL),0,NZ)];
 const deckD=(x,z)=>{let d=99;for(const k of L.DECKS)d=Math.min(d,segD(x,z,k.a,k.b)-k.hw);return d};
-const clear=(x,z,m)=>nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.saltD(x,z)<4||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<8)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<16||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||Math.hypot(x-L.TARGET2.x,z-L.TARGET2.z)<14||L.ARCHES.some(a=>Math.hypot(x-a.x,z-a.z)<a.w+6)||(Math.abs(x-L.RIBS.x)<34&&Math.abs(z-L.RIBS.z)<11)||Math.hypot(x-L.JUMP.x,z-L.JUMP.z)<13||L.angD(x,z)<(x>-436?22:4)||L.BONES.some(b=>Math.hypot(x-b[0],z-b[1])<5)||Math.hypot(x-L.WAKE.x,z-L.WAKE.z)<9;
+const clear=(x,z,m)=>L.inSlot(x,z)||L.TUNNELS.some(t=>Math.hypot(t[0]-x,t[1]-z)<20)||nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.saltD(x,z)<4||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<8)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<16||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||Math.hypot(x-L.TARGET2.x,z-L.TARGET2.z)<14||L.ARCHES.some(a=>Math.hypot(x-a.x,z-a.z)<a.w+6)||(Math.abs(x-L.RIBS.x)<34&&Math.abs(z-L.RIBS.z)<11)||Math.hypot(x-L.JUMP.x,z-L.JUMP.z)<13||L.angD(x,z)<(x>-436?22:4)||L.BONES.some(b=>Math.hypot(x-b[0],z-b[1])<5)||Math.hypot(x-L.WAKE.x,z-L.WAKE.z)<9;
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};const R=rng(77);
 const zionIn=(x,z)=>x<-340&&z>-90&&x>L.zW(z)&&x<L.zE(z);
 /* hoodoos: ranks of them following the curve of the bowl */
-for(let k=0,n=0;k<9000&&n<215;k++){const a=R()*6.283,d=Math.sqrt(R())*(L.BRYCE.r+8),x=L.BRYCE.x+Math.cos(a)*d,z=L.BRYCE.z+Math.sin(a)*d*1.08,y=at(x,z);if(clear(x,z,3.7)||y>34||slope(x,z)>1.6||L.waterSd(x,z)<10)continue;const row=Math.abs(((d+noise(a*4,3)*9)/12)%1-.5);if(row>.27)continue;const s=.62+R()*R()*.75+sm(24,-50,x-L.BRYCE.x)*.7;const m=2.3*s;if((lists.hoodoo||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<m+p[2]*1.0))continue;put('hoodoo',x,z,s,R(),(R()*3)|0);n++}
+for(let k=0,n=0;k<9000&&n<215;k++){const a=R()*6.283,d=Math.sqrt(R())*(L.BRYCE.r+8),x=L.BRYCE.x+Math.cos(a)*d,z=L.BRYCE.z+Math.sin(a)*d*1.08,y=at(x,z);if(clear(x,z,3.7)||L.TUNNELS.some(t=>Math.hypot(t[0]-x,t[1]-z)<19)||y>34||slope(x,z)>1.6||L.waterSd(x,z)<10)continue;const row=Math.abs(((d+noise(a*4,3)*9)/12)%1-.5);if(row>.27)continue;const s=.62+R()*R()*.75+sm(24,-50,x-L.BRYCE.x)*.7;const m=2.3*s;if((lists.hoodoo||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<m+p[2]*1.0))continue;put('hoodoo',x,z,s,R(),(R()*3)|0);n++}
 /* a few strays by the red tunnels and round the goblins' back wall */
 for(let k=0,n=0;k<4000&&n<55;k++){const x=lerp(-190,-116,R()),z=lerp(-24,66,R()),y=at(x,z);if(y>24||clear(x,z,4.5)||nearRoad(x,z)<8||nearRoad(x,z)>34||(lists.hoodoo||[]).some(p=>Math.hypot(p[0]-x,p[1]-z)<4))continue;put('hoodoo',x,z,.55+R()*.6,R(),(R()*3)|0);n++}
 /* goblins, in gangs with lanes between them for a small car */

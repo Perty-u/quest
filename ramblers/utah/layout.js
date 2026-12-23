@@ -28,6 +28,12 @@ export const vx=z=>{if(z<=VP[0][0])return VP[0][1];let i=0;while(i<VP.length-2&&
 export const NTOP=-208;                                                                     /* the grotto at the head of the Narrows */
 export const vw=z=>lerp(5.6,10.5,sm(-104,-74,z))+4.5*sm(-196,-204,z);
 export const virginSd=(x,z)=>{if(x<-470||x>-360||z<NTOP-14)return 1e9;const s=(vx(z+1)-vx(z-1))/2,d=Math.abs(x-vx(z))/Math.sqrt(1+s*s)-vw(z);return z<NTOP?Math.hypot(x-vx(NTOP),z-NTOP)-10:d};
+/* the Narrows are a walk: ankle-deep water, with a gravel bar on the inside of each bend */
+export const inSlot=(x,z)=>z<-93&&z>NTOP-13&&x<-380&&x>-462&&virginSd(x,z)<2.6;
+export const nearSlot=(x,z)=>z<-91&&z>NTOP-13&&x<-380&&x>-462&&virginSd(x,z)<8;
+export const slotY=(x,z)=>{const o=(x-vx(z))/vw(z),bend=Math.sin(z*.118+.6),side=Math.sign(bend)*o,bar=sm(-.05,.62,side)*sm(.12,.5,Math.abs(bend));return lerp(-.42+.12*noise(x*.5,z*.5),.34+.22*noise(x*.3,z*.3),bar)};
+/* boulders to weave between: x, z, size */
+export const SLOTROCKS=[-101,-113,-122,-131,-141,-152,-163,-173,-183,-194].map((z,i)=>[vx(z)+(i%2?1:-1)*vw(z)*(.30+.42*noise(z,4)),z,.75+.75*noise(z*.7,9)]);
 export const lakeSd=(x,z)=>{const a=Math.atan2((z-LAKE.z)/LAKE.rz,(x-LAKE.x)/LAKE.rx),w=1+.055*Math.sin(a*3+1)+.05*Math.sin(a*5+.4)+.03*Math.sin(a*9);return Math.min((Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)/w-1)*LAKE.rz,near(x,z,FINGER,40)-FW)};
 export const coloSd=(x,z)=>near(x,z,COLO,60)-CW;
 export const waterSd=(x,z)=>Math.min(coloSd(x,z),virginSd(x,z),x>50?lakeSd(x,z):1e9)-(noise(x*.08,z*.08)-.5)*(x<-350&&z<-90?1:4);
@@ -145,7 +151,7 @@ export const SPOTS=[
  {n:'The Wave',l:[0,24],s:'A bowl made of stripes',x:-60,z:276,yaw:.4,k:'wave'},
  {n:'Bryce Canyon',l:[26,-6],s:'Hoodoos by the hundred',x:-128,z:120,yaw:We,k:'bryce'},
  {n:'Zion',l:[-6,44],s:'Angels Landing',x:-414,z:62,yaw:We,k:'zion'},
- {n:'The Narrows',l:[0,-10],s:'Foil up the slot',x:vx(-78),z:-78,yaw:-.25,k:'zion'},
+ {n:'The Narrows',l:[0,-10],s:'Hike up the slot',x:vx(-96),z:-96,yaw:-.1,k:'zion'},
  {n:'Salt Flats',l:[0,0],s:'How fast can you go?',x:-274,z:-326,yaw:We,k:'salt'},
  {n:'Factory Butte',l:[4,2],s:'E-moto on the moon',x:-112,z:-124,yaw:We,k:'fact'},
  {n:'Goblin Valley',l:[0,-4],s:'RC car versus the pup',x:-40,z:-52,yaw:-.8,k:'gob'},

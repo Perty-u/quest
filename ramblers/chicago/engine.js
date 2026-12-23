@@ -9,7 +9,7 @@ export const U={
  uSky0:{value:new THREE.Color()},uSky1:{value:new THREE.Color()},uSky2:{value:new THREE.Color()},
  uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uShade:{value:new THREE.Color()},uLight:{value:new THREE.Color()},
  uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},
- uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uSunV:{value:new THREE.Vector3(...SUN)},uLay:{value:0},uSea:{value:1},uCalm:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
+ uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uPa:{value:new THREE.Vector3()},uPb:{value:new THREE.Vector3()},uSunV:{value:new THREE.Vector3(...SUN)},uLay:{value:0},uSea:{value:1},uCalm:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
 };
 /* a small tiling texture: R soft blotches, G vertical strokes, B fine grain */
 {const S=256,d=new Uint8Array(S*S*4),h=(x,y,p,s)=>{x=((x%p)+p)%p;y=((y%p)+p)%p;let n=x*374761393+y*668265263+s*144269;n=(n^(n>>>13))*1274126177;n=n^(n>>>16);return(n>>>0)/4294967296};
@@ -23,10 +23,13 @@ export const U={
 const GU=`
 uniform vec3 uSunV;uniform float uSea,uCalm,uLay,uCut,uT,uWet,uBow,uStar,uNight,uGreen,uBeat;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
 `;
-export const GLSL=GU+`/* mist: flat steps, thick in the valleys, thin around high ground so peaks stand clear */
+export const GLSL=GU+`uniform vec3 uPa,uPb;
+/* how far a point sits from the way you came and the way you can go, as seen from the eye; 99 if it hides none of it */
+float along(vec3 A,vec3 B,vec3 d,float L,float y,float lift){vec3 u=B-A,r=uEye-A,up=u-d*dot(u,d),rp=r-d*dot(r,d);float s=clamp(dot(rp,up)/max(dot(up,up),1e-4),0.,1.);vec3 Q=A+u*s;return L<dot(Q-uEye,d)-1.2&&y>Q.y+lift?length(rp-up*s):99.;}
+float way(vec3 w,float lift){vec3 d=w-uEye;float L=length(d);d/=L;return min(along(uP+vec3(0.,1.,0.),uPa,d,L,w.y,lift),along(uP+vec3(0.,1.,0.),uPb,d,L,w.y,lift));}
+/* haze: long and smooth, a little thicker in the valleys, thin around high ground so peaks stand clear. No steps: rings that crawl over the land with you are hard on the stomach */
 vec3 mist(vec3 c,vec3 w){float d=distance(w,uEye);float f=smoothstep(uFog.x,uFog.y,d);
- float hi=smoothstep(26.,120.,w.y);f*=1.-.42*hi;f+=(1.-f)*.32*smoothstep(90.,300.,d)*(1.-smoothstep(0.,22.,w.y));
- float q=f*9.,e=fwidth(q)+.08;f=(floor(q)+smoothstep(.5-e,.5+e,fract(q)))/9.;
+ float hi=smoothstep(26.,120.,w.y);f*=1.-.42*hi;f+=(1.-f)*.13*smoothstep(260.,900.,d)*(1.-smoothstep(0.,22.,w.y));
  return mix(c,mix(uFogA,uFogB,clamp(d/uFog.y,0.,1.)*(1.-.5*hi)),clamp(f,0.,1.));}
 /* light in three flat bands; shade is a wash of cool ink */
 vec3 lit(vec3 c,float ndl,float sh){float l=ndl*(1.-sh);float w=.03+fwidth(l)*.7;
@@ -84,7 +87,7 @@ uniform float uGlow;uniform vec3 uTint;
 void main(){vec3 n=normalize(vN);
  #ifdef CUT
  /* only when something really hides you (uCut, worked out in the game) does it open up, and only just enough to see you through */
- if(uCut>.05&&vW.y>uP.y+.5){vec3 a=uP+vec3(0.,1.2,0.)-uEye;float t=dot(vW-uEye,a)/dot(a,a);if(t>.0&&t<.94){float q=distance(vW,uEye+a*t)/(t*uCut);if(q<1.&&q<.72+.28*fract(52.98*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.0671,.00584)))))discard;}}
+ if(uCut>.05){float q=way(vW,.45)/uCut;if(q<1.&&q<.80+.20*fract(52.98*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.0671,.00584)))))discard;}
  #endif
  #ifdef HULL
   gl_FragColor=vec4(mist(uShade*.30,vW),1.);
@@ -190,10 +193,10 @@ void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)}
  c=mix(c,c*mix(.88,.93,uCalm),smoothstep(.16-e,.16+e,-q));c=mix(c,mix(c,uSky1,mix(.26,.15,uCalm)),smoothstep(.14-e,.14+e,q));
  vec3 v=normalize(uEye-vW);float fr=pow(1.-max(v.y,0.),4.);c=mix(c,uSky2,fr*.55);
  /* sun path: little cut-out dashes */
- float g=texture2D(uNoise,wp*vec2(.045,.17)).r;vec3 hv=normalize(v+uSun);float sp=smoothstep(.80,.97,hv.y);c=mix(c,vec3(1.,.97,.86),smoothstep(.80-.12*sp,.84-.12*sp,g)*(.07+.50*sp)*(1.-uCalm*.65)*(1.-smoothstep(200.,420.,dist)));
+ float g=texture2D(uNoise,wp*vec2(.045,.17)).r;vec3 hv=normalize(v+uSun);float sp=smoothstep(.80,.97,hv.y);c=mix(c,vec3(1.,.97,.86),smoothstep(.80-.12*sp,.84-.12*sp,g)*(.03+.15*sp)*(1.-uCalm)*(1.-smoothstep(200.,420.,dist)));
  /* foam */
  float ring=sin(d*2.6-uT*.30*(1.-uCalm)+a*3.)*.5+.5;float fo=smoothstep(.72,.80,ring)*(1.-smoothstep(1.2,2.6,d));fo=max(fo,1.-smoothstep(.10,.30,d));
- float bg=${still?'0.':'big(vW.xz)'};float cr=smoothstep(mix(1.22,4.35,bg),mix(1.42,4.65,bg),vH+(b-.5)*1.5)*step(.8,d);fo=max(fo,cr);
+ float bg=${still?'0.':'big(vW.xz)'};float cr=smoothstep(mix(1.22,4.35,bg),mix(1.42,4.65,bg),vH+(b-.5)*1.5)*step(.8,d);fo=max(fo,cr*mix(.7,.45,uCalm));
  ${still?'':'float riv=(1.-smoothstep(108.,126.,vW.x));c=mix(c,vec3(.10,.78,.30)*(.55+.75*dot(c,vec3(.3,.5,.2))*1.3),uGreen*riv*.86);c=mix(c,mix(vec3(1.,.66,.30),vec3(.95,.35,.45),step(.6,a)),uNight*smoothstep(.66,.70,g)*(1.-smoothstep(120.,190.,vW.x))*step(-100.,vW.x)*.75);'}
  ${still?'float st=texture2D(uNoise,vec2(vW.x*.10,vW.z*.05-uT*vFl*.35)).g;fo=max(fo,smoothstep(.60,.66,st)*clamp(vFl,0.,1.)*.55);':''}
  c=mix(c,vec3(.98,.98,.95)*mix(vec3(1.),uLight,.4),fo*.92);

@@ -64,6 +64,8 @@ canvas{display:block}
 <div id="stick"><i></i></div>
 <button id="vr">Play in VR</button>
 <script src="../../shared/shell.js"></script>
+<script src="../../shared/minimap.js"></script>
+<script src="../../shared/comfort.js"></script>
 <script src="../../shared/pad.js"></script>
 <script>
 /* Shared by all the Quest games: a labelled picture of both controllers that stays up,
@@ -358,7 +360,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWi
 renderer.shadowMap.enabled=false;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
 renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
-const FOG0=240,FOG1=520;
+const FOG0=460,FOG1=980;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6f5,FOG0,FOG1);
 const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,4000);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -444,9 +446,9 @@ const lakeU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uT:{value:0},uA:{v
   }`,fragmentShader:`
   uniform float uT;varying float vH,vL,vF;varying vec2 vP;
   #include <fog_pars_fragment>
-  void main(){float k=vH/2.4;vec3 c=mix(vec3(.07,.33,.30),vec3(.22,.62,.52),smoothstep(.1,1.2,k));c*=.55+.6*vL;
-   c=mix(c,vec3(1.),smoothstep(.95,1.5,k));float g=sin(vP.x*1.7+uT*1.3)*sin(vP.y*2.1-uT)*sin((vP.x+vP.y)*.6+uT*.7);c+=smoothstep(.84,.98,g)*.5;
-   float st=.5+.5*sin(vP.y*2.6+sin(vP.x*1.3-uT*9.)*2.);c=mix(c,vec3(.93,.98,1.)*(.82+.18*st),vF);
+  void main(){float k=vH/2.4;vec3 c=mix(vec3(.07,.33,.30),vec3(.22,.62,.52),smoothstep(.1,1.2,k));c*=.72+.36*vL;
+   c=mix(c,vec3(1.),.5*smoothstep(.95,1.5,k));/* no glitter: a pattern that slides under you brings on nausea */
+   float st=.5+.5*sin(vP.y*2.6+sin(vP.x*1.3-uT*3.)*2.);c=mix(c,vec3(.93,.98,1.)*(.82+.18*st),vF);
    gl_FragColor=vec4(c,max(clamp(.42+k*.6,.42,.93),vF*.95));
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -1282,11 +1284,17 @@ function follow(dt){
   if(!camInit||camera.position.distanceTo(camP)>60){camera.position.copy(camP);camInit=true}else camera.position.lerp(camP,Math.min(1,dt*7));
   camera.lookAt(camT)}
 function light(x,y,z){sun.position.set(x-60,y+90,z+70);sun.target.position.set(x,y,z)}
+/* ================= the small map on the HUD ================= */
+const MM=MiniMap({ink:'#14232a',paper:'#ffffff',off:'#9fb7a4',wait:500,x0:-W,z0:-D,x1:W,z1:D,me:()=>S,goal:()=>target||null,marks:()=>GOALS.flatMap(g=>left(g)?[[g.items[0].x,g.items[0].z,false]]:[]),span:()=>S.y>60?130:80,tap:()=>$('mapbtn').onclick(),
+ base(){const k=2,c=document.createElement('canvas');c.width=2*W*k;c.height=2*D*k;const x=c.getContext('2d'),q=new THREE.Color();x.fillStyle='#8fa98a';x.fillRect(0,0,c.width,c.height);
+  for(const t of tiles){const a=t.hi.geometry.attributes,p=a.position,o=a.color,n=a.normal;let st=0;for(let i=1;i<p.count&&!st;i++)st=Math.abs(p.getX(i)-p.getX(0));const w=Math.ceil((st||2)*k)+1;
+   for(let i=0;i<p.count;i++){if(n.getY(i)<.02)continue;const X=p.getX(i),Z=p.getZ(i),l=.72+.38*Math.max(0,n.getX(i)*-.45+n.getY(i)*.7+n.getZ(i)*.55);if(inWater(X,Z))x.fillStyle='#3a9fc0';else{q.setRGB(Math.min(1,o.getX(i)),Math.min(1,o.getY(i)),Math.min(1,o.getZ(i)),THREE.LinearSRGBColorSpace);const h=q.getHex(THREE.SRGBColorSpace);x.fillStyle=`rgb(${Math.min(255,(h>>16&255)*l*1.1|0)},${Math.min(255,(h>>8&255)*l*1.1|0)},${Math.min(255,(h&255)*l*1.1|0)})`}x.fillRect((X+W)*k-w/2,(Z+D)*k-w/2,w,w)}}return c}});
+MM.c.style.cssText='position:fixed;left:max(12px,env(safe-area-inset-left));z-index:3;margin:0';document.body.append(MM.c);
 let hudT=0;
 function hud(dt){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;bannerT-=dt;if(bannerT<=0)$('banner').style.opacity=0;
   if(S.t>12)$('help').style.opacity=0;
   const z=zoneOf(S.x,S.z);if(z!==zone){zone=z;banner(z,TAGS[z]);if(!pinned||pinned.zone!==z){pinned=null}pickTarget()}
-  if((hudT-=dt)>0)return;hudT=.12;pickTarget();
+  if((hudT-=dt)>0)return;hudT=.12;pickTarget();MM.c.style.top=Math.round($('goal').getBoundingClientRect().bottom+8)+'px';MM.draw();
   $('bCut').hidden=!(chute.visible&&S.air);
   $('bJump').textContent=S.climb?'Leap!':S.air?'Trick!':'Jump';
   $('bBoost').textContent=S.climb?'Let go':canPull()?'Chute!':'Boost';if(S.climb)boostHeld=false;
@@ -1302,7 +1310,7 @@ let vrDirty=true;const XR={on:false,U:29,face:0,prev:{},T:new THREE.Vector3(0,.8
 const rig=new THREE.Group();scene.add(rig);
 const hc=document.createElement('canvas');hc.width=768;hc.height=256;const hx=hc.getContext('2d');const htex=new THREE.CanvasTexture(hc);htex.colorSpace=THREE.SRGBColorSpace;
 const hudM=new THREE.Mesh(new THREE.PlaneGeometry(.6,.2),new THREE.MeshBasicMaterial({map:htex,transparent:true,fog:false,depthTest:false,toneMapped:false}));hudM.renderOrder=30;
-const stage=new THREE.Group();rig.add(stage);stage.add(hudM);
+const stage=new THREE.Group();rig.add(stage);stage.add(hudM);MM.card(THREE,hudM,.26);
 const QC=window.QuestControls?QuestControls(THREE,stage,{width:.7}):null;
 if(QC)for(const m of[QC.panel,QC.cards.left.mesh,QC.cards.right.mesh])m.material.map.colorSpace=THREE.SRGBColorSpace;
 if(QC)QC.set({left:{menu:'Pause',stick:'Move',trigger:'Boost',upper:'Next goal',lower:'Travel'},right:{stick:'Turn. Up/down: zoom. Click: behind me',trigger:'Boost',upper:'Chute or let go',lower:'Jump, trick or leap'}});
@@ -1341,15 +1349,16 @@ function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(re
   getOutOfTheWay(hudM,.345,.115,dt);
   scene.fog.near=FOG0/U;scene.fog.far=FOG1/U;const far=(FOG1+80)/U;if(Math.abs(camera.far-far)>.2){camera.far=far;camera.updateProjectionMatrix()}}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
+const dim=Comfort(THREE,{camera,rig,XR});
 $('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
-  renderer.xr.setFoveation(.2);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
+  renderer.xr.setFoveation(.2);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});ses.addEventListener('end',()=>{XR.on=false;dim.off();scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;lens();renderer.setSize(innerWidth,innerHeight)});
 let last=performance.now();
 const uFocus={value:new THREE.Vector3()},uCut={value:6.5};
 function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<200;for(const o of ledges)o.visible=Math.hypot(o.position.x-S.x,o.position.z-S.z)<170;for(const c of climbers)if(!c.sit)c.g.visible=Math.hypot(c.x-S.x,c.z-S.z)<170;for(const a of DANCERS)a.g.visible=Math.hypot(a.g.position.x-S.x,a.g.position.z-S.z)<160;
-  for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<125,vis=d<FOG1+30;
-    t.hi.visible=vis&&d<170;t.lo.visible=vis&&d>=170;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
+  for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<150,vis=d<FOG1+30;
+    t.hi.visible=vis&&d<235;t.lo.visible=vis&&d>=235;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
 /* wherever something is in front of you, your shape shows through in warm yellow */
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
  const list=[];for(const root of[rider,bike,foil,bus,rc])root.traverse(o=>{if(o.isMesh)list.push(o)});
@@ -1368,7 +1377,7 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump · RT 
   if(p.hit(7)||p.hit(2))boost(true);else if(!p.held(7)&&!p.held(2))boost(false)}});}
 function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else if(now-XR.t0>1000){XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now}}const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;
   if(XR.on)controlsXR(dt);step(dt);animate(dt);
-  if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);drawVR();}else follow(dt);
+  if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);dim(dt);drawVR();}else follow(dt);
   stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on);
   light(S.x,S.y,S.z);hud(dt);lodUpdate();renderer.render(scene,camera)}
 /* the ground's maths is costly and asked many times a frame: remember it on a half metre grid */

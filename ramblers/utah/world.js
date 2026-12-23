@@ -17,16 +17,21 @@ export const kindAt=(x,z)=>typs[Math.round(clamp((x-X0)/CELL,0,NX))+W*Math.round
 export const ground=land;
 /* rock tunnels: each sits on the road and points along it */
 const roadAt=(x,z)=>{let b=1e9,o=null;for(const r of L.ROADS)for(let i=1;i<r.p.length;i++){const d=L.segD(x,z,r.p[i-1],r.p[i]);if(d<b){b=d;const p=r.p[i-1],q=r.p[i],l=Math.hypot(q[0]-p[0],q[1]-p[1]),dx=(q[0]-p[0])/l,dz=(q[1]-p[1])/l,t=(x-p[0])*dx+(z-p[1])*dz;o=[p[0]+dx*t,p[1]+dz*t,dx,dz]}}return o};
-export const TUN=L.TUNNELS.map(([x,z,len,h,big])=>{const[a,b,dx,dz]=big?[x,z,1,0]:roadAt(x,z);const y=land(a,b);return{x:a,z:b,dx,dz,len,h,big,y,w:5.9,W:big?9.6:9.8,top:big?Math.max(land(a,b-13),land(a,b+13),land(a-20,b+13))+3:y+h+4.6}});
+/* the hill over each tunnel is a surface of its own: the big one carries the mesa across the cut, the small ones are humps of red rock */
+export const TUN=L.TUNNELS.map(([x,z,len,h,big])=>{const[a,b,dx,dz]=big?[x,z,1,0]:roadAt(x,z);return{x:a,z:b,dx,dz,len:big?len:len+7,h,big,y:land(a,b),w:5.9,W:big?12:15}});
 const tunUV=(t,x,z)=>[(x-t.x)*t.dx+(z-t.z)*t.dz,-(x-t.x)*t.dz+(z-t.z)*t.dx];
-export const inTun=(x,z)=>TUN.find(t=>{const[u,v]=tunUV(t,x,z);return Math.abs(u)<t.len/2+3&&Math.abs(v)<t.W});
-const lid=(x,z,y)=>{for(const t of TUN){const[u,v]=tunUV(t,x,z);if(Math.abs(u)<t.len/2&&Math.abs(v)<t.W&&y>t.y+t.h+1.5)return t.top-(t.big?0:4*(v/t.W)**2)}return null};
+function hill(t,u,v){const x=t.x+t.dx*u-t.dz*v,z=t.z+t.dz*u+t.dx*v,a=Math.abs(v)/t.W,low=t.y+t.h+2.2;
+ if(t.big){const S=s=>{const q=s*t.W;return land(t.x+t.dx*u-t.dz*q,t.z+t.dz*u+t.dx*q)},n=S(-1),s=S(1),k=v/t.W*.5+.5,mid=sm(0,.35,k)*sm(1,.65,k);return Math.max(lerp(n,s,k*k*(3-2*k))+mid*((fbm(x*.06,z*.06)-.45)*9+(noise(x*.21,z*.21)-.5)*1.8),low*mid+(1-mid)*Math.min(low,Math.min(n,s)+20))}
+ const e=Math.min(1,Math.abs(u)/(t.len/2)),lump=.82+.42*noise(x*.13+5,z*.13)-.13*e*e,top=(t.h+4.6)*lump*Math.pow(Math.max(0,1-Math.pow(a,2.5)),.72);return Math.max(land(x,z)-.4+top,a<.5?low+(noise(x*.3,z*.3)-.5)*.8:-99)}
+export const inTun=(x,z)=>TUN.find(t=>{const[u,v]=tunUV(t,x,z);return Math.abs(u)<t.len/2+3&&Math.abs(v)<t.w+3});
+const lid=(x,z,y)=>{for(const t of TUN){if(Math.abs(x-t.x)>46||Math.abs(z-t.z)>46)continue;const[u,v]=tunUV(t,x,z),a=Math.abs(v);if(Math.abs(u)<t.len/2&&a<t.W&&(y>t.y+t.h+1.2||!t.big&&a>t.w+.2))return hill(t,u,v)}return null};
 /* bridges */
 for(const d of L.DECKS){d.L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);d.ya=land(...d.a);d.ye=land(...d.b);
  d.y=u=>{const b=lerp(d.ya,d.ye,clamp(u/d.L,0,1));return b+(d.H-b)*Math.min(sm(0,d.ramp,u),sm(0,d.ramp,d.L-u))};d.yaw=Math.atan2(-(d.b[0]-d.a[0]),-(d.b[1]-d.a[1]))}
 export function deckAt(x,z,y){let best=null;for(const d of L.DECKS){const[u,v]=L.deckU(d,x,z);if(u<0||u>d.L||Math.abs(v)>d.hw)continue;const h=d.y(u);if(y===undefined||y>h-1.4)if(best===null||h>best)best=h}return best}
-export function floorAt(x,z,y){const g=ground(x,z),d=deckAt(x,z,y);if(d!==null&&d>g)return d;if(y!==undefined&&y>g+7){const l=lid(x,z,y);if(l!==null)return l}return g}
-export function waterY(x,z){return land(x,z)<0?0:null}
+export function floorAt(x,z,y){const g=ground(x,z),d=deckAt(x,z,y);if(d!==null&&d>g)return d;if(y!==undefined){const l=lid(x,z,y);if(l!==null)return Math.max(l,g)}return g}
+/* you wade the Narrows, so they do not count as water to float on */
+export function waterY(x,z){return land(x,z)<0&&!L.inSlot(x,z)?0:null}
 export const waveNow=(x,z,t)=>{const d=-land(x,z);return waveAt(x,z,t)*sm(0,2,d)};
 export const slopeAt=(x,z)=>Math.hypot(ground(x+1.3,z)-ground(x-1.3,z),ground(x,z+1.3)-ground(x,z-1.3))/2.6;
 
@@ -40,7 +45,7 @@ export function bump(x,z,r,y){const l=solids.get(skey(Math.floor(x/SG)+500,Math.
 
 /* is something really standing between two points: rock, a bridge deck, an arch, a tunnel, a hoodoo */
 export const solidAt=(x,y,z)=>{if(land(x,z)>y)return true;for(const d of L.DECKS){const[u,v]=L.deckU(d,x,z);if(u>0&&u<d.L&&Math.abs(v)<d.hw+.5){const h=d.y(u);if(y<h+.1&&y>h-2.2)return true}}
- for(const t of TUN){const[u,v]=tunUV(t,x,z),a=Math.abs(v);if(Math.abs(u)<t.len/2&&a<t.W&&y<t.top&&(a>t.w||y>t.y+t.h*Math.sqrt(1-(a/t.w)**2*.7)))return true}
+ for(const t of TUN){const[u,v]=tunUV(t,x,z),a=Math.abs(v);if(Math.abs(u)<t.len/2&&a<t.W&&(a>t.w||y>t.y+t.h*Math.sqrt(1-(a/t.w)**2*.7))&&y<hill(t,u,v))return true}
  const l=solids.get(skey(Math.floor(x/SG)+500,Math.floor(z/SG)+500));if(l)for(const o of l){if(y>o.top)continue;if(o.b?x>o.x0&&x<o.x1&&z>o.z0&&z<o.z1:o.r>.9&&Math.hypot(x-o.x,z-o.z)<o.r)return true}return false};
 export function hides(ax,ay,az,bx,by,bz){const D=Math.hypot(bx-ax,by-ay,bz-az),n=Math.min(60,Math.ceil(D/.7)),e=1-1.1/D;for(let i=1;i<n;i++){const t=i/n;if(t>e)break;if(solidAt(ax+(bx-ax)*t,ay+(by-ay)*t,az+(bz-az)*t))return true}return false}
 /* ---------- textures from the bake ---------- */
@@ -51,7 +56,7 @@ scene.add(sky());
 
 /* ---------- land in tiles, three levels of detail sharing one set of points ---------- */
 export const tiles=[];const lm=landMat();
-const LODS=[1,3,8];
+const LODS=[1,2,4];
 {const ixs=LODS.map(s=>{const cs=[],rs=[];for(let i=0;i<TCX;i+=s)cs.push(i);cs.push(TCX);for(let j=0;j<TCZ;j+=s)rs.push(j);rs.push(TCZ);const w=TCX+1,out=[];
   for(let b=0;b<rs.length-1;b++)for(let a=0;a<cs.length-1;a++){const p=rs[b]*w+cs[a],q=rs[b]*w+cs[a+1],r=rs[b+1]*w+cs[a],t=rs[b+1]*w+cs[a+1];out.push(p,r,q,q,r,t)}
   const B=w*(TCZ+1),edge=(l,o,f)=>{for(let k=0;k<l.length-1;k++){const p=l[k][0],q=l[k+1][0],u=B+l[k][1],v=B+l[k+1][1];f?out.push(p,q,u,q,v,u):out.push(p,u,q,q,u,v)}};
@@ -115,14 +120,14 @@ const kinds=[];{let o=0;const swayM=ink({sway:1,cut:1,lens:1}),stillM=ink({stone
 const builtMat=ink({cut:1});const farMat=ink({cut:1,lens:1});export const kindName=k=>kinds[k].name;
 /* farm rows always stay; everything wild is shuffled so a headset can draw just the first part */
 {const keep={hoodoo:1,goblin:1},R=rng(9);for(const t of tiles)t.props=t.props.map(p=>[keep[kinds[p.k].name]?-1:R(),p]).sort((a,b)=>a[0]-b[0]).map((e,i,l)=>{if(e[0]<0)t.fixed=i+1;return e[1]})}
-let nearKey='',thinK=1;export function thin(k){thinK=k;nearKey='';for(const t of tiles)if(t.far)t.far.geometry.setDrawRange(0,k>=1?Infinity:t.marks[t.cut(k)])}
+let nearKey='',thinK=1;export function thin(k){thinK=k;nearKey='';for(const t of tiles)t.dk=-1}
 for(const t of tiles){let n=0;for(const p of t.props)n+=kinds[p.k].lo.p.length/3;if(!n)continue;const P=new Float32Array(n*3),Nn=new Int8Array(n*4),C=new Uint8Array(n*4);let o=0;t.marks=[0];t.cut=k=>{const f=t.fixed||0;return Math.round(f+(t.props.length-f)*k)};for(const p of t.props){const K=kinds[p.k],lo=K.lo,c=Math.cos(p.r),s=Math.sin(p.r),T=TINT[K.name]?TINT[K.name][p.c]:null,v=.9+.2*((p.r*7)%1);for(let i=0;i<lo.p.length;i+=3,o++){const x=lo.p[i],z=lo.p[i+2];P[o*3]=p.x+(x*c+z*s)*p.s;P[o*3+1]=p.y+lo.p[i+1]*p.s;P[o*3+2]=p.z+(z*c-x*s)*p.s;const a=lo.n[i],b=lo.n[i+2];Nn[o*4]=(a*c+b*s)*127;Nn[o*4+1]=lo.n[i+1]*127;Nn[o*4+2]=(b*c-a*s)*127;for(let q=0;q<3;q++)C[o*4+q]=clamp(lo.c[i+q]*(T?T[q]:v)*255,0,255);C[o*4+3]=255}t.marks.push(o)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,4,true));g.setAttribute('color',new THREE.BufferAttribute(C,4,true));g.computeBoundingSphere();t.far=new THREE.Mesh(g,farMat);t.far.visible=false;t.far.matrixAutoUpdate=false;scene.add(t.far)}
 /* which tiles are close enough for the good trees */
 const TWX=TCX*CELL/2,TWZ=TCZ*CELL/2,rectD=(t,x,z)=>Math.hypot(Math.max(0,Math.abs(x-t.cx)-TWX),Math.max(0,Math.abs(z-t.cz)-TWZ));
 const IM=new THREE.Matrix4(),IQ=new THREE.Quaternion(),IY=new THREE.Vector3(0,1,0),IP=new THREE.Vector3(),IS=new THREE.Vector3(),IC=new THREE.Color();
-export const lodCfg={near:46,mid:120,far:430};
-export function lod(x,z){let key='';for(const t of tiles){const d=rectD(t,x,z),n=d<(t.near?lodCfg.near+10:lodCfg.near),vis=d<lodCfg.far||t.top>62&&d<lodCfg.far*1.9;if(n!==t.near)t.near=n;if(n)key+=t.i+',';if(t.lod.length){const l=d<34?0:d<lodCfg.mid?(t.top>40&&d<90?0:1):2;for(let k=0;k<3;k++)t.lod[k].visible=vis&&k===l}if(t.far)t.far.visible=vis&&!n;if(t.still)t.still.visible=d<lodCfg.far-60}
+export const lodCfg={near:46,mid:210,far:900};
+export function lod(x,z){let key='';for(const t of tiles){const d=rectD(t,x,z),n=d<(t.near?lodCfg.near+10:lodCfg.near),vis=d<lodCfg.far;/* the land itself is always there; only plants stop */if(n!==t.near)t.near=n;if(n)key+=t.i+',';if(t.lod.length){const l=d<34?0:d<lodCfg.mid?(t.top>40&&d<90?0:1):2;for(let k=0;k<3;k++)t.lod[k].visible=k===l}if(t.far){t.far.visible=vis&&!n;const q=thinK*(d<380?1:d<620?.6:.38);if(t.dk!==q&&!n){t.dk=q;t.far.geometry.setDrawRange(0,q>=1?Infinity:t.marks[t.cut(q)])}}if(t.still)t.still.visible=d<lodCfg.far*1.25}
  if(key!==nearKey){nearKey=key;const n=kinds.map(()=>0);for(const t of tiles)if(t.near)for(let q=0,Q=thinK>=1||!t.cut?t.props.length:t.cut(thinK);q<Q;q++){const p=t.props[q],K=kinds[p.k];if(n[p.k]>=K.cap)continue;const i=n[p.k]++;K.mesh.setMatrixAt(i,IM.compose(IP.set(p.x,p.y,p.z),IQ.setFromAxisAngle(IY,p.r),IS.setScalar(p.s)));const T=TINT[K.name]?TINT[K.name][p.c]:null,v=.9+.2*((p.r*7)%1);K.mesh.setColorAt(i,T?IC.setRGB(T[0]*v,T[1]*v,T[2]*v):IC.setRGB(v,v,v*.97))}
   kinds.forEach((K,i)=>{K.mesh.count=n[i];K.mesh.instanceMatrix.needsUpdate=true;K.mesh.instanceColor.needsUpdate=true})}}
 
@@ -172,14 +177,22 @@ for(const a of L.ARCHES){const g=at(a.x,a.z),c=Math.cos(a.yaw),s=-Math.sin(a.yaw
 {const x=236,z=-166,y=land(x,z),g=wallG;turned(g,[[x,y-1,z,4.6],[x,y+2,z,3.6],[x,y+5,z,2.7],[x+.2,y+8.5,z,1.9],[x+.3,y+10.4,z,1.15]],[0xc4603a],{q:10,seed:7});turned(g,[[x+.3,y+10.2,z,1.3],[x+.2,y+11.4,z,3.0],[x,y+13.2,z,3.5],[x-.2,y+15.4,z,3.1],[x-.1,y+17,z,1.7]],[0xd97c4c],{q:11,seed:9,capTop:1,rough:.5});post(x,z,3.4,y+17);
  const h=L.HAT,Y=land(h.x,h.z),k=wallG;turned(k,[[h.x,Y-1.4,h.z,1.6],[h.x,Y+.8,h.z,1.9],[h.x,Y+1.6,h.z,3.6],[h.x,Y+3.0,h.z,7.4],[h.x,Y+4.4,h.z,8.4],[h.x,Y+5.2,h.z,6.4],[h.x,Y+6.0,h.z,3.8],[h.x,Y+8.4,h.z,2.8]],[0xcf6c42],{q:16,seed:3,capTop:1,rough:.14})}
 /* ---------- the tunnels ---------- */
-for(const t of TUN){const n=Math.max(4,Math.round(t.len/(t.big?6:2.2))),q=12,g0=[t.dx,t.dz],P=(u,v,y)=>[t.x+t.dx*u-t.dz*v,y,t.z+t.dz*u+t.dx*v],C=[0xd9683a,0xe2814e,0xc95a30,0xeb9a66],D=0x7a3f2e;
- const inn=k=>{const a=k/q*Math.PI;return[Math.cos(a)*t.w,t.y-.6+Math.pow(Math.sin(a),.62)*(t.h+.6)]},out=(k,u)=>{const a=k/q*Math.PI,w=t.big?t.W+4:t.W,nn=1+(t.big?.02:.16)*(noise(k*.9+t.x,u*.35)-.5)*2;return[Math.cos(a)*w*nn,t.y-1+Math.pow(Math.sin(a),t.big?.16:.5)*(t.top-t.y+1)*(t.big?1:nn)]};
- for(let i=0;i<n;i++){const u0=(i/n-.5)*t.len,u1=((i+1)/n-.5)*t.len,g=at(...[P((u0+u1)/2,0,0)].map(p=>[p[0],p[2]])[0]);for(let k=0;k<q;k++){const a=inn(k),b=inn(k+1),A=out(k,u0),B=out(k+1,u0),A1=out(k,u1),B1=out(k+1,u1),m=(k+.5)/q*Math.PI,N=[-t.dz*Math.cos(m),Math.sin(m),t.dx*Math.cos(m)],In=N.map(v=>-v),two=(x,y,z,w,c,N)=>{g.quad(x,y,z,w,c,N);g.quad(w,z,y,x,c,N)};
-   two(P(u0,a[0],a[1]),P(u1,a[0],a[1]),P(u1,b[0],b[1]),P(u0,b[0],b[1]),(i+k)%3?D:0x6d3628,In);wallG.quad(P(u0,A[0],A[1]),P(u1,A1[0],A1[1]),P(u1,B1[0],B1[1]),P(u0,B[0],B[1]),0xc4603a,N);wallG.quad(P(u0,B[0],B[1]),P(u1,B1[0],B1[1]),P(u1,A1[0],A1[1]),P(u0,A[0],A[1]),0xc4603a,N);
-   /* the faces: laid in beds like the wall they sit in, with a rough bulge */
-   if(i===0||i===n-1){const e=i?1:0,uu=e?u1:u0,oa=e?A1:A,ob=e?B1:B,m=t.big?14:4;for(let w=0;w<m;w++){const q=(p,o,j)=>{const s=j/m,v=lerp(p[0],o[0],s),y=lerp(p[1],o[1],s),bl=(noise(v*.16+t.x,y*.13)-.35)*(t.big?5:2.2)*Math.sin(Math.min(1,s*2.2)*1.57);return P(uu+(e?1:-1)*bl,v,y)},p0=q(a,oa,w),p1=q(a,oa,w+1),p2=q(b,ob,w+1),p3=q(b,ob,w),my=(p0[1]+p2[1])/2,nn=new THREE.Vector3(p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]).cross(new THREE.Vector3(p3[0]-p0[0],p3[1]-p0[1],p3[2]-p0[2]));if(nn.x*t.dx*(e?1:-1)+nn.z*t.dz*(e?1:-1)<0)nn.negate();{nn.x+=t.dx*(e?1:-1)*1.4;nn.z+=t.dz*(e?1:-1)*1.4;nn.normalize();const nq=[nn.x,nn.y,nn.z];wallG.quad(p0,p1,p2,p3,0xc4603a,nq);wallG.quad(p3,p2,p1,p0,0xc4603a,nq)}}}}
-  if(t.big&&i%2===1){const p=P(u0,0,t.y+t.h-.35);g.box(1.6,.18,.7,0xffe2a0,p[0],p[1],p[2])}
-  if(!t.big)for(const s of[-1,1]){const p=P((u0+u1)/2,s*(t.w+1.9),0);post(p[0],p[2],1.8,t.top)}}}
+for(const t of TUN){const n=Math.max(4,Math.round(t.len/(t.big?6:2.2))),q=14,P=(u,v,y)=>[t.x+t.dx*u-t.dz*v,y,t.z+t.dz*u+t.dx*v],D=0x7a3f2e,L2=t.len/2;
+ const inn=k=>{const a=k/q*Math.PI;return[Math.cos(a)*t.w,t.y-.6+Math.pow(Math.sin(a),.62)*(t.h+.6)]};
+ /* the bore */
+ for(let i=0;i<n;i++){const u0=(i/n-.5)*t.len,u1=((i+1)/n-.5)*t.len,p0=P((u0+u1)/2,0,0),g=at(p0[0],p0[2]);for(let k=0;k<q;k++){const a=inn(k),b=inn(k+1),m=(k+.5)/q*Math.PI,In=[t.dz*Math.cos(m),-Math.sin(m),-t.dx*Math.cos(m)],A=P(u0,...a),B1=P(u1,...a),C1=P(u1,...b),D1=P(u0,...b),c=(i+k)%3?D:0x6d3628;g.quad(A,B1,C1,D1,c,In);g.quad(D1,C1,B1,A,c,In)}
+  if(t.big&&i%2===1){const p=P(u0,0,t.y+t.h-.35);g.box(1.6,.18,.7,0xffe2a0,p[0],p[1],p[2])}}
+ /* the land on top: a fine mesh with its own slopes, so it shades and bands like the rock beside it */
+ const st=t.big?1.5:1.1,nu=Math.ceil(t.len/st),nv=Math.ceil(2*t.W/st),U_=i=>-L2+i/nu*t.len,V_=j=>-t.W+j/nv*2*t.W,nrm=(u,v)=>{const e=.7,cu=x=>clamp(x,-L2,L2),cv=x=>clamp(x,-t.W,t.W),a=(hill(t,cu(u-e),v)-hill(t,cu(u+e),v))/(2*e),b=(hill(t,u,cv(v-e))-hill(t,u,cv(v+e)))/(2*e),x=t.dx*a-t.dz*b,z=t.dz*a+t.dx*b,l=Math.hypot(x,1,z);return[x/l,1/l,z/l]};
+ const top=(i,j)=>{const u=U_(i),v=V_(j);return P(u,v,hill(t,u,v))};
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const N=nrm((U_(i)+U_(i+1))/2,(V_(j)+V_(j+1))/2),a=top(i,j),b=top(i+1,j),c=top(i+1,j+1),d=top(i,j+1);wallG.quad(a,d,c,b,0xc4603a,N);wallG.quad(b,c,d,a,0xc4603a,N)}
+ /* skirts down the long sides, then the two faces from the arch up to the skyline, bulging like the wall they sit in */
+ for(const s of[-1,1])for(let i=0;i<nu;i++){const j=s<0?0:nv,a=top(i,j),b=top(i+1,j),N=[-t.dz*s,0,t.dx*s];wallG.quad([a[0],t.y-2,a[2]],a,b,[b[0],t.y-2,b[2]],0xc4603a,N);wallG.quad([b[0],t.y-2,b[2]],b,a,[a[0],t.y-2,a[2]],0xc4603a,N)}
+ for(const s of[-1,1]){const uu=s*L2,m=t.big?14:7,Q=28,I=k=>{const a=k/Q*Math.PI;return[Math.cos(a)*t.w,t.y-.6+Math.pow(Math.sin(a),.62)*(t.h+.6)]},O=k=>{const f=k/Q,v=t.W*(f<.1?1:f>.9?-1:Math.cos((f-.1)/.8*Math.PI)),h=hill(t,uu,v);return[v,f<.1?lerp(t.y-1,h,f/.1):f>.9?lerp(t.y-1,h,(1-f)/.1):h]};
+  const pt=(k,w)=>{const a=I(k),o=O(k),f=w/m,v=lerp(a[0],o[0],f),y=lerp(a[1],o[1],f),bl=(noise(v*.16+t.x,y*.13)-.35)*(t.big?4.5:1.8)*Math.sin(f*Math.PI);return P(uu+s*bl,v,y)};
+  for(let k=0;k<Q;k++)for(let w=0;w<m;w++){const a=pt(k,w),b=pt(k,w+1),c=pt(k+1,w+1),d=pt(k+1,w),nn=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new THREE.Vector3(d[0]-a[0],d[1]-a[1],d[2]-a[2]));if((nn.x*t.dx+nn.z*t.dz)*s<0)nn.negate();nn.x+=t.dx*s*.6;nn.z+=t.dz*s*.6;nn.normalize();const N=[nn.x,nn.y,nn.z];wallG.quad(a,b,c,d,0xc4603a,N);wallG.quad(d,c,b,a,0xc4603a,N)}}}
+/* boulders in the Narrows */
+for(const[x,z,r]of L.SLOTROCKS){const y=land(x,z)-.4;turned(wallG,[[x,y,z,r*.95],[x+.1,y+r*.6,z,r*1.12],[x+.15,y+r*1.15,z+.1,r*.85],[x+.1,y+r*1.5,z+.1,r*.35]],[0x7c4a3c],{q:8,seed:z&15,rough:.35,capTop:1});post(x,z,r,y+r*1.5)}
 {const g=wallG.build(),n=g.attributes.position.count,k=new Uint8Array(n*4);for(let i=0;i<n;i++)k[i*4]=12;g.setAttribute('kind',new THREE.BufferAttribute(k,4));const m=new THREE.Mesh(g,landMat());m.frustumCulled=false;scene.add(m)}
 /* ---------- camp: tents, chairs, a fire that flickers ---------- */
 export const flames=[];

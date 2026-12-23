@@ -9,7 +9,7 @@ export const U={
  uSky0:{value:new THREE.Color()},uSky1:{value:new THREE.Color()},uSky2:{value:new THREE.Color()},
  uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uShade:{value:new THREE.Color()},uLight:{value:new THREE.Color()},
  uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},
- uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uStar:{value:0},uNight:{value:0},
+ uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uDark:{value:0},uPa:{value:new THREE.Vector3()},uPb:{value:new THREE.Vector3()},uSea:{value:1},uCalm:{value:0},uStar:{value:0},uNight:{value:0},
 };
 /* a small tiling texture: R soft blotches, G vertical strokes, B fine grain */
 {const S=256,d=new Uint8Array(S*S*4),h=(x,y,p,s)=>{x=((x%p)+p)%p;y=((y%p)+p)%p;let n=x*374761393+y*668265263+s*144269;n=(n^(n>>>13))*1274126177;n=n^(n>>>16);return(n>>>0)/4294967296};
@@ -21,15 +21,18 @@ export const U={
  const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;U.uNoise.value=t}
 
 const GU=`
-uniform float uCut,uT,uWet,uBow,uStar,uNight;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
+uniform float uDark,uSea,uCalm,uCut,uT,uWet,uBow,uStar,uNight;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
 `;
-export const GLSL=GU+`/* mist: flat steps, thick in the valleys, thin around high ground so peaks stand clear */
+export const GLSL=GU+`/* haze: long and smooth, a little thicker in the valleys, thin around high ground so peaks stand clear. No steps: rings that crawl over the land with you are hard on the stomach */
 vec3 mist(vec3 c,vec3 w){float d=distance(w,uEye);float f=smoothstep(uFog.x,uFog.y,d);
- float hi=smoothstep(26.,120.,w.y);f*=1.-.42*hi;f+=(1.-f)*.32*smoothstep(90.,300.,d)*(1.-smoothstep(0.,22.,w.y));
- float q=f*9.,e=fwidth(q)+.08;f=(floor(q)+smoothstep(.5-e,.5+e,fract(q)))/9.;
+ float hi=smoothstep(26.,120.,w.y);f*=1.-.42*hi;f+=(1.-f)*.13*smoothstep(260.,900.,d)*(1.-smoothstep(0.,22.,w.y));
  return mix(c,mix(uFogA,uFogB,clamp(d/uFog.y,0.,1.)*(1.-.5*hi)),clamp(f,0.,1.));}
-/* only when something really hides you (uCut, worked out in the game) does it open up, and only just enough to see you through */
-void peek(vec3 w){if(uCut>.05&&w.y>uP.y+.5){vec3 a=uP+vec3(0.,1.2,0.)-uEye;float t=dot(w-uEye,a)/dot(a,a);if(t>.0&&t<.94){float q=distance(w,uEye+a*t)/(t*uCut);if(q<1.&&q<.72+.28*fract(52.98*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.0671,.00584)))))discard;}}}
+/* only when something really hides you (uCut, worked out in the game): it opens a wide slot along your route, behind and ahead, not a hole round you */
+uniform vec3 uPa,uPb;
+/* how far a point sits from the way you came and the way you can go, as seen from the eye; 99 if it hides none of it */
+float along(vec3 A,vec3 B,vec3 d,float L,float y,float lift){vec3 u=B-A,r=uEye-A,up=u-d*dot(u,d),rp=r-d*dot(r,d);float s=clamp(dot(rp,up)/max(dot(up,up),1e-4),0.,1.);vec3 Q=A+u*s;return L<dot(Q-uEye,d)-1.2&&y>Q.y+lift?length(rp-up*s):99.;}
+float way(vec3 w,float lift){vec3 d=w-uEye;float L=length(d);d/=L;return min(along(uP+vec3(0.,1.,0.),uPa,d,L,w.y,lift),along(uP+vec3(0.,1.,0.),uPb,d,L,w.y,lift));}
+void peek(vec3 w){if(uCut>.05){float q=way(w,.45)/uCut;if(q<1.&&q<.80+.20*fract(52.98*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.0671,.00584)))))discard;}}
 /* light in three flat bands; shade is a wash of cool ink */
 vec3 lit(vec3 c,float ndl,float sh){float l=ndl*(1.-sh);float w=.03+fwidth(l)*.7;
  float a=smoothstep(.10-w,.10+w,l),b=smoothstep(.52-w,.52+w,l);
@@ -161,14 +164,17 @@ void main(){peek(vW);vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz
    crosses them: where the two meet they stand up twice as tall. */
 export const WAVE=`
 float pk(float s){s=.5+.5*s;return s*s;}
-float wv(vec2 p,float t){float l=1.-smoothstep(.62,.96,length((p-vec2(${F(LAKE.x)},${F(LAKE.z)}))/vec2(${F(LAKE.rx)},${F(LAKE.rz)})));
+float wv0(vec2 p,float t){float l=1.-smoothstep(.62,.96,length((p-vec2(${F(LAKE.x)},${F(LAKE.z)}))/vec2(${F(LAKE.rx)},${F(LAKE.rz)})));
  float r=.030*sin(p.x*.62+sin(p.y*.21)*1.3-t*1.25)+.018*sin(p.x*.27-p.y*.55+t*.9);if(l<.001)return r;
  float set=.45+.85*pk(sin(t*.19+p.x*.006)),cr=smoothstep(.35,.9,sin(t*.13));
  float s=1.75*set*pk(sin(p.x*.125+sin(p.y*.035)*.8+t*1.15))+1.85*cr*pk(sin(p.x*.055+p.y*.115-t*1.0))+.10*sin(p.x*.5-p.y*.3-t*1.7);
- return mix(r,s,l);}`;
+ return mix(r,s,l);}
+float wv(vec2 p,float t){return wv0(p,t)*uSea;}`;
 const pk=s=>{s=.5+.5*s;return s*s};
 export const crossNow=t=>{const c=clamp((Math.sin(t*.13)-.35)/.55,0,1);return c*c*(3-2*c)};
-export function waveAt(x,z,t){const f=clamp((Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)-.62)/.34,0,1),l=1-f*f*(3-2*f),r=.030*Math.sin(x*.62+Math.sin(z*.21)*1.3-t*1.25)+.018*Math.sin(x*.27-z*.55+t*.9);if(l<.001)return r;
+/* a headset gets gentler water: the game sets this and the shader together */
+export const swell={k:1};export const waveAt=(x,z,t)=>wave0(x,z,t)*swell.k;
+function wave0(x,z,t){const f=clamp((Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)-.62)/.34,0,1),l=1-f*f*(3-2*f),r=.030*Math.sin(x*.62+Math.sin(z*.21)*1.3-t*1.25)+.018*Math.sin(x*.27-z*.55+t*.9);if(l<.001)return r;
  const set=.45+.85*pk(Math.sin(t*.19+x*.006)),s=1.75*set*pk(Math.sin(x*.125+Math.sin(z*.035)*.8+t*1.15))+1.85*crossNow(t)*pk(Math.sin(x*.055+z*.115-t*1.0))+.10*Math.sin(x*.5-z*.3-t*1.7);return r+(s-r)*l}
 export const waterMat=(still)=>new THREE.ShaderMaterial({uniforms:Object.assign({},U,{uC:{value:new THREE.Vector2()}}),transparent:true,depthWrite:true,vertexShader:`${GU}${WAVE}
 uniform sampler2D uDepth;uniform vec2 uC;varying vec3 vW;varying float vH,vFl;varying vec3 vN;attribute float flow;
@@ -180,19 +186,23 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);float h=0.;vN=vec3(0.,1.,0.);
 uniform vec3 uDeep,uShal;uniform sampler2D uDepth;varying vec3 vW;varying float vH,vFl;varying vec3 vN;
 void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)});float d=8.;if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.)d=(texture2D(uDepth,((vW.xz-vec2(${F(X0)},${F(Z0)}))/${F(CELL)}+.5)/vec2(${F(NX+1)},${F(NZ+1)})).r-.3333)*12.;
  float dist=distance(vW,uEye),near=1.-smoothstep(90.,240.,dist);
- vec2 dr=vec2(uT*.018,uT*.006)${still?'*.4+vec2(0.,-uT*vFl*.10)':''};
- float a=texture2D(uNoise,vW.xz*vec2(.016,.034)+dr).r,b=texture2D(uNoise,vW.xz*vec2(.041,.080)-dr*1.7).r;
+ /* one broad, quiet pattern that belongs to the place: everything in it drifts together, very slowly, and in a headset it does not drift at all.
+    Layers sliding over each other look lively on a screen and make people queasy up close */
+ vec2 wp=vW.xz-vec2(uT*.22,uT*.08)*(1.-uCalm)${still?'+vec2(0.,uT*vFl*2.2)*(1.-uCalm*.7)':''};
+ float a=texture2D(uNoise,wp*vec2(.0075,.0150)).r,b=texture2D(uNoise,wp*vec2(.019,.036)).r;
  float t=clamp(d/6.,0.,1.);vec3 c=mix(uShal,uDeep,smoothstep(.0,1.,t));
- /* tone follows the waves in flat steps */
- float s=dot(normalize(vN),uSun)-uSun.y;float q=s*2.4+(a*.6+b*.4-.5)*1.5+min(vH,2.)*.12;float e=fwidth(q)+.02;
- c=mix(c,c*.80,smoothstep(.16-e,.16+e,-q));c=mix(c,mix(c,uSky1,.50),smoothstep(.14-e,.14+e,q));
+ /* tone follows the waves in soft steps */
+ float s=dot(normalize(vN),uSun)-uSun.y;float q=s*mix(1.7,1.1,uCalm)+(a*.65+b*.35-.5)*1.25+min(vH,2.)*.12;float e=fwidth(q)*1.5+mix(.035,.09,uCalm);
+ c=mix(c,c*mix(.88,.93,uCalm),smoothstep(.16-e,.16+e,-q));c=mix(c,mix(c,uSky1,mix(.26,.15,uCalm)),smoothstep(.14-e,.14+e,q));
  vec3 v=normalize(uEye-vW);float fr=pow(1.-max(v.y,0.),4.);c=mix(c,uSky2,fr*.55);
  /* sun path: little cut-out dashes */
- float g=texture2D(uNoise,vW.xz*vec2(.055,.21)+dr*2.4).r;vec3 hv=normalize(v+uSun);float sp=smoothstep(.80,.97,hv.y);c=mix(c,vec3(1.,.97,.86),smoothstep(.80-.12*sp,.825-.12*sp,g)*(.16+.62*sp)*(1.-smoothstep(200.,420.,dist)));
+ float g=texture2D(uNoise,wp*vec2(.045,.17)).r;vec3 hv=normalize(v+uSun);float sp=smoothstep(.80,.97,hv.y);c=mix(c,vec3(1.,.97,.86),smoothstep(.80-.12*sp,.84-.12*sp,g)*(.03+.15*sp)*(1.-uCalm)*(1.-smoothstep(200.,420.,dist)));
  /* foam */
- float ring=sin(d*2.6-uT*1.15+a*3.)*.5+.5;float fo=smoothstep(.72,.80,ring)*(1.-smoothstep(1.2,2.6,d));fo=max(fo,1.-smoothstep(.10,.30,d));
- float cr=smoothstep(1.75,2.0,vH+(b-.5)*1.3)*step(.8,d);fo=max(fo,cr);
- ${still?'float st=texture2D(uNoise,vec2(vW.x*.10,vW.z*.05-uT*vFl*.35)).g;fo=max(fo,smoothstep(.60,.66,st)*clamp(vFl,0.,1.)*.55);':''}
+ float ring=sin(d*2.6-uT*.30*(1.-uCalm)+a*3.)*.5+.5;float fo=smoothstep(.72,.80,ring)*(1.-smoothstep(1.2,2.6,d));fo=max(fo,1.-smoothstep(.10,.30,d));
+ float cr=smoothstep(1.75,2.0,vH+(b-.5)*1.3)*step(.8,d);fo=max(fo,cr*mix(.7,.45,uCalm));
+ ${still?'float st=texture2D(uNoise,vec2(vW.x*.10,vW.z*.05-uT*vFl*.35*(1.-uCalm*.7))).g;fo=max(fo,smoothstep(.60,.66,st)*clamp(vFl,0.,1.)*.55);':''}
+ /* the Narrows run clear over pebbles: no surf */
+ float slot=step(vW.x,-380.)*step(-470.,vW.x)*smoothstep(-90.,-96.,vW.z)*step(-224.,vW.z);fo*=1.-.94*slot;c=mix(c,c*vec3(.86,.96,.88),slot);
  c=mix(c,vec3(.98,.98,.95)*mix(vec3(1.),uLight,.4),fo*.92);
  float al=mix(.60,.97,smoothstep(.0,4.5,d));al=mix(al,1.,max(fo,smoothstep(80.,160.,dist)));
  if(d<-.6)discard;
@@ -225,6 +235,9 @@ export const sky=()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),n
   for(int i=0;i<3;i++){float k=float(i);float m0=.5*sin(a*(5.+k*2.)+k*2.1)+.35*sin(a*(11.+k*4.)+k)+.15*sin(a*(23.+k*5.));float r=.074-.021*k+(.034-.006*k)*smoothstep(-.12,.02,m0)+(.018-.003*k)*smoothstep(.30,.38,m0)+.0016*sin(a*(61.+k*9.));float ef=fwidth(y)+.0008;
    c=mix(c,mix(mix(uSky2,uFogB,.6),uFogA*vec3(.80,.86,.92),.34+.30*k),smoothstep(r+ef,r-ef,y)*.9);}
   if(uBow>0.){float o=dot(n,normalize(vec3(-uSun.x,-.30,-uSun.z)));float b=(o-.735)/.040;if(b>0.&&b<1.&&y>-.02){vec3 rc=clamp(vec3(1.6-abs(b-.02)*3.6,1.5-abs(b-.45)*4.2,1.6-abs(b-.92)*3.6),0.,1.);c=mix(c,rc*.55+c*.62,uBow*.55*smoothstep(0.,.12,b)*smoothstep(1.,.88,b));}}
+  
+  /* looking through a cut, what lies under the land is dark rock, not open sky */
+  c=mix(c,uShade*vec3(.42,.26,.24),smoothstep(.01,-.05,n.y)*uDark);
   gl_FragColor=vec4(c,1.);}`}));m.frustumCulled=false;m.renderOrder=-10;return m};
 
 /* ---------- building shapes ---------- */
