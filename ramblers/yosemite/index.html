@@ -236,8 +236,19 @@ const CLIMBS=[
   grab:(x,z)=>{const ax=x-HALF.x,az=z-HALF.z,s=ax*HN.x+az*HN.z,u=ax*HT.x+az*HT.z;return s>4.5&&s<9.5&&Math.abs(u)<faceHalf(0)?u:null}}];
 const northEdge=x=>-91+(noise(x*.022,3.1)-.5)*9;
 const southEdge=x=>91+(noise(x*.022,8.7)-.5)*9;
+/* the long valley walls are climbable too. These follow the ground mesh so you stay on the outside of the rock */
+const CX=2*W/8/36,CZ=2*D/8/32;
+function meshH(x,z){const i=Math.floor((x+W)/CX),j=Math.floor((z+D)/CZ),x0=i*CX-W,z0=j*CZ-D,f=(x-x0)/CX,g=(z-z0)/CZ;
+  return lerp(lerp(height(x0,z0),height(x0+CX,z0),f),lerp(height(x0,z0+CZ),height(x0+CX,z0+CZ),f),g)}
+function valleyWall(name,side,x0,x1){const edge=side<0?northEdge:southEdge,rims=new Map();
+  /* how high the wall goes at u, and where the rock is at height c */
+  const hAt=u=>{const k=Math.round(u);let v=rims.get(k);if(v===undefined){v=0;for(let t=0;t<=26;t+=CZ/2)v=Math.max(v,meshH(k,edge(k)+side*t));rims.set(k,v)}return v};
+  const rockZ=(u,c)=>{const e=edge(u)-side*5;for(let t=0;t<34;t+=.2){const z=e+side*t;if(Math.max(meshH(u-.7,z),meshH(u,z),meshH(u+.7,z))>=c+.7)return z}return e+side*34};
+  return{name,yaw:side<0?0:Math.PI,hAt,k:1.25,at:(u,c)=>[u,rockZ(u,Math.min(c,hAt(u)-1))-side*1.25],lim:()=>[x0,x1],top:u=>[u,rockZ(u,hAt(u)-1.5)+side*2.5],
+    grab:(x,z)=>{if(x<x0||x>x1)return null;const d=(z-edge(x))*side;return d>-3&&d<4?x:null}}}
 const rubi=()=>0,rubicon=()=>false;
 const POOL={x:9999,z:9999,r:1,y:-9};const inPool=()=>false;
+CLIMBS.push(valleyWall('the North Wall',-1,-252,CAP.x0-1),valleyWall('the North Wall',-1,CAP.x1+1,252),valleyWall('the South Wall',1,-252,212));
 const PIPE={R:16,H:24,segs:[{s:'W',a:-78,b:40},{s:'E',a:-74,b:-12}]};
 for(const q of PIPE.segs){q.nx=q.s==='E'?1:-1;q.nz=0;q.foot=W-30}
 function pipeAt(x,z){for(const q of PIPE.segs){const d=x*q.nx-q.foot;if(d<-16||z<q.a-10||z>q.b+10)continue;return{q,d,a:z,w:sm(q.a-10,q.a+2,z)*(1-sm(q.b-2,q.b+10,z))}}return null}
@@ -485,7 +496,7 @@ const put=(geo,color,o,kind='both')=>props.push({geo,color,kind,x:o.x,y:o.y,z:o.
    put(trunkG,0x6b4a32,{x,y:y+s,z,s},'near');put(cone,c,{x,y:y+2.6*s,z,s},'near');put(cone,c,{x,y:y+3.9*s,z,sx:s*.76,sy:s*.85,sz:s*.76},'near');put(cone,c,{x,y:y+5*s,z,sx:s*.5,sy:s*.7,sz:s*.5},'near');
    put(farG,c,{x,y:y+3.3*s,z,s},'far')}
  const rockG=new THREE.DodecahedronGeometry(1,0),tuft=new THREE.ConeGeometry(.18,.55,3,1,true),bud=new THREE.OctahedronGeometry(.18);
- let n=0;for(let i=0;i<14000&&n<650;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(keep(x,z))continue;const foot=Math.abs(z)>76&&Math.abs(z)<94;if(!foot&&r()<.75)continue;const y=height(x,z),s=.3+r()*r()*(foot?2.8:1.4);n++;
+ let n=0;for(let i=0;i<14000&&n<650;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(keep(x,z))continue;const foot=Math.abs(z)>76&&Math.abs(z)<94;if(!foot&&r()<.75)continue;const y=height(x,z),s=.3+r()*r()*(foot?2.8:1.4);if(flatAt(x,z)>.9)continue;n++;
    put(rockG,r()<.5?0x9d9a92:0xbfbcb2,{x,y:y+s*.25,z,sx:s,sy:s*.7,sz:s*.9,rx:r()*3,ry:r()*6},s>1?'both':'near');if(s>1.3&&y<20)solid.push([x,z,s*.8])}
  let g=0,f=0;for(let i=0;i<30000&&g<3000;i++){const x=-W+14+r()*(2*W-28),z=-90+r()*180,m=meadowAt(x,z,-1);if(!m&&keep(x,z))continue;const y=height(x,z);if(y>18||flatAt(x,z)>.4)continue;g++;
    put(tuft,r()<.5?0x8fae48:0xc6c462,{x,y:y+.22,z,s:.55+r()*.7},'near');if(f<600&&r()<(m?.4:.14)){f++;put(bud,[0xffd84a,0xffffff,0x9b6bd6,0xff8a3a][(r()*4)|0],{x:x+.8,y:height(x+.8,z)+.3,z},'near')}}}
@@ -524,6 +535,16 @@ for(const b of BRIDGES){const rock=b.kind==='rock',N=44,pos=[],col=[],idx=[],c=n
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);
  const f=g.toNonIndexed();f.computeVertexNormals();scene.add(new THREE.Mesh(f,cutify(std({vertexColors:true,side:THREE.DoubleSide}))));
  const r=mulberry32(65),hg=new THREE.DodecahedronGeometry(1,0),F=CLIMBS[1];for(let y=1.5;y<F.done;y+=2){const u=Math.sin(y*.12)*5*Math.min(1,(F.h-y)/30)+(r()-.5)*2.4,x=HALF.x+HN.x*6.3+HT.x*u,z=HALF.z+HN.z*6.3+HT.z*u;put(hg,[0xfaf6ea,0xfaf6ea,0xffc53d,0xe8632c][(r()*4)|0],{x,y,z,sx:.36+r()*.2,sy:.24,sz:.32,ry:r()*6})}}
+/* holds on the valley walls: a line every so often shows where people go up */
+{const r=mulberry32(66),hg=new THREE.DodecahedronGeometry(1,0);
+ for(const[fi,u]of[[2,-224],[2,-188],[3,-64],[3,-18],[3,66],[3,108],[3,172],[3,234],[4,-222],[4,-124],[4,-70],[4,-16],[4,36],[4,104],[4,156],[4,202]]){const F=CLIMBS[fi];
+   for(let y=2;y<F.hAt(u)-2;y+=2.4){const uu=u+Math.sin(y*.13+u)*3+(r()-.5)*2,[x,z]=F.at(uu,y),d=Math.cos(F.yaw);put(hg,[0xfaf6ea,0xfaf6ea,0xffc53d,0xe8632c][(r()*4)|0],{x,y:y+.6,z:z-d*.9,sx:.36+r()*.2,sy:.24,sz:.32,ry:r()*6})}}}
+/* Wawona Tunnel: a stone portal at the back of the Tunnel View overlook */
+{const X=-284,Z=66,Y=13,R=4.2,H=3.4,stone=0x9a948a,dark=new THREE.Mesh(new THREE.CircleGeometry(R,18,0,Math.PI),std({color:0x141210}));
+ for(const s of[-1,1]){world.add(box(8,H+1,2.4,stone,X-4,Y+(H+1)/2-.5,Z+s*(R+1.2)));solid.push([X-1,Z+s*(R+1),1.6])}
+ for(let i=0;i<=8;i++){const a=i/8*Math.PI,m=box(8,1.7,2.2,i%2?stone:0xb3ada0,X-4,Y+H+Math.sin(a)*(R+.85),Z+Math.cos(a)*(R+.85));m.rotation.x=Math.PI/2-a;world.add(m)}
+ world.add(box(1,H,R*2,0x141210,X-.9,Y+H/2,Z));dark.position.set(X-.4,Y+H,Z);dark.rotation.y=Math.PI/2;world.add(dark);
+ world.add(box(9,.14,R*1.6,0x55585c,X+3,Y+.1,Z),box(9,.04,.3,0xf2c233,X+3,Y+.2,Z));}
 /* waterfalls: each one hugs the rock it falls down. The last is Horsetail Fall lit up as the firefall */
 const fallU=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{uT:{value:0}}]),mists=[];
 function fallMat(body,foam,speed,alpha){const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,side:THREE.DoubleSide,uniforms:fallU,
@@ -559,18 +580,18 @@ function camp(x,z,col){const y=height(x,z),t=new THREE.Mesh(new THREE.ConeGeomet
 camp(-12,64,0x2f9be0);camp(-24,66,0xf2c14e);camp(152,58,0xe8632c);camp(-118,-66,0x56a63a);
 VILLAGE.forEach(([x,z],i)=>{const y=height(x,z),big=i===3,w=big?9:5,h=big?4.6:2.8;world.add(box(w,h,4.4,big?0x9a8a6c:0x8a5c3c,x,y+h/2,z));const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.75,2.6,4),std({color:big?0x2f6b45:0x4a3a2c}));roof.position.set(x,y+h+1.3,z);roof.rotation.y=Math.PI/4;world.add(roof);
   for(let k=-1;k<2;k++)world.add(box(.8,1,.15,0xffe7a0,x+k*w*.28,y+h*.5,z+2.25));solid.push([x,z,w*.55])});
-sign("COOK'S MEADOW",8,-36,'#6b7f2a');sign('EL CAPITAN',-118,-70,'#6d5a3a');sign('YOSEMITE FALLS',34,-62,'#2f6b45');sign('MIRROR LAKE',146,-62,'#1f6f8b');sign('TUNNEL VIEW',-266,56,'#8a5a30');sign('BRIDALVEIL',-174,62,'#2f6b45');sign('CAMP 4',-2,62,'#8a5a30');sign('VILLAGE',54,-44,'#6d5a3a');
+sign("COOK'S MEADOW",8,-36,'#6b7f2a');sign('EL CAPITAN',-118,-70,'#6d5a3a');sign('YOSEMITE FALLS',34,-62,'#2f6b45');sign('MIRROR LAKE',146,-62,'#1f6f8b');sign('TUNNEL VIEW',-266,56,'#8a5a30');sign('BRIDALVEIL',-174,62,'#2f6b45');sign('CAMP 4',-2,62,'#8a5a30');sign('VILLAGE',54,-44,'#6d5a3a');sign('WAWONA TUNNEL',-281,57,'#6d5a3a');
 /* climbers camped on the wall in porta-ledges, and a pair on the ropes */
 const climbers=[];
 function climberDoll(shirt){const g=new THREE.Group(),b=capsule(.3,.5,shirt);b.position.y=.5;g.add(b,blob(.27,0xe8b98f,1,1,1,0,1.15,0,10),blob(.3,0xffd23a,1,.6,1,0,1.32,0,10));
   for(const s of[-1,1]){const a=capsule(.09,.55,shirt);a.position.set(s*.42,.9,0);a.rotation.z=-s*.6;g.add(a);const l=capsule(.12,.45,0x30353c);l.position.set(s*.18,-.05,.12);l.rotation.x=-.5;g.add(l)}return g}
 const ledges=[];
 {/* a ledge or a climber sits on wall F, u along it and y up it; local +z points out from the rock */
- const stick=(F,u,y,out)=>{const[x,z]=F.at(u,y);const k=(F===CLIMBS[0]?1.6:1.4)-out;return[x-Math.sin(F.yaw)*k,z-Math.cos(F.yaw)*k]};
- for(const[fi,u,y,col]of[[0,-153,34,0xe8632c],[0,-116,62,0x2f9be0],[0,-148,88,0x9a45c4],[0,-112,26,0x56a63a],[1,-20,30,0x2f9be0],[1,17,56,0xe8632c],[1,-15,80,0x56a63a]]){const F=CLIMBS[fi],[x,z]=stick(F,u,y,1.9),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=F.yaw;ledges.push(g);
+ const stick=(F,u,y,out)=>{const[x,z]=F.at(u,y);const k=(F.k||(F===CLIMBS[0]?1.6:1.4))-out;return[x-Math.sin(F.yaw)*k,z-Math.cos(F.yaw)*k]};
+ for(const[fi,u,y,col]of[[0,-153,34,0xe8632c],[0,-116,62,0x2f9be0],[0,-148,88,0x9a45c4],[0,-112,26,0x56a63a],[1,-20,30,0x2f9be0],[1,17,56,0xe8632c],[1,-15,80,0x56a63a],[2,-205,28,0x2f9be0],[3,-60,34,0x9a45c4],[3,112,40,0xe8632c],[4,-120,30,0x56a63a],[4,40,38,0xf2c14e],[4,160,26,0x2f9be0]]){const F=CLIMBS[fi],[x,z]=stick(F,u,y,1.9),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=F.yaw;ledges.push(g);
    g.add(box(4.2,.22,2.2,0x2a2f35,0,0,0),box(4.2,.16,.16,0xf2c233,0,.16,1.05));const fly=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.25,2.6,3,1),std({color:col}));fly.rotation.z=Math.PI/2;fly.position.set(-.7,.7,0);g.add(fly);
    for(const s of[-1.9,1.9])g.add(tube([s,0,.9],[0,3.4,-1.6],.04,0x222222));scene.add(g);const d=climberDoll(col);d.position.set(1.3,.2,.3);d.rotation.y=Math.PI*.85;g.add(d);climbers.push({g:d,sit:true,y:.2,p:u})}
- for(const[fi,u,y,col]of[[0,-138,46,0x56a63a],[0,-108,82,0xf2c14e],[1,10,34,0xf2c14e],[1,-8,66,0x9a45c4]]){const F=CLIMBS[fi],at=yy=>stick(F,u,yy,.8),d=climberDoll(col),[x,z]=at(y),top=Math.min(F.h-2,y+40),[tx,tz]=at(top);d.position.set(x,y,z);d.rotation.y=F.yaw+Math.PI;scene.add(d,tube([x,y+1,z],[tx,top,tz],.05,0xd33a2a));climbers.push({g:d,y,p:u,at})}}
+ for(const[fi,u,y,col]of[[0,-138,46,0x56a63a],[0,-108,82,0xf2c14e],[1,10,34,0xf2c14e],[1,-8,66,0x9a45c4],[2,-185,14,0x56a63a],[3,-20,18,0x2f9be0],[3,170,22,0xd33a6a],[4,-200,20,0xe8632c],[4,-20,16,0x9a45c4],[4,100,24,0x56a63a]]){const F=CLIMBS[fi],at=yy=>stick(F,u,yy,.8),d=climberDoll(col),[x,z]=at(y),top=Math.min((F.hAt?F.hAt(u):F.h)-2,y+40),[tx,tz]=at(top);d.position.set(x,y,z);d.rotation.y=F.yaw+Math.PI;scene.add(d,tube([x,y+1,z],[tx,top,tz],.05,0xd33a2a));climbers.push({g:d,y,p:u,at})}}
 const floorAt=(x,z,from)=>{let g=ground(x,z);const dy=domeY(x,z);if(dy!==null&&dy>g)g=dy;const d=deckY(x,z);return d!==null&&d>g-.05&&(from===undefined||from>d-2.5)?d:g};
 const onDeck=(x,z,y)=>{const d=deckY(x,z);return d!==null&&y>d-2.5&&d>.3};
 const ARC=null;
@@ -797,9 +818,9 @@ function launch(vy){S.high=0;S.combo=0;S.queued=false;S.air=true;S.vy=vy;S.y+=.3
 function land(){const k=S.trick;S.trick=null;pivot.quaternion.identity();if(k){if(k.t/k.dur>.78)award(k.n,k.pts);else{toast('Sketchy!');S.speed*=.35;puff(S.x,S.y+.6,S.z,14);beep(120,.3,.15,'sawtooth')}}else if(S.airT>1.2&&!S.combo)award('Big air!',40);S.combo=0;S.queued=false}
 
 /* climbing: the stick creeps and shuffles, hammering the button leaps you up */
-function dyno(){const c=S.climb;if(!c||(S.dyno&&S.dyno.t<.16))return;S.dyno={t:0,from:c.c,to:Math.min(c.w.h,c.c+8)};beep(360+c.c*9,.12,.12,'square');puff(S.x,S.y+2,S.z+.4,5)}
+function dyno(){const c=S.climb;if(!c||(S.dyno&&S.dyno.t<.16))return;S.dyno={t:0,from:c.c,to:Math.min(c.w.hAt?c.w.hAt(c.u):c.w.h,c.c+8)};beep(360+c.c*9,.12,.12,'square');puff(S.x,S.y+2,S.z+.4,5)}
 function letGo(){if(!S.climb){if(S.air&&chute.visible)cutAway();else if(canPull())openChute();else doJump();return}const F=S.climb.w;S.x+=Math.sin(F.yaw)*1.6;S.z+=Math.cos(F.yaw)*1.6;S.climb=null;S.dyno=null;S.air=true;S.vy=3;S.high=0;S.cool=1.2;S.yaw=F.yaw+Math.PI}
-function wallHere(){for(const w of CLIMBS){const u=w.grab(S.x,S.z);if(u!==null&&S.y<w.h*.6)return{w,u}}}
+function wallHere(){for(const w of CLIMBS){const u=w.grab(S.x,S.z);if(u!==null&&S.y<(w.hAt?w.hAt(u):w.h)*.6)return{w,u}}}
 function doJump(){wake();
   if(S.pipe&&!S.air)return;
   if(S.climb){dyno();return}
@@ -860,10 +881,10 @@ function step(dt){S.t+=dt;
   S.pipeT-=dt;
   if(S.pipe){pipeStep(dt);return}
   if(mag>.12){const a=Math.atan2(-ix,-iy);if(XR.on||S.stick===undefined||Math.abs(wrap(a-S.stick))>.3){S.stick=a;S.ref=camYaw}}else S.stick=undefined;
-  if(S.climb){const c=S.climb,w=c.w;
-    if(S.dyno){const d=S.dyno;d.t+=dt;const k=Math.min(1,d.t/.28);c.c=lerp(d.from,d.to,1-(1-k)*(1-k));if(k>=1)S.dyno=null}else c.c=clamp(c.c-iy*(iy>0?14:4)*dt,0,w.h);
+  if(S.climb){const c=S.climb,w=c.w,H=w.hAt?w.hAt(c.u):w.h;
+    if(S.dyno){const d=S.dyno;d.t+=dt;const k=Math.min(1,d.t/.28);c.c=lerp(d.from,d.to,1-(1-k)*(1-k));if(k>=1)S.dyno=null}else c.c=clamp(c.c-iy*(iy>0?14:4)*dt,0,H);
     c.u=clamp(c.u+ix*5*dt,...w.lim(c.c));[S.x,S.z]=w.at(c.u,c.c);S.y=c.c;S.yaw=w.yaw;S.phase+=Math.abs(ix)+Math.abs(iy)>.1?dt*9:0;
-    if(c.c>=w.done){[S.x,S.z]=w.top(c.u);S.climb=null;S.dyno=null;S.y=floorAt(S.x,S.z);S.cool=1.5;S.yaw=w.yaw+Math.PI;S.stick=undefined;award('Summit of '+w.name+'!',400);toast('Run off the edge to base jump',3.5)}
+    if(c.c>=(w.hAt?H-1.5:w.done)){[S.x,S.z]=w.top(c.u);S.climb=null;S.dyno=null;S.y=floorAt(S.x,S.z);S.cool=1.5;S.yaw=w.yaw+Math.PI;S.stick=undefined;award('Summit of '+w.name+'!',400);toast('Run off the edge to base jump',3.5)}
     else if(c.c<=0&&iy>0){S.climb=null;S.x+=Math.sin(w.yaw)*1.5;S.z+=Math.cos(w.yaw)*1.5;S.y=ground(S.x,S.z);S.cool=1.2}return}
   const gliding=S.air&&chute.visible&&S.mode==='hike';
   let want=0;const carve=!gliding&&(S.mode==='bike'||S.mode==='foil');
