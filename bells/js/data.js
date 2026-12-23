@@ -1,6 +1,6 @@
 /* Everything you can read, buy, fight or be told. Numbers and words live here; behaviour lives in the other files */
 import{PORTS,LAMPS}from'./world.js';
-export const REV='Rev 1';
+export const REV='Rev 2';
 
 /* ===== difficulty: bullet speed, damage taken, how many enemies, enemy hull, healing, how often they fire, gold lost, shots per volley ===== */
 export const DIFF={easy:{n:'Easy',d:'Slow shots, a tough ship, and nothing lost if you sink',bs:.7,dm:.42,num:.8,hp:.72,heal:2.4,cd:1.4,loss:0,vol:.7,core:.75},

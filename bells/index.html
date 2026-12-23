@@ -75,5 +75,6 @@ svg{display:block}
 <div id="title"><div id="logo"><h1>Seven<br>Bells</h1><p id="tag">Loading the sea</p><div id="rung"></div></div><div id="go"></div></div>
 <div id="sheet" hidden><div id="paper"><div id="head"><h2></h2><div id="purse"></div><button id="x">Close</button></div><div id="tabs"></div><div id="pane"></div><div id="foot"></div></div></div>
 <script src="../shared/controls.js"></script><script src="../shared/shell.js"></script><script src="../shared/pad.js"></script>
-<script type="module" src="js/main.js"></script>
+<script>window.noStart=t=>{document.getElementById('tag').textContent=t;document.getElementById('go').innerHTML='<a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://perty-u.github.io/quest/">All games</a>'}</script>
+<script type="module" src="js/main.js" onerror="noStart('Part of the game did not download. Check your connection, then reload.')"></script>
 </body></html>

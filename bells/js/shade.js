@@ -5,7 +5,8 @@ import{HALF,N,HG,TN,AMP,SEAS,WAVES,sea,weights}from'./world.js';
 export{T};
 
 export const canvas=document.getElementById('gl');
-export const R3=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+/* with no 3D graphics there is no game, so say so instead of loading forever */
+export const R3=(()=>{try{return new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})}catch(e){window.noStart?.('This browser has 3D graphics turned off, so the sea can\u2019t be drawn. Try another browser, or turn on hardware acceleration in its settings.');throw e}})();
 R3.toneMapping=T.NeutralToneMapping;R3.toneMappingExposure=1.04;R3.shadowMap.enabled=true;R3.shadowMap.type=T.PCFSoftShadowMap;
 export const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,1,1600);
 export const sun=new T.DirectionalLight(0xffffff,3),hemi=new T.HemisphereLight(0xffffff,0x336677,2);
