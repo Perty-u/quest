@@ -401,7 +401,7 @@ const wake=()=>{try{AC=AC||new AudioContext();AC.resume()}catch(e){}};
 const chime=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,.1,'triangle',i*.08));
 
 /* ================= state ================= */
-const S={x:-102,z:20,y:0,vy:0,yaw:1.9,mode:'hike',air:false,speed:0,climb:null,dyno:null,t:0,phase:0,bank:0,trick:null,combo:0,queued:false,snapT:0,auto:true,boostT:0,cool:0,airT:0,turn:0,lift:-.8,slope:0};
+const S={x:-102,z:20,y:0,vy:0,yaw:1.9,mode:'hike',air:false,speed:0,climb:null,dyno:null,t:0,phase:0,bank:0,trick:null,combo:0,queued:false,boostT:0,cool:0,airT:0,turn:0,lift:-.8,slope:0};
 S.y=ground(S.x,S.z);buster.position.set(S.x+3,ground(S.x+3,S.z),S.z);
 const zoneOf=x=>x<-62?'Tahoe':x<92?'Yosemite':'Moab';
 const inWater=(x,z)=>lakeD(x,z)<0&&height(x,z)<LAKE.y;
@@ -478,7 +478,7 @@ function step(dt){S.t+=dt;
   if(keys.KeyQ)camYaw+=2*dt;if(keys.KeyR)camYaw-=2*dt;
   let ix=input.x+kx,iy=input.y+ky;const mag=Math.min(1,Math.hypot(ix,iy)),boost=boostHeld||input.boost||keys.ShiftLeft;
   S.cool-=dt;S.boostT-=dt;
-  if(mag>.12){const a=Math.atan2(-ix,-iy);if(S.stick===undefined||Math.abs(wrap(a-S.stick))>.3){S.stick=a;S.ref=camYaw}}else S.stick=undefined;
+  if(mag>.12){const a=Math.atan2(-ix,-iy);if(XR.on||S.stick===undefined||Math.abs(wrap(a-S.stick))>.3){S.stick=a;S.ref=camYaw}}else S.stick=undefined;
   if(S.climb){const{w}=S.climb,c=S.climb;
     if(S.dyno){const d=S.dyno;d.t+=dt;const k=Math.min(1,d.t/.28);c.c=lerp(d.from,d.to,1-(1-k)*(1-k));if(k>=1)S.dyno=null}else c.c=clamp(c.c-iy*(iy>0?7:2.2)*dt,0,w.h);
     S.x=clamp(S.x+ix*5*dt,w.x0+1,w.x1-1);
@@ -622,7 +622,7 @@ const hudM=new THREE.Mesh(new THREE.PlaneGeometry(.6,.2),new THREE.MeshBasicMate
 const stage=new THREE.Group();rig.add(stage);stage.add(hudM);
 const QC=window.QuestControls?QuestControls(THREE,stage,{width:.7}):null;
 if(QC)for(const m of[QC.panel,QC.cards.left.mesh,QC.cards.right.mesh])m.material.map.colorSpace=THREE.SRGBColorSpace;
-if(QC)QC.set({left:{stick:'Move',trigger:'Boost',upper:'Next goal',lower:'Travel'},right:{stick:'Turn, zoom; click: auto view',trigger:'Boost',upper:'Let go of the wall',lower:'Jump, trick or leap'}});
+if(QC)QC.set({left:{stick:'Move',trigger:'Boost',upper:'Next goal',lower:'Travel'},right:{stick:'Tap: turn. Click: behind me',trigger:'Boost',upper:'Let go of the wall',lower:'Jump, trick or leap'}});
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);c.addEventListener('connected',e=>c.userData.src=e.data);const d=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),new THREE.MeshBasicMaterial({color:0xffd23a,fog:false}));c.add(d);rig.add(c);return c});
 function drawVR(){if(!vrDirty)return;vrDirty=false;const x=hx;x.clearRect(0,0,768,256);x.fillStyle='rgba(20,32,38,.92)';x.beginPath();x.roundRect(0,0,768,256,28);x.fill();x.textBaseline='top';
   x.fillStyle='#ffd976';x.font='700 30px Outfit,sans-serif';x.fillText($('gz').textContent,28,20);x.fillStyle='#fff';x.font='800 38px Outfit,sans-serif';let line='',y=62;for(const w of $('gt').textContent.split(' ')){if(x.measureText(line+w).width>710){x.fillText(line,28,y);y+=44;line=''}line+=w+' '}x.fillText(line,28,y);
@@ -633,19 +633,22 @@ function controlsXR(dt){const ses=renderer.xr.getSession();if(!ses)return;input.
   for(const c of hands){const s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const h=s.handedness,now=g.buttons.map(b=>b.pressed),was=XR.prev[h]||[],hit=i=>now[i]&&!was[i],ax=g.axes[2]||0,ay=g.axes[3]||0;
     if(now[0])input.boost=true;
     if(h==='left'){if(Math.hypot(ax,ay)>.15){input.x=ax;input.y=ay}if(hit(4)){travelI=(SPOTS.findIndex(p=>p[0]===zoneOf(S.x))+1)%3;travel(travelI)}if(hit(5))$('goal').onclick()}
-    else{if(Math.abs(ax)>.5)camYaw-=ax*1.8*dt;if(Math.abs(ay)>.5)XR.U=clamp(XR.U*(1+ay*dt),18,80);if(hit(3)){S.auto=!S.auto;toast(S.auto?'Camera follows you':'Camera stays put')}if(hit(4))doJump();if(hit(5)){if(S.climb)letGo();else doJump()}
-      if(Math.abs(ax)>.3)XR.hands=1.5}
+    else{if(Math.abs(ax)<.3)XR.flick=false;else if(Math.abs(ax)>.7&&!XR.flick){XR.flick=true;camYaw-=Math.sign(ax)*Math.PI/4;recentre()}if(Math.abs(ay)>.6&&Math.abs(ax)<.5)XR.U=clamp(XR.U*(1+ay*dt),18,80);if(hit(3)){camYaw=S.climb?0:S.yaw;recentre();S.stick=undefined}if(hit(4))doJump();if(hit(5)){if(S.climb)letGo();else doJump()}}
     XR.prev[h]=now}}
-/* headset view: ease round behind you; if you ride straight at yourself, one quick turn is easier on the stomach */
-function xrFollow(dt){XR.hands=(XR.hands||0)-dt;if(S.climb){camYaw+=wrap(0-camYaw)*Math.min(1,dt*2);return}
-  const d=wrap(S.yaw-camYaw);if(!S.auto||XR.hands>0||S.speed<3||S.trick){S.snapT=0;return}
-  if(Math.abs(d)>2.1){S.snapT+=dt;if(S.snapT>.55){camYaw=S.yaw;S.snapT=0}return}
-  S.snapT=0;if(Math.abs(d)>.25)camYaw+=clamp(d,-1,1)*dt*.8}
+/* headset view: nothing turns unless you ask (tap the right stick, or click it to look from behind).
+   The table only slides once you ride out of the middle of it. */
+const LEASH=10;
+function xrFollow(dt){
+  if(S.climb&&!XR.climbing)camYaw=0;XR.climbing=!!S.climb;
+  if(XR.cx===undefined||Math.hypot(S.x-XR.cx,S.z-XR.cz)>60){XR.cx=S.x;XR.cz=S.z;XR.y=S.y}
+  const dx=S.x-XR.cx,dz=S.z-XR.cz,d=Math.hypot(dx,dz);
+  if(d>LEASH){const k=Math.min(1,dt*6)*(d-LEASH)/d;XR.cx+=dx*k;XR.cz+=dz*k}
+  XR.y=lerp(XR.y,S.y,Math.min(1,dt*(S.air?(chute.visible?2:.7):2)))}
+function recentre(){XR.cx=S.x;XR.cz=S.z;XR.y=S.y}
 function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(renderer.xr.getReferenceSpace());if(p){const m=p.transform.matrix;let fx=-m[8],fz=-m[10];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;XR.face=Math.atan2(-fx,-fz);XR.T.set(m[12]+fx*1.0,clamp(m[13]-.75,.35,1.1),m[14]+fz*1.0);XR.placed=true;XR.y=S.y}}
-  XR.y=lerp(XR.y,S.y,Math.min(1,dt*3));
   const yaw=camYaw-XR.face,c=Math.cos(yaw),s=Math.sin(yaw),U=XR.U,T=XR.T;rig.scale.setScalar(U);rig.rotation.y=yaw;
-  rig.position.set(S.x-U*(T.x*c+T.z*s),XR.y-U*T.y,S.z-U*(-T.x*s+T.z*c));
-  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(0,.34,-.55);hudM.scale.setScalar(1.25);hudM.rotation.x=-.15;if(QC){QC.panel.position.set(0,-.06,.42);QC.panel.rotation.x=-.8;QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})))}
+  rig.position.set(XR.cx-U*(T.x*c+T.z*s),XR.y-U*T.y,XR.cz-U*(-T.x*s+T.z*c));
+  stage.position.copy(T);stage.rotation.y=XR.face;hudM.position.set(0,.34,-.55);hudM.scale.setScalar(1.25);hudM.rotation.x=-.15;if(QC){QC.panel.position.set(0,-.22,.55);QC.panel.rotation.x=-.9;QC.update(renderer.xr.getCamera(),hands.filter(h=>h.userData.src).map(h=>({hand:h.userData.src.handedness,obj:h})))}
   scene.fog.near=150/U*3;scene.fog.far=520/U*3}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
 $('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=20000;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
@@ -659,7 +662,7 @@ function frame(now,xrFrame){const dt=clamp((now-last)/1000,0,.05);last=now;
   stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on);
   light(S.x,S.y,S.z);hud(dt);renderer.render(scene,camera)}
 autoMode();pickTarget();renderer.setAnimationLoop(frame);
-window.G={xrFollow,cam:()=>camYaw,doTrick,waveAt,WV,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
+window.G={xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,WV,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
 </script>
 </body>
 </html>
