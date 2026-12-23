@@ -39,7 +39,9 @@ canvas{display:block}
 #vr{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);border:0;border-radius:999px;padding:12px 20px;background:#fff;color:#14232a;font:800 15px Outfit,sans-serif;display:none}
 #help{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));padding:8px 11px;font-size:12px;line-height:1.5;max-width:190px;pointer-events:none;transition:opacity 1s}
 @media (max-width:600px),(max-height:520px){#goal{padding:7px 10px 7px 7px;max-width:calc(100vw - 122px)}#arrow{width:28px;height:28px}#goal b{font-size:13px}#goal small,#goal span{font-size:10px}#help{display:none}
- .b{width:66px;height:66px;font-size:13px}#bJump{width:76px;height:76px}#banner{top:24%;font-size:24px}#toast{top:calc(122px + env(safe-area-inset-top));white-space:nowrap}}
+ .b{width:66px;height:66px;font-size:13px}#bJump{width:76px;height:76px}#banner{top:24%;font-size:24px}#toast{top:calc(164px + env(safe-area-inset-top));width:max-content}}
+/* upright phone, held like a Game Boy: buttons up where the thumb rests */
+@media (pointer:coarse) and (orientation:portrait){#btns{bottom:calc(19vh + env(safe-area-inset-bottom))}}
 #vr{display:none!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
