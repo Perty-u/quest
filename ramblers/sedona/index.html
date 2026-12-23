@@ -248,7 +248,7 @@ const BELL={x:-46,z:58,r:29,h:30};
 /* Airport Mesa, Cathedral Rock's saddle and Merry-Go-Round Rock */
 const KNOBS=[[-62,-64,17,7],[-156,48,20,8],[142,-44,13,17],[CHICK.x,CHICK.z,CHICK.r,CHICK.h]];
 /* vortex sites */
-const VORTEX=[{n:'Airport Mesa',x:-62,z:-64},{n:'Cathedral Rock',x:-156,z:47},{n:'Bell Rock',x:-46,z:36},{n:'Boynton Canyon',x:-222,z:-62}];
+const VORTEX=[{n:'Airport Mesa',x:-62,z:-64},{n:'Red Rock Crossing',x:-156,z:47},{n:'Bell Rock',x:-46,z:36},{n:'Boynton Canyon',x:-222,z:-62}];
 /* red buttes standing back from the walls: x, z, radius, height */
 const PEAKS=[[-262,-132,20,88],[-206,-140,14,108],[-120,-138,24,80],[-30,-130,14,102],[60,-150,22,96],[180,-146,30,84],[-150,142,22,80],[-80,140,16,94],[20,152,26,82],[130,156,18,96],[262,128,26,88]];
 const CLIMBS=[
@@ -335,7 +335,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWi
 renderer.shadowMap.enabled=false;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
 renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
-const FOG0=240,FOG1=520;
+const FOG0=190,FOG1=420;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6f5,FOG0,FOG1);
 const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,4000);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -350,7 +350,7 @@ scene.add(sun,sun.target);
 /* ================= ground in tiles, with a coarse copy for the distance ================= */
 const world=new THREE.Group();            // static scenery, baked into tiles further down
 const ground3d=new THREE.Group();scene.add(ground3d);
-const NT=8,TW=2*W/NT,TD=2*D/NT,tiles=[];
+const NT=6,TW=2*W/NT,TD=2*D/NT,tiles=[];
 /* anything that stands between you and the camera after a cliff jump is simply not drawn */
 const cutU={uCutK:{value:0},uCutP:{value:new THREE.Vector3()},uCutD:{value:new THREE.Vector2(0,1)}};
 function cutify(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,cutU);
@@ -535,6 +535,21 @@ const put=(geo,color,o,kind='both')=>props.push({geo,color,kind,x:o.x,y:o.y,z:o.
    else if(t<.17){put(trunkG,0x8a2f22,{x,y:y+.35,z,sx:.5,sy:.4,sz:.5},'near');put(puff,r()<.5?0x5f7f4a:0x7a9456,{x,y:y+.9,z,sx:.7,sy:.55,sz:.7,ry:r()*6},'near')}
    else if(t<.22){for(let k=0;k<3;k++)put(puff,0x6f9450,{x:x+(k-1)*.35,y:y+.35+(k===1?.45:0),z,sx:.32,sy:.42,sz:.12,ry:.4*k},'near');if(f++<120)put(bud,r()<.5?0xff5f8f:0xffd84a,{x,y:y+1.3,z},'near')}
    else put(tuft,r()<.5?0xc8b26a:0x9fa860,{x,y:y+.22,z,s:.55+r()*.7},'near')}
+ /* thick desert garden: Bell Rock first, then the other places you spend time */
+ {const R=mulberry32(203),plant=(x,z,t,s)=>{const y=height(x,z);
+    if(t<.2){for(let k=0;k<8;k++){const a=k*.785;put(blade,k%2?0x6f9a8a:0x86ab92,{x:x+Math.cos(a)*.42*s,y:y+.55*s,z:z+Math.sin(a)*.42*s,sx:1.7*s,sy:1.15*s,sz:1.7*s,rz:-Math.cos(a)*.8,rx:Math.sin(a)*.8},'near')}
+      if(R()<.4){put(stalk,0x9a8a5a,{x,y:y+1.7*s,z,sx:1.1,sy:.9*s,sz:1.1},'near');for(let k=0;k<3;k++)put(puff,0xf2cf45,{x:x+(k-1)*.4,y:y+(3+k*.3)*s,z,sx:.42*s,sy:.3*s,sz:.42*s},'near')}}
+    else if(t<.36){put(trunkG,0x8a7358,{x,y:y+.5*s,z,sx:.9*s,sy:.6*s,sz:.9*s},'near');for(let k=0;k<9;k++){const a=k*.7;put(blade,0x9aab62,{x:x+Math.cos(a)*.3*s,y:y+1.35*s,z:z+Math.sin(a)*.3*s,sx:.6*s,sy:1.1*s,sz:.6*s,rz:-Math.cos(a)*.7,rx:Math.sin(a)*.7},'near')}
+      if(R()<.5)for(let k=0;k<4;k++)put(puff,0xf6f1dc,{x,y:y+(2+k*.26)*s,z,sx:(.34-k*.05)*s,sy:.22*s,sz:(.34-k*.05)*s},'near')}
+    else if(t<.62){for(let k=0;k<3;k++){const a=k*2.1;put(trunkG,0x8a2f22,{x:x+Math.cos(a)*.25*s,y:y+.45*s,z:z+Math.sin(a)*.25*s,sx:.5*s,sy:.5*s,sz:.5*s,rz:-Math.cos(a)*.5,rx:Math.sin(a)*.5},'near');
+        put(puff,k?0x5f8a4a:0x7ea05a,{x:x+Math.cos(a)*.6*s,y:y+1.05*s,z:z+Math.sin(a)*.6*s,sx:.75*s,sy:.55*s,sz:.75*s,ry:R()*6},'near')}}
+    else if(t<.9){const g=0x6f9a48;put(puff,g,{x,y:y+.5*s,z,sx:.5*s,sy:.6*s,sz:.16*s},'near');
+      for(const d of[-1,1]){put(puff,g,{x:x+d*.55*s,y:y+1.15*s,z,sx:.4*s,sy:.52*s,sz:.14*s,rz:-d*.45},'near');put(puff,R()<.5?0xd8306a:0xffc93a,{x:x+d*.72*s,y:y+1.75*s,z,s:.17*s},'near')}}
+    else put(puff,0xb9a54a,{x,y:y+.45*s,z,sx:.9*s,sy:.6*s,sz:.9*s,ry:R()*6},'near')};
+  for(const[cx,cz,r0,r1,n]of[[BELL.x,BELL.z,BELL.r*.7,BELL.r+34,360],[-150,rz(-150)+24,5,28,70],[95,58,4,30,80],[-215,-40,5,24,60],[196,76,6,24,50]]){
+    for(let i=0,got=0;i<n*12&&got<n;i++){const a=R()*6.283,d=r0+R()*(r1-r0),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;
+      if(Math.abs(x)>W-14||Math.abs(z)>D-12||pathD(x,z)<5||roadInfo(x,z).d<7||creekD(x,z)<4||lakeD(x,z)<3||deckY(x,z)!==null||onPipe(x,z)||flatAt(x,z)>.6||height(x,z)<0||RAMPS.some(q=>Math.hypot(q.x-x,q.z-z)<8)||VORTEX.some(v=>Math.hypot(x-v.x,z-v.z)<5))continue;
+      got++;plant(x,z,R(),.85+R()*.7)}}}
  /* creek boulders: they stick out of the water and you have to thread them */
  let cb=0;for(let i=0;i<3000&&cb<75;i++){const x=-252+r()*505,z=rz(x)+(r()-.5)*15;if(lakeD(x,z)>-3||mirrorD(x,z)<0||Math.abs(x-ROCK.x)<16||DROPS.some(q=>Math.abs(x-q)<7)||BRIDGES.some(b=>Math.abs(x-b.x)<9)||!free(x,z,90))continue;cb++;
    const s=.8+r()*1.1,y=wl(x);put(rockG,[0xb4603c,0xa89484,0x8f6a52,0xc9774a][(r()*4)|0],{x,y:y+s*.15,z,sx:s,sy:s*.75,sz:s*.9,rx:r()*3,ry:r()*6},'both');solid.push([x,z,s*.85])}
@@ -554,10 +569,9 @@ for(const a of ARCHES){const[[x0,z0],[x1,z1]]=archFeet(a),g0=height(x0,z0),g1=he
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){const p=i*(M+1)+j,q=p+M+1;idx.push(p,q,p+1,p+1,q,q+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);const fg=g.toNonIndexed();fg.computeVertexNormals();scene.add(new THREE.Mesh(fg,cutify(std({vertexColors:true,side:THREE.DoubleSide}))));
   for(const[x,z]of archFeet(a))solid.push([x,z,a.r*1.7])}
-/* Cathedral Rock's spires, Mitten Ridge and other hoodoos */
+/* Mitten Ridge and other hoodoos */
 function hoodoo(x,z,h,w,cap){const y=height(x,z)-.5,cols=[0xb4502e,0xcf6f42,0xa8432c,0xe6b48a];let t=0,i=0;while(t<h){const d=Math.min(h-t,h/6+noise(x+i,z)*h/8),k=w*(1-.55*t/h)*(.82+noise(i*3.7,x)*.4),m=cyl(k*.85,k,d,7,cols[i%4]);m.position.set(x,y+t+d/2,z);m.rotation.y=i;world.add(m);t+=d;i++}
   if(cap){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(w*1.25,0),std({color:0xc56a42}));b.position.set(x,y+h+w*.75,z);b.scale.set(1.25,.85,1);b.rotation.set(.2,.7,.1);world.add(b)}solid.push([x,z,w*1.1])}
-for(const[x,z,h,w]of[[-164,45,20,3],[-159,47,14,1.6],[-149,46,23,2.8],[-145,49,15,2],[-168,49,11,2.2]])hoodoo(x,z,h,w,false);
 {const r=mulberry32(12);for(let i=0;i<30;i++){const x=i<14?-255+r()*60:i<22?190+r()*60:-20+r()*60,z=i<14?86+r()*16:i<22?-96-r()*30:-90-r()*8;if(pathD(x,z)<6||roadInfo(x,z).d<8||onPipe(x,z))continue;hoodoo(x,z,6+r()*13,1+r()*1.4,r()<.2)}
  for(const[x,z]of[[128,-58],[156,-60],[-86,-84],[-92,-80],[40,-84]])if(pathD(x,z)>5)hoodoo(x,z,9+r()*8,1.4+r(),r()<.5)}
 /* the San Francisco Peaks far to the north, snow on top */
@@ -572,7 +586,7 @@ function dwelling(F,u,y){const[x,z0]=F.at(u,y),d=Math.cos(F.yaw),g=new THREE.Gro
   g.add(box(10,.4,1.8,0xa8603c,0,-.5,.4));
   for(const[bx,w,h,c]of[[-3.6,2,2.2,0xd8a56e],[-1.5,2.2,3.4,0xc88f5a],[.9,2.6,2.6,0xdcae7a],[3.4,2.2,1.8,0xc4875a]]){g.add(box(w,h,1.2,c,bx,h/2-.3,.3),box(w+.2,.14,1.35,0x8a5a3a,bx,h-.25,.3));
     for(let k=0;k<(h>2.4?2:1);k++)g.add(box(.36,.5,.08,0x1d120c,bx-.4+k*.8,h*.55-.3,.93));for(const s of[-.5,.5])g.add(box(.1,.1,.5,0x5a3a24,bx+s,h-.55,1.0))}
-  g.add(tube([2.2,-.3,1.3],[1.7,1.7,.9],.06,0x8a6a42),tube([2.7,-.3,1.3],[2.2,1.7,.9],.06,0x8a6a42));scene.add(g);RUINS.push({x,z:z0,u,F})}
+  g.add(tube([2.2,-.3,1.3],[1.7,1.7,.9],.06,0x8a6a42),tube([2.7,-.3,1.3],[2.2,1.7,.9],.06,0x8a6a42));scene.add(g);RUINS.push({x,z:z0,u,F,g})}
 for(const[fi,u,y]of[[1,-232,24],[1,-184,20],[1,-136,26],[2,-92,19],[2,4,23],[3,-84,22],[5,104,20],[4,176,24]])dwelling(CLIMBS[fi],u,y);
 /* rock art: petroglyph panels on sandstone slabs */
 function artTex(seed){const c=document.createElement('canvas');c.width=384;c.height=256;const q=c.getContext('2d'),r=mulberry32(seed);q.fillStyle='#8a3f28';q.fillRect(0,0,384,256);
@@ -646,7 +660,7 @@ function camp(x,z,col){const y=height(x,z),t=new THREE.Mesh(new THREE.ConeGeomet
   const f=new THREE.Mesh(new THREE.ConeGeometry(.45,1.1,6),new THREE.MeshBasicMaterial({color:0xffa52e}));f.position.set(x,y+.55,z);scene.add(f);fires.push(f)}
 camp(-236,76,0x2f9be0);camp(-192,70,0xf2c14e);camp(-92,48,0xe8632c);camp(64,-42,0x56a63a);camp(150,90,0x9a45c4);
 sign('SCHNEBLY HILL',64,-44,'#8a4a2a');sign('HANGOVER',266,-58,'#8a5a30');sign('COW PIES',92,-33,'#9c4f34');sign('BROKEN ARROW',78,42,'#b4502f');sign('SUBMARINE ROCK',128,74,'#b4502f');sign("DEVIL'S STAIRCASE",94,40,'#b4502f');sign("DEVIL'S DINING ROOM",194,38,'#b4502f');
-sign('CHICKEN POINT',196,86,'#8a4a2a');sign('THE WHITE LINE',238,86,'#6d5a3a');sign('BELL ROCK',-14,66,'#9c4f34');sign('COURTHOUSE BUTTE',58,76,'#9c4f34');sign('CATHEDRAL ROCK',-134,58,'#9c4f34');sign("DEVIL'S BRIDGE",-132,-60,'#9c4f34');sign('BOYNTON CANYON',-238,-52,'#6d5a3a');
+sign('CHICKEN POINT',196,86,'#8a4a2a');sign('THE WHITE LINE',238,86,'#6d5a3a');sign('BELL ROCK',-14,66,'#9c4f34');sign('COURTHOUSE BUTTE',58,76,'#9c4f34');sign("DEVIL'S BRIDGE",-132,-60,'#9c4f34');sign('BOYNTON CANYON',-238,-52,'#6d5a3a');
 sign('AIRPORT MESA',-42,-56,'#8a5a30');sign('SLIDE ROCK',-182,rz(-182)+15,'#1f6f8b');sign('GRASSHOPPER POINT',24,rz(24)-19,'#1f6f8b');sign('ECSTATIC DANCE',-196,48,'#7a3a8a');
 /* climbers camped on the wall in porta-ledges, and a few on the ropes */
 const climbers=[];
@@ -722,7 +736,7 @@ const critters=[];
 function beast(kind){const g=new THREE.Group(),legs=[],wings=[];const B=(w,h,d,c,x,y,z,to=g)=>{const m=box(w,h,d,c,x,y,z);to.add(m);return m};
   if(kind==='bighorn'){const T=0xa8825c,D=0x6b5238;B(.6,.62,1.3,T,0,1.0,0);B(.5,.5,.14,0xf2ead8,0,1.06,.68);B(.32,.5,.32,T,0,1.36,-.66);B(.36,.34,.46,T,0,1.66,-.84);B(.2,.18,.16,0xf2ead8,0,1.58,-1.1);for(const sd of[-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.22,.075,5,10,4.6),std({color:D}));h.position.set(sd*.23,1.78,-.72);h.rotation.y=Math.PI/2;g.add(h)}
     for(const x of[-.2,.2])for(const z of[-.45,.45]){const l=new THREE.Group();l.position.set(x,.76,z);B(.15,.78,.16,D,0,-.36,0,l);g.add(l);legs.push(l)}}
-  else if(kind==='javelina'){const T=0x4a4440,D=0x2e2a28;B(.5,.52,.9,T,0,.62,0);B(.44,.46,.2,0xb8b0a2,0,.66,-.42);B(.38,.4,.46,T,0,.66,-.66);B(.18,.16,.16,0xc99a8a,0,.56,-.94);for(const sd of[-1,1])B(.1,.14,.08,D,sd*.14,.92,-.56);for(const x of[-.15,.15])for(const z of[-.3,.3]){const l=new THREE.Group();l.position.set(x,.4,z);B(.1,.42,.11,D,0,-.18,0,l);g.add(l);legs.push(l)}g.scale.setScalar(1.25)}
+  else if(kind==='javelina'){const T=0x6e625a,D=0x3a3432;B(.5,.52,.9,T,0,.62,0);B(.44,.46,.2,0xb8b0a2,0,.66,-.42);B(.38,.4,.46,T,0,.66,-.66);B(.18,.16,.16,0xc99a8a,0,.56,-.94);for(const sd of[-1,1])B(.1,.14,.08,D,sd*.14,.92,-.56);for(const x of[-.15,.15])for(const z of[-.3,.3]){const l=new THREE.Group();l.position.set(x,.4,z);B(.1,.42,.11,D,0,-.18,0,l);g.add(l);legs.push(l)}for(let k=0;k<5;k++)B(.09,.2-k*.02,.14,0x1c1a19,0,.96,-.45+k*.2);for(const sd of[-1,1]){B(.06,.2,.06,0xfff6dc,sd*.13,.56,-.9).rotation.z=-sd*.45}B(.24,.22,.05,0xd99a92,0,.56,-1.03);B(.08,.14,.2,0x2e2a28,0,.7,.52);g.scale.setScalar(1.65)}
   else if(kind==='quail'){B(.28,.28,.42,0x6f7886,0,.36,0);B(.2,.22,.2,0x8a5a3a,0,.62,-.2);B(.05,.2,.05,0x17181a,0,.82,-.24);B(.14,.1,.22,0x8a6a48,0,.42,.3);for(const x of[-.08,.08]){const l=new THREE.Group();l.position.set(x,.22,0);B(.05,.22,.05,0x3a2a1a,0,-.1,0,l);g.add(l);legs.push(l)}g.scale.setScalar(1.15)}
   else if(kind==='roadrunner'){B(.24,.26,.6,0x7a6248,0,.66,0);B(.2,.22,.24,0x6b5238,0,.98,-.34);B(.07,.07,.3,0x2e2a28,0,.96,-.6);B(.08,.2,.14,0x2e2a28,0,1.14,-.3);const t=B(.12,.06,.8,0x3d3226,0,.88,.6);t.rotation.x=-.45;for(const x of[-.08,.08]){const l=new THREE.Group();l.position.set(x,.54,0);B(.06,.54,.06,0x8a6a42,0,-.26,0,l);g.add(l);legs.push(l)}g.scale.setScalar(1.15)}
   else if(kind==='lizard'){B(.22,.14,.5,0x2fb59a,0,.16,0);B(.2,.14,.2,0xe0b83a,0,.2,-.32);B(.08,.06,.6,0x2a8a72,0,.12,.5);for(const x of[-.16,.16])for(const z of[-.16,.16]){const l=new THREE.Group();l.position.set(x,.12,z);B(.08,.12,.08,0xc9a84a,0,-.05,0,l);g.add(l);legs.push(l)}}
@@ -741,7 +755,7 @@ function beast(kind){const g=new THREE.Group(),legs=[],wings=[];const B=(w,h,d,c
   else{B(.45,.4,1.1,0x4a3222,0,0,0);B(.32,.32,.35,0xf4f1e8,0,.1,-.7);B(.12,.1,.2,0xf0b428,0,.05,-.95);B(.5,.08,.45,0xf4f1e8,0,0,.7);for(const sd of[-1,1]){const w=new THREE.Group();B(1.9,.07,.65,0x4a3222,sd*1.05,0,0,w);g.add(w);wings.push(w)}g.scale.setScalar(kind==='bird'?.34:1.25)}
   g.userData={legs,wings};weld(g);scene.add(g);return g}
 {const r=mulberry32(58),herd=(kind,n,cx,cz,rad,sp)=>{for(let i=0,got=0;i<400&&got<n;i++){const x=cx+(r()-.5)*rad*2,z=cz+(r()-.5)*rad*2;if(lakeD(x,z)<6||roadInfo(x,z).d<6||Math.abs(height(x+2,z)-height(x-2,z))>1.4||height(x,z)>18&&!(kind==='tourist'&&onMesa(x,z)))continue;const g=beast(kind);g.position.set(x,height(x,z),z);critters.push({kind,g,hx:x,hz:z,x,z,tx:x,tz:z,h:r()*6,wait:r()*4,sp,p:r()*6});got++}};
- herd('javelina',4,-90,-36,22,3.2);herd('javelina',4,-190,52,26,3.2);herd('javelina',3,60,66,20,3.2);
+ herd('javelina',6,-46,14,14,3.2);herd('javelina',4,-14,46,14,3.2);herd('javelina',4,-150,32,14,3.2);herd('javelina',4,96,56,16,3.2);herd('javelina',4,-90,-36,22,3.2);herd('javelina',4,-190,52,26,3.2);herd('javelina',3,60,66,20,3.2);
  herd('deer',4,-160,-78,26,3.5);herd('deer',3,-60,82,30,3.5);herd('deer',3,200,-30,26,3.5);
  herd('coyote',2,-60,-64,40,4.5);herd('coyote',3,-190,80,40,4.5);herd('coyote',2,150,80,40,4.5);
  herd('quail',7,-20,-40,30,3.6);herd('quail',6,-150,26,30,3.6);herd('quail',6,90,66,30,3.6);
@@ -866,6 +880,14 @@ const ped=new THREE.Group(),moto=new THREE.Group();for(const c of[...bike.childr
 const bikeH=hinge(bike,.8),foilH=hinge(foil,.95);
 const flames=new THREE.Group();{for(const x of[-1.2,1.2])for(const[rad,len,c]of[[.75,4.6,0xff7a1a],[.42,3.2,0xffe14d]]){const m=new THREE.Mesh(new THREE.ConeGeometry(rad,len,8).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.9}));m.position.set(x,2.2,3+len/2);flames.add(m)}}flames.visible=false;scene.add(flames);
 const AI=[{m:bus2,x:80,z:52,h:-1.57,i:1,path:[[80,52],[100,68],[126,82],[160,86],[190,74],[190,56],[170,30],[130,28],[94,34]]},{m:bus3,x:238,z:42,h:0,i:1,path:[[238,42],[244,70],[232,92],[196,90],[190,56],[200,38]]}];
+/* one draw call per moving part: bake everything that rides along with it */
+function flat(node,stop){node.updateMatrixWorld(true);const inv=node.matrixWorld.clone().invert(),list=[],gone=[];
+  const walk=o=>{for(const m of o.children){if(stop.has(m))continue;walk(m);const M=m.material;
+    if(m.isMesh&&!m.children.length&&m.visible&&!M.transparent&&!M.map&&(M.isMeshLambertMaterial||M.isMeshStandardMaterial)){list.push({g:flatGeo(m.geometry,!M.flatShading),m:inv.clone().multiply(m.matrixWorld),c:tint(M)});gone.push(m)}}};
+  walk(node);if(list.length<2)return;for(const m of gone)m.parent.remove(m);node.add(new THREE.Mesh(merge(list),bakeMat))}
+function flatRide(v){const u=v.userData;if(!u.body||!u.wheels)return;const parts=[u.body,...u.wheels.map(w=>w.sp)],stop=new Set([...parts,...u.wheels.map(w=>w.hub)]);for(const p of parts)flat(p,stop)}
+for(const v of[bus,bus2,bus3,rc])flatRide(v);
+for(const q of RUINS)flat(q.g,new Set());
 for(const o of[rider,buster,bike,foil,chute,bus,bus2,bus3,rc,handler,...ledges,...climbers.map(c=>c.g),...DANCERS.map(a=>a.g)])weld(o);
 /* the dog's seat in the truck bed spins with the truck */
 const dogSeat=new THREE.Object3D();dogSeat.position.set(.55,.6,.5);bus.userData.spin.children[0].add(dogSeat);const dogSeat2=new THREE.Object3D();dogSeat2.position.set(.55,1.85,.35);rc.userData.spin.children[0].add(dogSeat2);
@@ -999,7 +1021,7 @@ $('bCut').addEventListener('pointerdown',e=>{e.preventDefault();wake();if(chute.
 $('goal').onclick=()=>{const open=GOALS.filter(g=>left(g));if(!open.length)return;pinned=open[(open.indexOf(pinned)+1)%open.length];pickTarget();toast('Now tracking: '+pinned.t)};
 const SPOTS=[['Creek road',-150,rz(-150)+21,-1.5708,'#f2d3a8'],['Oak Creek',-232,rz(-232),-1.5708,'#9fd8ef'],['Schnebly Hill',66,-73,-1.5708,'#f4c58a'],['Broken Arrow',82,54,-1.5708,'#f0b183'],['White Line',CHICK.x+18,CHICK.z+9.4,2.14,'#efe6d6'],['Courthouse Butte',33,82,0,'#e8a27a'],['Bell Rock',-46,27,3.14159,'#f0c0a0'],['Boynton Canyon',-222,-46,0,'#cfe0b8'],['Ecstatic dance',-194,58,1.5708,'#d9b8ec']];
 let spotI=0;
-function travel(i){const[n,x,z,yaw]=SPOTS[i];S.pipe=null;S.pipeT=0;S.pipeAir=false;S.spin=0;S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;buster.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
+function travel(i){const[n,x,z,yaw]=SPOTS[i];S.pipe=null;S.keepT=0;S.pipeT=0;S.pipeAir=false;S.spin=0;S.climb=null;S.dyno=null;S.trick=null;chute.visible=false;S.air=false;S.speed=0;S.x=x;S.z=z;S.y=ground(x,z);S.yaw=camYaw=yaw;buster.position.set(x+2,ground(x+2,z+2),z+2);autoMode();pinned=null;$('travel').hidden=true;pickTarget()}
 SPOTS.forEach(([n,,,,c],i)=>{const b=document.createElement('button');b.style.background=c;b.innerHTML=`${n}<small>${TAGS[n]}</small>`;b.onclick=()=>travel(i);$('travel').appendChild(b)});
 $('mapbtn').onclick=()=>$('travel').hidden=!$('travel').hidden;
 
@@ -1017,7 +1039,7 @@ function pipeStep(dt){const P=S.pipe,q=P.q,g=gravity(),tx=-q.nz,tz=q.nx,dirA=q.s
   const place=d=>{const along=P.a*dirA;S.x=q.s==='S'?along:q.nx*(q.foot+d);S.z=q.s==='S'?q.foot+d:along};
   if(!P.air){P.vs-=g*Math.sin(pipeTheta(P.s))*dt;P.s+=P.vs*dt;
     if(P.s>=SMAX&&P.vs>0){place(PIPE.R-.2);const v=P.vs;S.y=height(S.x,S.z);P.y0=S.y;P.air=true;P.v0=Math.max(v,6);launch(P.v0);S.pipeAir=true;beep(760,.2,.08,'triangle');toast('Quarter pipe! Tap for a trick',1.2)}
-    else if(P.s<=0&&P.vs<0){const vn=P.vs,vx=q.nx*vn+tx*P.vt,vz=q.nz*vn+tz*P.vt;place(0);S.y=ground(S.x,S.z);S.speed=Math.hypot(vx,vz);S.yaw=Math.atan2(-vx,-vz);S.pipe=null;S.pipeT=.5;S.vy=0;S.stick=undefined;return}
+    else if(P.s<=0&&P.vs<0){const vn=P.vs,vx=q.nx*vn+tx*P.vt,vz=q.nz*vn+tz*P.vt;place(0);S.y=ground(S.x,S.z);S.speed=Math.min(Math.hypot(vx,vz),Math.max(P.in,12));S.keep=S.speed;S.keepT=1.8;S.yaw=Math.atan2(-vx,-vz);S.pipe=null;S.pipeT=.5;S.vy=0;S.stick=undefined;return}
     else{P.s=Math.min(P.s,SMAX);place(dOf(P.s));S.y=height(S.x,S.z)}
     S.speed=Math.hypot(P.vs,P.vt)}
   else{S.airT+=dt;S.vy-=g*dt;S.y+=S.vy*dt;place(PIPE.R-.2);
@@ -1047,7 +1069,8 @@ function step(dt){S.t+=dt;
     S.yaw+=clamp(d,-rate*dt,rate*dt);want=mag*(S.mode==='rc'&&Math.abs(d)>2.3?.5:1);S.bank=lerp(S.bank,clamp(d,-1,1)*.45,dt*4)}else S.bank=lerp(S.bank,0,dt*4);
   S.boosting=!!(boost||S.boostT>0);
   let max=(S.mode==='bike'&&S.moto?27:SPD[S.mode])*(S.boosting?(isCar(S.mode)?1.85:1.55):1);
-  if(gliding)S.speed=lerp(S.speed,boost?21:14,dt*2);else if(S.boostT>0&&!S.air)S.speed=lerp(S.speed,max*1.1,dt*6);else if(S.mode==='foil'&&!want&&!S.air)S.speed*=Math.exp(-.22*dt);else S.speed=lerp(S.speed,want*max,dt*(S.air?.6:isCar(S.mode)?(S.boosting?4.5:2.6):S.mode==='foil'?1.6:5));
+  if(gliding)S.speed=lerp(S.speed,boost?21:14,dt*2);else if(S.boostT>0&&!S.air)S.speed=lerp(S.speed,max*1.1,dt*6);else if(S.mode==='foil'&&!want&&!S.air)S.speed*=Math.exp(-.22*dt);else S.speed=lerp(S.speed,want*max,dt*(S.air?(S.speed>want*max&&want>.3?.1:.6):isCar(S.mode)?(S.boosting?4.5:2.6):S.mode==='foil'?1.6:5));
+  if(S.keepT>0){S.keepT-=dt;if(want>.3&&!S.air&&S.speed<S.keep)S.speed=S.keep}
   const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
   let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;
   if(S.mode==='bike'&&!S.air){const ly=lineY(S.x,S.z);if(ly!==null&&Math.abs(S.y-ly)<1.6){const dx=S.x-CHICK.x,dz=S.z-CHICK.z,d=Math.hypot(dx,dz);let tx=-dz/d,tz=dx/d;if(tx*-Math.sin(S.yaw)+tz*-Math.cos(S.yaw)<0){tx=-tx;tz=-tz}
@@ -1068,7 +1091,7 @@ function step(dt){S.t+=dt;
   if(S.mode==='hike'&&!S.air&&S.cool<=0&&mag>.3){const g=wallHere();if(g&&fx*Math.sin(g.w.yaw)+fz*Math.cos(g.w.yaw)<-.45){S.climb={w:g.w,u:g.u,c:Math.max(0,ground(S.x,S.z))};S.speed=0;toast('Hammer the button to leap up!',3.5);beep(440,.1);return}}
   if(!S.air){
     const pn=pipeAt(nx,nz);if(!(pn&&pn.w>.6&&pn.d>0&&pn.d<PIPE.R)&&run>1e-4&&(hn-here)/run>LIMIT[S.mode]*(isCar(S.mode)&&S.boosting?1.7:1)){
-      if((floor(nx,S.z)-here)/(Math.abs(nx-S.x)+1e-4)<=LIMIT[S.mode])nz=S.z;else if((floor(S.x,nz)-here)/(Math.abs(nz-S.z)+1e-4)<=LIMIT[S.mode])nx=S.x;else{nx=S.x;nz=S.z;S.speed*=.3}}
+      if((floor(nx,S.z)-here)/(Math.abs(nx-S.x)+1e-4)<=LIMIT[S.mode])nz=S.z;else if((floor(S.x,nz)-here)/(Math.abs(nz-S.z)+1e-4)<=LIMIT[S.mode])nx=S.x;else{nx=S.x;nz=S.z;S.speed*=.3;S.keepT=0}}
     S.x=nx;S.z=nz;const h=floor(S.x,S.z);
     const vg=(h-S.y)/Math.max(dt,1e-3),drop=S.y-h;
     if(S.mode==='foil'&&inWater(S.x,S.z)&&!onDeck(S.x,S.z,S.y)){
@@ -1086,10 +1109,10 @@ function step(dt){S.t+=dt;
     else if(flyer(S.mode)&&!chute.visible){const hg=S.y-h;if(hg>S.high){if(S.high<=12&&hg>12)toast('Free fall! Tap for tricks, pull the chute when you like',2);S.high=hg}
       if(S.vy<-19)S.vy=-19;if(S.vy<-7&&hg<(S.cut?17:11)&&hg>3&&S.high>12&&Math.hypot(S.x-ROCK.x,S.z-ROCK.z)>45)openChute()}
   }
-  if(!S.air&&!S.climb&&S.mode==='bike'&&S.pipeT<=0){const p=pipeAt(S.x,S.z);
+  if(!S.air&&!S.climb&&(S.mode==='bike'||isCar(S.mode))&&S.pipeT<=0){const p=pipeAt(S.x,S.z);
     if(p&&p.w>.6&&p.d>.8&&p.d<PIPE.R*.8){const q=p.q,vx=-Math.sin(S.yaw)*S.speed,vz=-Math.cos(S.yaw)*S.speed,vn=vx*q.nx+vz*q.nz,vt=vx*-q.nz+vz*q.nx;
-      if(vn>2.5){const g=gravity(),fast=S.speed>7&&vn>S.speed*.3,air=clamp(S.speed*.75,10,17);
-        S.pipe={q,s:sOf(p.d),a:p.a*(q.s==='S'?-1:q.s==='E'?1:-1),vs:fast?Math.sqrt(air*air+2*g*(PIPE.H-prof(p.d))):vn,vt:clamp(vt*.45,-7,7),air:false,y0:0};
+      if(vn>2.5){const g=gravity(),fast=S.speed>7&&vn>S.speed*.3,air=clamp(S.speed*.95,11,34);
+        S.pipe={q,s:sOf(p.d),a:p.a*(q.s==='S'?-1:q.s==='E'?1:-1),vs:fast?Math.sqrt(air*air+2*g*(PIPE.H-prof(p.d))):vn,vt:clamp(vt*.75,-18,18),air:false,y0:0,in:S.speed};
         S.bank=0;S.turn=0;S.trick=null;return}}}
   // jumps, berm lips and boost pads
   if((!S.air||S.airT===0)&&S.mode!=='foil'&&S.speed>7){
@@ -1162,7 +1185,7 @@ function animate(dt){
     let f;if(P.air){const k=clamp((P.v0-S.vy)/(2*P.v0),0,1),a=Math.PI*sm(.08,.92,k);f=V5.copy(U).multiplyScalar(Math.cos(a)).addScaledVector(T,Math.sin(a)*(P.vt<0?-1:1))}
     else f=V5.copy(U).multiplyScalar(P.vs).addScaledVector(T,P.vt).normalize();
     const Z=V6.copy(f).negate(),X=V7.crossVectors(Y,Z).normalize();Z.crossVectors(X,Y);pipeQ.setFromRotationMatrix(pipeM.makeBasis(X,Y,Z));
-    const o=player;if(!P.q0)P.q0=o.quaternion.clone();P.q0.slerp(pipeQ,Math.min(1,dt*16));o.quaternion.copy(P.q0);o.position.set(S.x,S.y,S.z);S.tp=S.tr=0}
+    const o=isCar(S.mode)?carNow():player;if(!P.q0)P.q0=o.quaternion.clone();P.q0.slerp(pipeQ,Math.min(1,dt*16));o.quaternion.copy(P.q0);o.position.set(S.x,S.y,S.z);S.tp=S.tr=0}
   for(const a of AI){const n=a.path[(a.i+1)%a.path.length],dx=n[0]-a.x,dz=n[1]-a.z,d=Math.hypot(dx,dz);if(d<6)a.i=(a.i+1)%a.path.length;
     const want=Math.atan2(-dx,-dz);a.h+=clamp(wrap(want-a.h),-1.6*dt,1.6*dt);const sp=Math.hypot(a.x-S.x,a.z-S.z)<11?0:9;
     a.x-=Math.sin(a.h)*sp*dt;a.z-=Math.cos(a.h)*sp*dt;poseTruck(a.m,a.x,floorAt(a.x,a.z),a.z,a.h,sp,false,false)}
@@ -1284,14 +1307,14 @@ function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(re
   getOutOfTheWay(hudM,.345,.115,dt);
   scene.fog.near=FOG0/U;scene.fog.far=FOG1/U;const far=(FOG1+80)/U;if(Math.abs(camera.far-far)>.2){camera.far=far;camera.updateProjectionMatrix()}}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
-$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
-  renderer.xr.setFoveation(.7);await renderer.xr.setSession(ses);ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
+$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(.9);
+  renderer.xr.setFoveation(1);await renderer.xr.setSession(ses);ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;lens();renderer.setSize(innerWidth,innerHeight)});
 let last=performance.now();
 const uFocus={value:new THREE.Vector3()},uCut={value:6.5};
-function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<125,vis=d<FOG1+30;
-    t.hi.visible=vis&&d<170;t.lo.visible=vis&&d>=170;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
+function lodUpdate(){for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<120,vis=d<FOG1+30;
+    t.hi.visible=vis&&d<145;t.lo.visible=vis&&d>=145;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
 /* wherever something is in front of you, your shape shows through in warm yellow */
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
  const list=[];for(const root of[rider,bike,foil,bus,rc])root.traverse(o=>{if(o.isMesh)list.push(o)});
