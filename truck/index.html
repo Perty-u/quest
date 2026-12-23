@@ -40,6 +40,7 @@ button{font:inherit;color:#fff;border:0;background:#0006;border-radius:999px;pad
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../shared/controls.js"></script>
 <script src="../shared/shell.js"></script>
+<script src="../shared/vrmenu.js"></script>
 <script src="../shared/pad.js"></script>
 <script>
 "use strict";
@@ -657,6 +658,8 @@ if(window.claude&&claude.hot){
 }
 $("stars").textContent=`★ 0/${stars.length}`;
 let last=performance.now(),acc=0,time=0,spin=0,hintT=0;
+GameShell.vrMenu(THREE,renderer,{title:'Paused',items:()=>[
+ {label:$('steer').textContent.trim(),run(){$('steer').onclick()}},{label:'Reset truck',close:1,run(){respawn()}}]});
 const GM=GameShell.menu({title:"Monster Valley",vr:()=>$("vr")});
 Pad.game({help:'Left stick: drive · RT: gas boost · A: jump or trick · B: chute · X: reset truck · Y: steering mode · Back: camera · Start: pause',
  labels:{'#jump':0,'#boost':7,'#steer':3,'#view':8,'#reset':2},

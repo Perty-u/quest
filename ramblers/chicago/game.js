@@ -676,6 +676,10 @@ const FLAT={q:0,bad:0};
 /* ================= every frame ================= */
 $('mute').onclick=()=>{mute=!mute;try{localStorage.setItem('chimute',mute?'1':'0')}catch(e){}wake();if(out)out.gain.value=mute?0:.8;$('mute').textContent=mute?'Sound off':'Sound on'};$('mute').textContent=mute?'Sound off':'Sound on';
 addEventListener('resize',()=>{lens();renderer.setSize(innerWidth,innerHeight)});
+GameShell.vrMenu(THREE,renderer,{title:'Paused',items(){const on=id=>$(id)&&!$(id).hidden,press=id=>({label:$(id).textContent.trim(),run(){$(id).click()}});return[
+ {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
+ {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
+ ...['tod','fit','swap','mute'].filter(on).map(press)]}});
 const GM=GameShell.menu({title:'Ramblers Chicago',vr:()=>$('vr')});
 {edgeB.type='button';edgeB.className='gs-all';edgeB.hidden=true;edgeB.textContent='VR edge dimming: '+EDGE[edgeI];edgeB.onclick=e=>{e.stopPropagation();comfort()};document.querySelector('#gs-over .gs-row').appendChild(edgeB);if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>edgeB.hidden=!ok).catch(()=>{})}
 let lastT=performance.now();

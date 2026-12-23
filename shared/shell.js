@@ -2,12 +2,18 @@
    screens. Headset: the left menu button leaves VR and lands on that screen. */
 window.GameShell=(()=>{
  const home=new URL('../',document.currentScript.src).href;
+ /* remember the sound engines so the headset menu can hush them */
+ window.__audio=[];for(const n of['AudioContext','webkitAudioContext']){const A=window[n];if(A)window[n]=class extends A{constructor(...a){super(...a);window.__audio.push(this)}}}
+ /* revision stamps (shared/revs.js) */
+ const stamps=[];let revs=false;const stamp=e=>{if(window.Revs)window.Revs.fill(e);else stamps.push(e);if(!revs){revs=true;const s=document.createElement('script');s.src=home+'shared/revs.js';s.onload=()=>stamps.splice(0).forEach(window.Revs.fill);document.head.appendChild(s)}};
+ const sessions=[];let onMenu=null;
  const css=document.createElement('style');css.textContent=`
  .gs-row{display:flex;flex-direction:column;gap:10px;width:min(340px,100%);margin:12px auto 0;pointer-events:auto;flex:none}
  .gs-row a,.gs-row button,.gs-play{box-sizing:border-box;display:block;width:100%;margin:0;border-radius:999px;text-align:center;font:900 20px/1.2 system-ui,sans-serif;text-decoration:none;text-shadow:none;cursor:pointer}
  .gs-row .gs-vr{background:#ffd23f;color:#1b1430;border:3px solid #fff;padding:15px;font-size:23px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
  .gs-row .gs-all{background:#1b1430;color:#fff;border:3px solid #fff;padding:11px}
  .gs-row [hidden]{display:none}
+ .gs-rev{font:600 13px/1.3 system-ui,sans-serif;opacity:.85;text-align:center;min-height:17px;color:inherit;text-shadow:0 1px 3px #000;color:#fff}
  #gs-over{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:20px;box-sizing:border-box;background:rgba(14,12,34,.62);color:#fff;font-family:system-ui,sans-serif;text-align:center}
  #gs-over h2{margin:0 0 18px;font-size:34px;text-shadow:0 3px 0 rgba(0,0,0,.5)}
  .gs-play{width:min(340px,100%);background:#fff;color:#1b1430;border:3px solid #fff;padding:12px}
@@ -20,13 +26,14 @@ window.GameShell=(()=>{
   const ask=navigator.xr.requestSession.bind(navigator.xr);
   navigator.xr.requestSession=async(...a)=>{const s=await ask(...a);session=s;
    /* The Quest browser normally ends VR itself on the menu button. Where it reports the button to the page instead (slot 7), end it here. */
-   const watch=()=>{if(session!==s)return;if([...s.inputSources].some(i=>i.handedness==='left'&&i.gamepad&&i.gamepad.buttons[7]&&i.gamepad.buttons[7].pressed)){s.end();return}s.requestAnimationFrame(watch)};
+   const watch=()=>{if(session!==s)return;const down=[...s.inputSources].some(i=>i.handedness==='left'&&i.gamepad&&i.gamepad.buttons[7]&&i.gamepad.buttons[7].pressed);if(onMenu!=='vrmenu'){if(down&&!held){if(onMenu)onMenu();else{s.end();return}}held=down}s.requestAnimationFrame(watch)};
+   let held=false;sessions.forEach(f=>f(s));
    s.requestAnimationFrame(watch);s.addEventListener('end',()=>{session=null;setTimeout(()=>ends.forEach(f=>f()),120)});vrButtons.forEach(b=>b.hidden=true);s.addEventListener('end',()=>vrButtons.forEach(b=>b.hidden=!canVR));starts.forEach(f=>f());return s};
  }
  /* vr: returns the game's own Enter VR button, which this one presses */
  function row(parent,vr){const d=document.createElement('div');d.className='gs-row';
   const b=document.createElement('button');b.type='button';b.className='gs-vr';b.textContent='Enter VR';b.hidden=!canVR;b.onclick=e=>{e.stopPropagation();const t=vr();if(t)t.click()};vrButtons.push(b);
-  const a=document.createElement('a');a.className='gs-all';a.href=home;a.textContent='All games';d.append(b,a);parent.appendChild(d);return d}
+  const a=document.createElement('a');a.className='gs-all';a.href=home;a.textContent='All games';const r=document.createElement('div');r.className='gs-rev';r.dataset.rev='';d.append(b,a,r);stamp(r);parent.appendChild(d);return d}
  /* for games with no menu of their own: a start screen, a Menu button and a pause screen */
  function menu(o){let n=0;const over=document.createElement('div');over.id='gs-over';
   const h=document.createElement('h2');h.textContent=o.title;const play=document.createElement('button');play.type='button';play.className='gs-play';play.textContent='Play';
@@ -41,5 +48,9 @@ window.GameShell=(()=>{
   return{open,show,button:btn,
    /* call once per frame; true means hold the game still */
    frozen(){return !over.hidden&&!session&&++n>3}}}
- return{row,menu,inVR:()=>!!session,onVRExit:f=>ends.push(f)};
+ return{row,menu,inVR:()=>!!session,onVRExit:f=>ends.push(f),onSession:f=>sessions.push(f),
+  /* what the left menu button does in the headset, where the browser hands it to the page */
+  onMenuButton:f=>{if(onMenu!=='vrmenu')onMenu=f},
+  /* the shared headset menu (shared/vrmenu.js reads the button itself) */
+  vrMenu(T,renderer,o){const m=window.VRMenu(T,renderer,Object.assign({home},o));onMenu='vrmenu';return window.__vrm=m}};
 })();

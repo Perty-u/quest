@@ -121,7 +121,7 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 <div id="left"><div id="boss" hidden><div id="bn"></div><div class="bar"><i></i></div></div><div id="obj"></div><div id="note" aria-live="polite" hidden><b></b><span></span><div class="bar" hidden><i></i></div></div><div id="more"></div><div id="mid"><button id="lvl" class="pill" hidden>Upgrade ready!</button></div></div>
 <div id="low"><span></span><div id="acts"><button id="dock" class="pill" hidden></button><div><button class="act" id="gale" aria-label="Boost: burst of speed"></button><span id="gl"></span></div><div><button class="act big" id="spec" aria-label="Special weapon" hidden></button><span id="sl"></span></div></div></div>
 </div>
-<div id="title" class="veil"><div><h1>Ship Game</h1><p>Six seas, deep water between them, and a bell that should have stayed down there.</p><small class="rev">Rev 14</small></div>
+<div id="title" class="veil"><div><h1>Ship Game</h1><p>Six seas, deep water between them, and a bell that should have stayed down there.</p><small class="rev" hidden>Rev 14</small></div>
 <div class="go"><div class="seg" id="dsel" aria-label="Difficulty for a new voyage"><button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button></div><button class="btn" id="cont" hidden>Continue voyage</button><button class="btn" id="new">Set sail</button><small>Drag or use the left stick to steer. Your cannons aim and fire by themselves.</small></div></div>
 <div id="tune" hidden></div>
 <div id="sheet" class="veil" hidden><div class="paper"><header><h2 id="sh"></h2><button class="x" id="shx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs"></div><div id="pane"></div></div></div>
@@ -1405,7 +1405,7 @@ function drawHud(){const x=HC.x;hudHits=[];x.clearRect(0,0,1024,640);if(!started
  /* the same pills as the phone: tap them with the pointer */
  let px=1000;const pill=(label,fill,go)=>{font(700,34);const w=x.measureText(label).width+44,on=hudHover===hudHits.length;px-=w;hudHits.push({x:px,y:570,w,h:60,go});x.fillStyle=fill;x.beginPath();x.roundRect(px,570,w,60,16);x.fill();if(on){x.strokeStyle='#ffb52e';x.lineWidth=7;x.stroke()}x.fillStyle='#3a2415';x.fillText(label,px+22,582);px-=12};
  if(G.pend&&!boss)pill('Upgrade ready!','#ffe9b4',()=>openPick());
- if(docked>=0)pill('Dock at '+PORTS[docked][0],'#f1e3b8',()=>enterPort(docked));else pill('Cabin','#f1e3b8',()=>openSheet('chart'));
+ if(docked>=0)pill('Dock at '+PORTS[docked][0],'#f1e3b8',()=>enterPort(docked));pill('Menu','#f1e3b8',()=>openSheet('chart'));
  const note=txt('note');if(note){x.fillStyle='#fff3cf';font(600,26);let ny=574;for(const l of wrap(x,note.replace('Drag to steer','Left stick to steer'),Math.max(240,px-36)).slice(0,2)){x.fillText(l,28,ny);ny+=29}}
  const keep=ctx,mb=mapBox;ctx=x;mapBox=[746,14,250];try{mini()}finally{ctx=keep;mapBox=mb}HC.t.needsUpdate=true}
 
@@ -1460,6 +1460,7 @@ const xrBar=document.createElement('div');xrBar.style.cssText='position:fixed;z-
 const xrMsg=document.createElement('small');xrMsg.style.cssText='width:100%;text-align:center;color:#fff';document.body.appendChild(xrBar);
 if(navigator.xr)for(const[mode,label]of[['immersive-ar','Play in your room'],['immersive-vr','Play in VR']])navigator.xr.isSessionSupported(mode).then(ok=>{if(!ok)return;const b=document.createElement('button');b.className='btn';b.textContent=label;b.style.cssText='pointer-events:auto;width:auto;min-height:0;padding:7px 12px;font-size:15px;order:'+(mode==='immersive-ar'?0:1);b.onclick=()=>enterXR(mode);if(mode==='immersive-vr'){b.id='xrvr';b.style.display='none'}xrBar.append(b,xrMsg)}).catch(()=>{});
 for(const el of[document.querySelector('#title .go'),document.querySelector('#sheet .paper')])GameShell.row(el,()=>$('xrvr'));
+GameShell.onMenuButton(()=>{if(!$('sheet').hidden)closeSheet();else if(playing())openSheet('chart')});
 GameShell.onVRExit(()=>setTimeout(()=>{if(playing())openSheet('chart')},150));
 window.__xr={HC,MC,QC,hud:()=>hudHits,storm:()=>storm,hudM,XR,enterXR,rig,hits:()=>hits,menuM,hands};
 Pad.game({help:'Left stick: sail · A: dock · RT or LT: gust · B or X: special · Y: upgrade · Start: captain\'s cabin',

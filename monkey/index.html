@@ -26,6 +26,7 @@ canvas{display:block}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../shared/controls.js"></script>
 <script src="../shared/shell.js"></script>
+<script src="../shared/vrmenu.js"></script>
 <script src="../shared/pad.js"></script>
 <script>
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
@@ -477,6 +478,8 @@ $('vr').onclick=async()=>{try{const ses=await navigator.xr.requestSession('immer
 
 // ---------- loop ----------
 GameShell.row($('card'),()=>$('vr'));
+GameShell.vrMenu(T,R,{title:'Paused',items:()=>[
+ {label:'Next area',close:1,run(){skip()}},{label:'Start over',close:1,run(){start()}}]});
 const GMENU=GameShell.menu({title:'Monkey Motorcar',vr:()=>$('vr'),closed:true,hideButton:()=>!run});
 {const mark=document.createElement('div');mark.hidden=true;mark.style.cssText='position:fixed;width:34px;height:34px;margin:-17px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.5);pointer-events:none;z-index:5';document.body.appendChild(mark);
 let ax=.5,ay=.45,steering=false,holding=false;const drop=()=>{if(holding){p0=null;mode='';holding=false}if(steering){steer=0;steering=false}};

@@ -64,6 +64,7 @@ canvas{display:block}
 <div id="stick"><i></i></div>
 <button id="vr">Play in VR</button>
 <script src="../../shared/shell.js"></script>
+<script src="../../shared/vrmenu.js"></script>
 <script src="../../shared/minimap.js"></script>
 <script src="../../shared/comfort.js"></script>
 <script src="../../shared/pad.js"></script>
@@ -993,6 +994,9 @@ function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<2
  for(const o of list){const g=new THREE.Mesh(o.geometry,ghostMat);g.renderOrder=1;o.renderOrder=2;o.add(g)}
  pup.traverse(o=>{if(o.isMesh)o.renderOrder=2});
  for(const root of[rider,pup,bike,foil,truck,chute])root.traverse(o=>{o.frustumCulled=false})}
+GameShell.vrMenu(THREE,renderer,{title:'Paused',items(){return[
+ {label:'Travel: next spot',close:1,run(){travel(spotI=(spotI+1)%SPOTS.length)}},{label:'Next goal',close:1,run(){$('goal').onclick()}},
+ {label:'Zoom in',run(){XR.U=Math.max(18,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.climb?0:S.yaw;recentre();S.stick=undefined}}]}});
 const GM=GameShell.menu({title:'Ramblers Big Tahoe',vr:()=>$('vr')});
 {let padB=false;const boost=on=>{if(on){wake();if(S.climb){letGo();return}if(canPull()){openChute();return}boostHeld=true;padB=true}else if(padB){boostHeld=false;padB=false}};
 Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump · RT or X: boost · B: chute or let go · Y: next goal · Back: travel · Start: pause',

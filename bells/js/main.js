@@ -26,7 +26,7 @@ UI.play=(k,d)=>{wake();levels();Ui.clearNotes();$('sheet').hidden=true;$('title'
 const site='https://perty-u.github.io/quest/';
 function extra(el,ar){if(!window.GameShell)return;const r=GameShell.row(el,()=>({click:()=>Vr.enter('immersive-vr')}));const a=r.querySelector('.gs-all');if(!/github\.io|127\.0\.0\.1|localhost/.test(location.host))a.href=site;r.style.cssText='margin:0 auto;width:100%;gap:9px';if(arOk){const b=document.createElement('button');b.className='btn alt';b.textContent='Play in your room';b.onclick=()=>Vr.enter('immersive-ar');r.insertBefore(b,a)}/* on a headset the way in comes first */const v=r.querySelector('.gs-vr');if(v&&el===$('go')){const w=document.createElement('div');w.className='gs-row';w.style.cssText='margin:0 auto;width:100%';w.append(v);el.prepend(w)}return r}
 let arOk=false;navigator.xr?.isSessionSupported('immersive-ar').then(k=>{arOk=k;if(k&&M.open==='start')Ui.refresh()}).catch(()=>{});
-UI.titleExtra=()=>{extra($('go'));const e=document.createElement('small');e.textContent=REV;$('go').append(e)};UI.pauseExtra=e=>extra(e);
+UI.titleExtra=()=>{extra($('go'));};UI.pauseExtra=e=>extra(e);
 UI.vrStart=()=>{if(M.open==='menu')Ui.close();$('title').hidden=true;$('sheet').hidden=true;$('hud').hidden=true;View.title.mix=0};
 UI.vrEnd=()=>{if(S.mode==='title'){UI.home();return}$('hud').hidden=false;$('title').hidden=true;View.title.mix=0;Ui.show('menu','set')};
 
