@@ -16,15 +16,14 @@ export function curve(p,step=4){const out=[];for(let i=0;i<p.length-1;i++){const
 
 const inR=(q,x,z,m=0)=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m;export{inR};
 /* ---- Lake Michigan: land is west and south of this line ---- */
-export const SHORE=curve([[38,-392],[52,-340],[70,-290],[92,-240],[104,-200],[112,-160],[116,-134],[122,-122],[135,-117],[138,-105],[138,-79],[135,-67],[122,-62],[120,-48],[120,0],[120,60],[121,130],[127,165],[128,215],[134,248],[158,272],[194,274],[232,256],[280,233],[335,216],[400,207],[470,202],[522,200]],8);
-/* the far shore: a corner of Milwaukee, with a ballpark in it */
-export const SHORE2=curve([[322,-396],[326,-362],[338,-326],[352,-288],[376,-258],[412,-244],[456,-240],[496,-246],[522,-250]],8);
-const POLY=[...SHORE,[1200,200],[1200,1200],[-1200,1200],[-1200,-1200],[38,-1200]];
-const POLY2=[...SHORE2,[1200,-250],[1200,-1200],[322,-1200]];
+export const SHORE=curve([[262,-396],[259,-360],[250,-318],[234,-276],[208,-244],[172,-231],[134,-227],[113,-217],[105,-200],[112,-160],[116,-134],[122,-122],[135,-117],[138,-105],[138,-79],[135,-67],[122,-62],[120,-48],[120,0],[120,60],[121,130],[127,165],[128,215],[134,248],[158,272],[194,274],[232,256],[280,233],[335,216],[400,207],[470,202],[522,200]],8);
+const POLY=[...SHORE,[1200,200],[1200,1200],[-1200,1200],[-1200,-1200],[262,-1200]];
 const inP=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
-export const inMke=(x,z)=>x>318&&z<-236&&inP(POLY2,x,z);
-export const onLand=(x,z)=>inP(POLY,x,z)||inMke(x,z);
-export const shoreSd=(x,z)=>(onLand(x,z)?1:-1)*Math.min(lineD(x,z,SHORE),x>180&&z<-90?lineD(x,z,SHORE2):1e9);
+export const onLand=(x,z)=>inP(POLY,x,z);
+/* Milwaukee: a headland up the same shore, just past the lakefront road. mkeE is how far inside its western edge you are */
+export const mkeE=(x,z)=>Math.min(x-104-(z+232)*.5,-222-z);
+export const inMke=(x,z)=>z<-222&&x<280&&mkeE(x,z)>0&&onLand(x,z);
+export const shoreSd=(x,z)=>(onLand(x,z)?1:-1)*lineD(x,z,SHORE);
 /* the harbour stops at the breakwaters; past them it is open lake */
 export const BREAK=[[[262,-58],[262,60]],[[257,-92],[232,-184]],[[257,92],[238,156]]];
 export const harborX=z=>z<-58?lerp(262,230,clamp((-58-z)/128,0,1)):z>60?lerp(262,236,clamp((z-60)/98,0,1)):262;
@@ -79,15 +78,15 @@ export const BALDY={x:424,z:288,r:82,h:63};
 /* how much this spot is sand sea: 0 none, 1 all. It has crept west into the South Side */
 export const duneK=(x,z)=>{if(z<196&&x<440||z<180)return 0;const z0=lerp(244,270,sm(16,38,x)*(1-sm(124,150,x)));return Math.max(sm(-92,-40,x)*sm(z0,z0+22,z),sm(176,212,x))};
 /* ---- the ballpark in Milwaukee: home plate at (x,z), centre field to the north ---- */
-export const BP={x:446,z:-286,y:6};
+export const BP={x:152,z:-286,y:6};
 const BPP=(()=>{const p=[];for(let i=0;i<=12;i++){const a=(45-i*7.5)*Math.PI/180,R=50+12*Math.pow(Math.cos(a*2),1);p.push([Math.sin(a)*R,-Math.cos(a)*R])}return[...p,[-39,-31],[-13,3],[-7,9],[7,9],[13,3],[39,-31]].map(q=>[q[0]+BP.x,q[1]+BP.z])})();
 export const bpFence=a=>50+12*Math.cos(clamp(a,-.785,.785)*2);
 /* distance outside the playing field, negative on the grass */
 export const bpD=(x,z)=>(inP(BPP,x,z)?-1:1)*lineD(x,z,[...BPP,BPP[0]]);
 export const bpDep=(x,z)=>lerp(22,12,sm(-18,-44,z-BP.z));
 export const bpGate=(x,z)=>Math.abs(x-BP.x)<4.5&&z>BP.z+6;
-export const inBP=(x,z,m=0)=>x>380&&x<512&&z>-372&&z<-246&&bpD(x,z)<bpDep(x,z)+m;
-export function bpH(x,z){if(x<380||x>512||z<-372||z>-246)return null;const d=bpD(x,z);if(d<0)return BP.y+.02;if(d>bpDep(x,z))return null;return bpGate(x,z)?BP.y+.02:BP.y+1.4+d*.62}
+export const inBP=(x,z,m=0)=>Math.abs(x-BP.x)<66&&z>-372&&z<-246&&bpD(x,z)<bpDep(x,z)+m;
+export function bpH(x,z){if(Math.abs(x-BP.x)>66||z<-372||z>-246)return null;const d=bpD(x,z);if(d<0)return BP.y+.02;if(d>bpDep(x,z))return null;return bpGate(x,z)?BP.y+.02:BP.y+1.4+d*.62}
 export const CORN=[{x0:-300,x1:-206,z0:-8,z1:78},{x0:-420,x1:-336,z0:14,z1:92},{x0:-300,x1:-212,z0:168,z1:240}];
 export const MAZE={x0:-292,x1:-216,z0:0,z1:70};
 /* ---- roads: kind 0 highway, 1 street ---- */
@@ -97,6 +96,7 @@ export const ROADS=[
  {n:'north',p:curve([[40,-352],[24,-296],[-30,-262],[-96,-266],[-160,-278],[-214,-290],[-262,-276],[-280,-210],[-286,-122]])},
  {n:'r66',p:curve([[-150,88],[-190,96],[-232,116],[-300,128],[-368,122],[-430,140],[-490,186],[-540,248]])},
  {n:'farm',p:curve([[-330,-116],[-318,-60],[-322,10],[-314,70],[-300,128]])},
+ {n:'mke',p:curve([[90,-232],[108,-234],[128,-242],[152,-244.5],[182,-245.5]])},
  {n:'south',p:curve([[-300,128],[-296,200],[-260,262],[-200,318],[-116,320],[-40,300],[4,272],[44,268]])},
 ];
 for(const x of SX){ROADS.push({n:'st',st:1,p:[[x,22],[x,148]]});ROADS.push({n:'st',st:1,p:[[x,-154],[x,x===4?-39:-21]]});if(x<20)ROADS.push({n:'st',st:1,p:[[x,-262],[x,-154]]})}
@@ -147,17 +147,19 @@ export const twoWay=k=>k[6]!=='dirt'&&k[6]!=='pier';
 /* floating ramps, two back to back: x, z of the ridge, heading, length of each side, height, half width */
 export const WRAMPS=[
  [84,1,1.5708,9,2.9,3.6],[4,-2,1.5708,9,2.9,3.6],[-34,3,-1.5708,9,2.9,3.6],[-68,62,3.1416,9,2.9,3.4],[-68,112,0,9,2.9,3.4],[-82,-54,.27,9,2.9,3.4],[-92.5,-90,3.24,9,2.9,3.4],[-117,-204,.2,9,2.9,3.4],
- [166,-76,1.57,10,3.3,4.4],[176,40,0,10,3.3,4.4],[206,-128,2.4,10,3.3,4.4],[226,72,1.1,10,3.3,4.4],[196,-52,-.6,10,3.3,4.4],
+ [222,-86,1.57,10,3.3,4.4],[176,40,0,10,3.3,4.4],[206,-128,2.4,10,3.3,4.4],[226,72,1.1,10,3.3,4.4],[196,-52,-.6,10,3.3,4.4],
  [312,-128,-1.2,14,4.2,6.4],[318,72,-1.57,14,4.2,6.4],[330,-196,.5,14,4.2,6.4],[470,96,.9,14,4.2,6.4],
  [-52,-346,1.57,11,3.4,4.6],[-28,-342,.2,11,3.4,4.6],[-112,-324,1.4,11,3.4,4.6],[-146,-352,.7,11,3.4,4.6],[-206,-336,1.5,11,3.4,4.6],[-200,-362,-.8,10,3.3,4.4],[-292,-318,.1,11,3.4,4.6],[-296,-352,1.4,11,3.4,4.6],
  [-446,-166,.1,10,3.2,4.2],[-468,-232,3.0,10,3.2,4.2],
 ];
-export const PADS=[{x:218,z:-27,n:'Navy Pier'},{x:12.5,z:-24.5,n:'Marina City',roof:1},{x:-35,z:100,n:'Willis Tower',roof:1},{x:98,z:139,n:'Grant Park'},{x:163,z:226,n:'Meigs Field'},{x:119,z:192,n:'Soldier Field'},{x:86,z:-166,n:'Lincoln Park'},{x:-107,z:26,n:'West Loop',roof:1},{x:-430,z:-96,n:'Devil’s Lake'},{x:-66,z:-290,n:'Chain O’ Lakes'},{x:288,z:350,n:'Indiana Dunes'},{x:398,z:-262,n:'Milwaukee'},{x:20,z:262,n:'South Side'},{x:-226,z:134,n:'Route 66'},{x:44,z:-120,n:'875 North Michigan',roof:1}];
+export const PADS=[{x:218,z:-27,n:'Navy Pier'},{x:12.5,z:-24.5,n:'Marina City',roof:1},{x:-35,z:100,n:'Willis Tower',roof:1},{x:98,z:139,n:'Grant Park'},{x:163,z:226,n:'Meigs Field'},{x:119,z:192,n:'Soldier Field'},{x:86,z:-166,n:'Lincoln Park'},{x:-107,z:26,n:'West Loop',roof:1},{x:-430,z:-96,n:'Devil’s Lake'},{x:-66,z:-290,n:'Chain O’ Lakes'},{x:288,z:350,n:'Indiana Dunes'},{x:106,z:-258,n:'Milwaukee'},{x:20,z:262,n:'South Side'},{x:-226,z:134,n:'Route 66'},{x:44,z:-120,n:'875 North Michigan',roof:1}];
 /* four red stars hang in the sky, a flag to fly through */
 export const STARS=[[-6,212,92],[8,168,112],[24,124,130],[42,82,146]];
 export const LADLE={x:74,z:62};
 /* thirteen friendship bracelets */
 export const BANDS=[[-9,-32,'cob'],[88,112,0],[92,45,0],[150,-27,0],[190,170,0],[-49.6,-120,'L'],[-20,16,0],[34,-206,0],[-9,-249,0],[-503,-196,0],[-128,-348,0],[424,288,0],[-254,34,0]];
+/* the sailing club's dock, off the end of the concrete beach */
+export const DOCK={x0:136.5,x1:152,z0:-77.3,z1:-74.7,y:1.2};
 /* a house on the North Shore where somebody is definitely home */
 export const HOUSE={x:47,z:-306};
 export const SHELL={x:92,z:55.6};
@@ -168,9 +170,10 @@ export const SPOTS=[
  {n:'Millennium Park',s:'The symphony is rehearsing',l:[94,46],x:60,z:47,yaw:-1.9,k:'city'},
  {n:'The Ages Tour',s:'Soldier Field, sold out',l:[-66,8],x:78,z:246,yaw:0,k:'stad'},
  {n:'Navy Pier',s:'Stroll out to the helicopter',l:[34,20],x:196,z:-24,yaw:-1.5708,k:'pier'},
- {n:'Concrete Beach',s:'Sun, steps, big ramp',l:[74,-18],x:121,z:-92,yaw:-1.5708,k:'city'},
- {n:'Party Yacht',s:'Big swells past the harbor',l:[86,-6],x:296,z:-60,yaw:-1.5708,k:'lake'},
- {n:'Milwaukee',s:'Champions, and a home run derby',l:[-10,20],x:446,z:-296,yaw:0,k:'mke'},
+ {n:'Concrete Beach',s:'Sun, steps, big ramp',l:[40,-46],x:121,z:-92,yaw:-1.5708,k:'city'},
+ {n:'Sailing Dock',s:'Club dinghies off the beach',l:[96,-4],x:158,z:-76,yaw:-1.35,k:'lake',boat:'tech'},
+ {n:'Party Yacht',s:'Big swells past the harbor',l:[96,30],x:296,z:-60,yaw:-1.5708,k:'lake'},
+ {n:'Milwaukee',s:'Champions, and a home run derby',l:[30,20],x:152,z:-296,yaw:0,k:'mke'},
  {n:'Lincoln Park',s:'RC car versus dogs',l:[-22,-4],x:40,z:-226,yaw:.4,k:'park'},
  {n:'The L',s:'Up the ramp at Addison',l:[-76,0],x:-53.4,z:-126,yaw:0,k:'city'},
  {n:'Devil’s Lake',s:'Learn to sail, then cliff dive',l:[0,84],x:-458,z:-140,yaw:0,k:'devil'},
