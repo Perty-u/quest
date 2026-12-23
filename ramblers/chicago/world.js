@@ -159,8 +159,8 @@ for(const t of tiles){let n=0;for(const p of t.props)n+=kinds[p.k].lo.p.length/3
 /* which tiles are close enough for the good trees */
 const TWX=TCX*CELL/2,TWZ=TCZ*CELL/2,rectD=(t,x,z)=>Math.hypot(Math.max(0,Math.abs(x-t.cx)-TWX),Math.max(0,Math.abs(z-t.cz)-TWZ));
 const IM=new THREE.Matrix4(),IQ=new THREE.Quaternion(),IY=new THREE.Vector3(0,1,0),IP=new THREE.Vector3(),IS=new THREE.Vector3(),IC=new THREE.Color();
-export const lodCfg={near:46,mid:210,far:900};
-export function lod(x,z){let key='';for(const t of tiles){const d=rectD(t,x,z),n=d<(t.near?lodCfg.near+10:lodCfg.near),vis=d<lodCfg.far;/* the land itself is always there; only plants stop */if(n!==t.near){t.near=n;if(!n&&t.worn&&t.far)wearFar(t)}if(n)key+=t.i+',';if(t.lod.length){const l=d<34?0:d<lodCfg.mid?(t.top>40&&d<90?0:1):2;for(let k=0;k<3;k++)t.lod[k].visible=k===l}if(t.far){t.far.visible=vis&&!n;const q=thinK*(d<380?1:d<620?.6:.38);if(t.dk!==q&&!n){t.dk=q;t.far.geometry.setDrawRange(0,q>=1?Infinity:t.marks[t.cut(q)])}}if(t.still)t.still.visible=d<lodCfg.far*1.25}
+export const lodCfg={near:46,mid:210,far:1500};
+export function lod(x,z){let key='';for(const t of tiles){const d=rectD(t,x,z),n=d<(t.near?lodCfg.near+10:lodCfg.near),vis=d<lodCfg.far;/* the land itself is always there; only plants stop */if(n!==t.near){t.near=n;if(!n&&t.worn&&t.far)wearFar(t)}if(n)key+=t.i+',';if(t.lod.length){const l=d<34?0:d<lodCfg.mid?(t.top>40&&d<90?0:1):2;for(let k=0;k<3;k++)t.lod[k].visible=k===l}if(t.far){t.far.visible=vis&&!n;const q=thinK*(d<520?1:d<850?.65:.45);if(t.dk!==q&&!n){t.dk=q;t.far.geometry.setDrawRange(0,q>=1?Infinity:t.marks[t.cut(q)])}}if(t.still)t.still.visible=d<lodCfg.far*1.25}
  if(key!==nearKey){nearKey=key;const n=kinds.map(()=>0);for(const t of tiles)if(t.near)for(let q=0,Q=thinK>=1||!t.cut?t.props.length:t.cut(thinK);q<Q;q++){const p=t.props[q],K=kinds[p.k];if(n[p.k]>=K.cap)continue;const i=n[p.k]++;p.i=i;p.key=key;K.mesh.setMatrixAt(i,p.k===CORNK?cornM(p):IM.compose(IP.set(p.x,p.y,p.z),IQ.setFromAxisAngle(IY,p.r),IS.setScalar(p.s)));const T=TINT[K.name]?TINT[K.name][p.c]:null,v=.9+.2*((p.r*7)%1);K.mesh.setColorAt(i,T?IC.setRGB(T[0]*v,T[1]*v,T[2]*v):IC.setRGB(v,v,v*.97))}
   kinds.forEach((K,i)=>{K.mesh.count=n[i];K.mesh.instanceMatrix.needsUpdate=true;K.mesh.instanceColor.needsUpdate=true})}}
 
@@ -233,7 +233,7 @@ L.COBS.forEach(([x,z],ci)=>{const g=winGeo.part(9),cc=0xe6dccb,cs=0xc9bdaa,{r0,r
  for(let k=0;k<16;k++){const a=k/16*6.2832+.196;g.box(.45,rampTop-Y+2,.45,cs,x+Math.cos(a)*(r1+.15),(Y+rampTop+2)/2,z+Math.sin(a)*(r1+.15),0,-a)}
  g.cyl(r1-1,r1-1,1.6,0x6a6470,x,rampTop+1,z,0,0,24);
  winGeo.part(0).cyl(6.9,6.9,top-rampTop-2,0x4a4654,x,(top+rampTop+2)/2,z,0,0,16);winGeo.part(9);
- for(let y=rampTop+2.4;y<top-1;y+=2.15)for(let k=0;k<16;k++){const a=(k+(0))/16*6.2832,px=x+Math.cos(a)*7.05,pz=z+Math.sin(a)*7.05;g.cyl(1.55,1.55,.34,cc,px,y,pz,0,0,9,-a);g.cyl(1.58,1.58,.10,cs,px,y+.86,pz,0,0,9,-a);if((k*7+(y*3|0))%11===0)glowGeo.ball(.18,0xffd98a,x+Math.cos(a)*8.3,y+.6,z+Math.sin(a)*8.3,1,1,1,5)}
+ for(let y=rampTop+2.4;y<top-1;y+=2.15){const N=48,at_=(i,yy,r)=>{const a=i/N*6.2832,q=r??7+1.55*Math.pow(Math.abs(Math.sin(a*8)),.55);return[x+Math.cos(a)*q,yy,z+Math.sin(a)*q]};for(let i=0;i<N;i++){const j=i+1,am=(i+.5)/N*6.2832,out=[Math.cos(am),0,Math.sin(am)];g.quad(at_(i,y-.17),at_(j,y-.17),at_(j,y+.17),at_(i,y+.17),cc,out);g.quad(at_(i,y+.17,6.8),at_(i,y+.17),at_(j,y+.17),at_(j,y+.17,6.8),cc,[0,1,0]);g.quad(at_(i,y-.17,6.8),at_(j,y-.17,6.8),at_(j,y-.17),at_(i,y-.17),cs,[0,-1,0]);g.quad(at_(i,y+.78),at_(j,y+.78),at_(j,y+.94),at_(i,y+.94),cs,out)}for(let k=0;k<16;k++)if((k*7+(y*3|0))%11===0){const a=k/16*6.2832;glowGeo.ball(.18,0xffd98a,x+Math.cos(a)*8.3,y+.6,z+Math.sin(a)*8.3,1,1,1,4)}}
  g.cyl(8.5,8.5,.6,cs,x,top-.3,z,0,0,24);post(x,z,8.7,top-.9,{bot:rampTop-.6,roof:top});if(!ci){g.cyl(3.2,3.2,5,cc,x,top+2.5,z,0,0,14);g.cyl(3.5,3.5,.5,cs,x,top+5,z,0,0,14);post(x,z,3.2,top+5,{bot:top-1})}});
 sign('MARINA CITY',2.5,-15,0,{y:6.7,w:6});
 /* ---- the Merchandise Mart ---- */
@@ -563,9 +563,10 @@ export const BPARK=(()=>{const B=L.BP,Y0=B.y,g=winGeo.part(9),P=(u,v,h=0)=>[B.x+
  /* dugouts, the net behind the plate */
  for(const s of[-1,1]){const p=P(s*16.5,2.4,1);g.box(9,2,2.6,0x2f5f4f,p[0],p[1],p[2],0,s*.86);g.box(9.4,.2,3,NV,p[0],p[1]+1.1,p[2],0,s*.86)}
  for(let i=0;i<=12;i++)g.rod(P(-8+i*1.33,9.1,1.4),P(-8+i*1.33,9.1,7),.02,0xe9edf0,.02,3);for(let i=0;i<6;i++)g.rod(P(-8,9.1,2+i),P(8,9.1,2+i),.02,0xe9edf0,.02,3);
- /* the fan-shaped roof, folded open along both lines */
- for(const s of[-1,1])for(let q=0;q<3;q++){const a0=s*(.72+q*.13),a1=s*(1.02+q*.13),f=(a,t)=>{const r=12+t*64;return P(Math.sin(a)*r,20-Math.cos(a)*r,27+q*1.7+11*Math.sin(Math.PI*Math.min(1,t*1.02)))},m=12,c=[0xe9eef0,0xd6dee2,0xc3ced4][q];
-  for(let i=0;i<m;i++){const A=f(a0,i/m),b=f(a1,i/m),d=f(a1,(i+1)/m),e=f(a0,(i+1)/m);g.quad(A,b,d,e,c,UP);g.quad(e,d,b,A,0x8f9ca4,[0,-1,0]);for(const[p,w]of[[A,e],[b,d]]){g.rod(p,w,.3,0x2f6f5f,.3,4);const lo=[p[0],p[1]-1.8,p[2]],l2=[w[0],w[1]-1.8,w[2]];g.rod(lo,l2,.18,0x2f6f5f,.18,4);g.rod(i%2?lo:p,i%2?w:l2,.13,0x2f6f5f,.13,3)}if(i%2)glowGeo.ball(.3,0xfff6da,A[0],A[1]-2.1,A[2],1,1,1,5)}}
+ /* the fan-shaped roof, folded back over the stands: every panel stands on the outer wall, and two arches span wall to wall */
+ {const rim=k=>{const q=outr[k],h=Y0+1.4+L.bpDep(q[0],q[1])*.62+3.2;return[q[0],h,q[1]]},tip=(k,f,up)=>{const q=outr[k],i=inn[k],p=rim(k);return[lerp(q[0],i[0],f),p[1]+up,lerp(q[1],i[1],f)]};
+  for(let k=0;k<n;k+=3){const k2=Math.min(n,k+3),off=Math.abs(k-n/2)/n;if(outr[k][1]<B.z-30||off<.035)continue;const leaf=Math.floor(off*14)%3,up=2.6+leaf*.8,c=[0xe9eef0,0xd6dee2,0xc3ced4][leaf],A=rim(k),C2=rim(k2),D=tip(k2,.5,up),E=tip(k,.5,up);g.quad(A,C2,D,E,c,UP);g.quad(E,D,C2,A,0x8f9ca4,[0,-1,0]);g.rod(A,E,.22,0x2f6f5f,.22,4);g.rod(E,D,.18,0x2f6f5f,.18,4)}
+  for(const[f,h]of[[.34,13],[.42,17]]){const i=Math.round(n*f),A=rim(i),Z=rim(n-i),m=16,pt=(t,dy)=>[lerp(A[0],Z[0],t),lerp(A[1],Z[1],t)+Math.sin(t*3.1416)*h+dy,lerp(A[2],Z[2],t)];for(let j=0;j<m;j++){const a=j/m,b2=(j+1)/m;g.rod(pt(a,0),pt(b2,0),.42,0x2f6f5f,.42,5);g.rod(pt(a,-1.8*Math.sin(a*3.1416)),pt(b2,-1.8*Math.sin(b2*3.1416)),.22,0x2f6f5f,.22,4);g.rod(pt(a,0),pt(b2,-1.8*Math.sin(b2*3.1416)),.13,0x2f6f5f,.13,3);if(j%2)glowGeo.ball(.3,0xfff6da,...pt(a,-2.2*Math.sin(a*3.1416)-.4),1,1,1,4)}for(const E of[A,Z])g.rod([E[0],Y0,E[2]],E,.7,0x2f6f5f,.55,6)}}
  /* the way in, and a clock tower */
  {const v=30.5;for(const s of[-1,1])g.box(2,10,3,BR,...P(s*5.6,v,5));for(let i=0;i<10;i++){const e=t=>P(-4.7*Math.cos(t*3.1416),v+1.55,10+Math.sin(t*3.1416)*3.2);g.rod(e(i/10),e((i+1)/10),.45,LS,.45,5)}g.box(13.4,3.4,3,BR2,...P(0,v,15.4));g.box(14,.5,3.4,LS,...P(0,v,17.3));sign('MILWAUKEE BALLPARK',B.x,B.z+v+1.66,0,{y:Y0+14.3,w:12,ht:2.2,neon:1,free:1});
   for(const s of[-1,1])block(B.x+s*5.6-1,B.x+s*5.6+1,B.z+v-1.5,B.z+v+1.5,Y0+17);
@@ -603,8 +604,8 @@ export const rain=(()=>{const n=520,g=new THREE.InstancedBufferGeometry();g.setA
   const g=at(s.x,s.z);g.box(w+.2,h+.2,.12,s.neon?0x3a3444:0x7a5442,s.x,y+h/2,s.z,0,s.yaw);if(!s.free)for(const q of[-1,1])g.box(.2,y-land(s.x,s.z)+.5,.2,0x7a5442,s.x+fx*q*w*.36,(y+land(s.x,s.z))/2,s.z+fz*q*w*.36)});
  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.NoColorSpace;t.anisotropy=4;t.flipY=false;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setIndex(ix);
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...U,uS:{value:t}},vertexShader:'varying vec2 vU;varying vec3 vW;void main(){vU=uv;vW=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:GLSL+'uniform sampler2D uS;varying vec2 vU;varying vec3 vW;void main(){gl_FragColor=vec4(mist(texture2D(uS,vU).rgb*mix(1.,.72,uNight),vW),1.);}'}));m.frustumCulled=false;scene.add(m)}
-{const b=winGeo.build(true),m=new THREE.Mesh(b,winMat);m.frustumCulled=false;scene.add(m)}
-{const m=new THREE.Mesh(glowGeo.build(),ink({glow:.85}));m.frustumCulled=false;scene.add(m)}
+const blocksOf=(src,mat,rig)=>{const cut=new Map(),P=src.p;for(let i=0;i<P.length;i+=9){const k=Math.floor((P[i]+P[i+3]+P[i+6])/390)+','+Math.floor((P[i+2]+P[i+5]+P[i+8])/390);let g=cut.get(k);if(!g)cut.set(k,g=new Geo());for(let j=0;j<9;j++){g.p.push(P[i+j]);g.n.push(src.n[i+j]);g.c.push(src.c[i+j])}for(let j=0;j<3;j++)g.b.push(src.b[i/3+j])}for(const g of cut.values()){const m=new THREE.Mesh(g.build(rig),mat);m.matrixAutoUpdate=false;scene.add(m)}};
+blocksOf(winGeo,winMat,true);blocksOf(glowGeo,ink({glow:.85}));
 export const winTris=winGeo.tris;
 for(const[t,g]of stillGeo){if(!g.p.length)continue;t.still=new THREE.Mesh(g.build(),farMat);t.still.matrixAutoUpdate=false;scene.add(t.still)}
 export const stillTris=[...stillGeo.values()].reduce((a,g)=>a+g.tris,0);

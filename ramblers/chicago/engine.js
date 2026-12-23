@@ -9,7 +9,7 @@ export const U={
  uSky0:{value:new THREE.Color()},uSky1:{value:new THREE.Color()},uSky2:{value:new THREE.Color()},
  uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uShade:{value:new THREE.Color()},uLight:{value:new THREE.Color()},
  uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},
- uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uPa:{value:new THREE.Vector3()},uPb:{value:new THREE.Vector3()},uSunV:{value:new THREE.Vector3(...SUN)},uLay:{value:0},uSea:{value:1},uCalm:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
+ uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uLift:{value:.45},uPa:{value:new THREE.Vector3()},uPb:{value:new THREE.Vector3()},uSunV:{value:new THREE.Vector3(...SUN)},uLay:{value:0},uSea:{value:1},uCalm:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
 };
 /* a small tiling texture: R soft blotches, G vertical strokes, B fine grain */
 {const S=256,d=new Uint8Array(S*S*4),h=(x,y,p,s)=>{x=((x%p)+p)%p;y=((y%p)+p)%p;let n=x*374761393+y*668265263+s*144269;n=(n^(n>>>13))*1274126177;n=n^(n>>>16);return(n>>>0)/4294967296};
@@ -21,7 +21,7 @@ export const U={
  const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;U.uNoise.value=t}
 
 const GU=`
-uniform vec3 uSunV;uniform float uSea,uCalm,uLay,uCut,uT,uWet,uBow,uStar,uNight,uGreen,uBeat;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
+uniform vec3 uSunV;uniform float uSea,uCalm,uLay,uCut,uLift,uT,uWet,uBow,uStar,uNight,uGreen,uBeat;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
 `;
 export const GLSL=GU+`uniform vec3 uPa,uPb;
 /* how far a point sits from the way you came and the way you can go, as seen from the eye; 99 if it hides none of it */
@@ -87,7 +87,7 @@ uniform float uGlow;uniform vec3 uTint;
 void main(){vec3 n=normalize(vN);
  #ifdef CUT
  /* only when something really hides you (uCut, worked out in the game) does it open up, and only just enough to see you through */
- if(uCut>.05){float q=way(vW,.45)/uCut;if(q<1.&&q<.80+.20*fract(52.98*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.0671,.00584)))))discard;}
+ if(uCut>.05){float q=way(vW,uLift)/uCut;if(q<1.&&q<.80+.20*fract(52.98*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.0671,.00584)))))discard;}
  #endif
  #ifdef HULL
   gl_FragColor=vec4(mist(uShade*.30,vW),1.);
