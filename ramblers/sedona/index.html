@@ -248,7 +248,7 @@ const BELL={x:-46,z:58,r:29,h:30};
 /* Airport Mesa, Cathedral Rock's saddle and Merry-Go-Round Rock */
 const KNOBS=[[-62,-64,17,7],[-156,48,20,8],[142,-44,13,17],[CHICK.x,CHICK.z,CHICK.r,CHICK.h]];
 /* vortex sites */
-const VORTEX=[{n:'Airport Mesa',x:-62,z:-64},{n:'Red Rock Crossing',x:-156,z:47},{n:'Bell Rock',x:-46,z:36},{n:'Boynton Canyon',x:-222,z:-62}];
+const VORTEX=[{n:'Airport Mesa',x:-62,z:-64},{n:'Cathedral Rock',x:-156,z:47},{n:'Bell Rock',x:-46,z:36},{n:'Boynton Canyon',x:-222,z:-62}];
 /* red buttes standing back from the walls: x, z, radius, height */
 const PEAKS=[[-262,-132,20,88],[-206,-140,14,108],[-120,-138,24,80],[-30,-130,14,102],[60,-150,22,96],[180,-146,30,84],[-150,142,22,80],[-80,140,16,94],[20,152,26,82],[130,156,18,96],[262,128,26,88]];
 const CLIMBS=[
@@ -569,9 +569,10 @@ for(const a of ARCHES){const[[x0,z0],[x1,z1]]=archFeet(a),g0=height(x0,z0),g1=he
   for(let i=0;i<N;i++)for(let j=0;j<M;j++){const p=i*(M+1)+j,q=p+M+1;idx.push(p,q,p+1,p+1,q,q+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);const fg=g.toNonIndexed();fg.computeVertexNormals();scene.add(new THREE.Mesh(fg,cutify(std({vertexColors:true,side:THREE.DoubleSide}))));
   for(const[x,z]of archFeet(a))solid.push([x,z,a.r*1.7])}
-/* Mitten Ridge and other hoodoos */
+/* Cathedral Rock's spires, Mitten Ridge and other hoodoos */
 function hoodoo(x,z,h,w,cap){const y=height(x,z)-.5,cols=[0xb4502e,0xcf6f42,0xa8432c,0xe6b48a];let t=0,i=0;while(t<h){const d=Math.min(h-t,h/6+noise(x+i,z)*h/8),k=w*(1-.55*t/h)*(.82+noise(i*3.7,x)*.4),m=cyl(k*.85,k,d,7,cols[i%4]);m.position.set(x,y+t+d/2,z);m.rotation.y=i;world.add(m);t+=d;i++}
   if(cap){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(w*1.25,0),std({color:0xc56a42}));b.position.set(x,y+h+w*.75,z);b.scale.set(1.25,.85,1);b.rotation.set(.2,.7,.1);world.add(b)}solid.push([x,z,w*1.1])}
+for(const[x,z,h,w]of[[-164,45,20,3],[-159,47,14,1.6],[-149,46,23,2.8],[-145,49,15,2],[-168,49,11,2.2]])hoodoo(x,z,h,w,false);
 {const r=mulberry32(12);for(let i=0;i<30;i++){const x=i<14?-255+r()*60:i<22?190+r()*60:-20+r()*60,z=i<14?86+r()*16:i<22?-96-r()*30:-90-r()*8;if(pathD(x,z)<6||roadInfo(x,z).d<8||onPipe(x,z))continue;hoodoo(x,z,6+r()*13,1+r()*1.4,r()<.2)}
  for(const[x,z]of[[128,-58],[156,-60],[-86,-84],[-92,-80],[40,-84]])if(pathD(x,z)>5)hoodoo(x,z,9+r()*8,1.4+r(),r()<.5)}
 /* the San Francisco Peaks far to the north, snow on top */
@@ -603,10 +604,6 @@ function artTex(seed){const c=document.createElement('canvas');c.width=384;c.hei
 ART.forEach(([x,z],i)=>{const y=height(x,z),g=new THREE.Group();g.position.set(x,y,z-3);g.add(box(7.4,5,1.4,0x8f442c,0,2.1,-.75));
   for(const[bx,bs]of[[-3.9,1.4],[3.9,1.7]]){const b=new THREE.Mesh(new THREE.DodecahedronGeometry(bs,0),std({color:0xa8502f}));b.position.set(bx,bs*.6,-.6);g.add(b)}
   const p=new THREE.Mesh(new THREE.PlaneGeometry(6.4,4.2),new THREE.MeshLambertMaterial({map:artTex(31+i*7)}));p.position.set(0,2.4,.0);g.add(p);scene.add(g);solid.push([x,z-3.6,3])});
-/* the chapel on its rock: tall cross, big window */
-{const{x,z}=CHAPEL,y=height(x,z);const ped=cyl(5,7,6,7,0xb4532f);ped.position.set(x,y+2.6,z);world.add(ped);
-  for(const s of[-1,1]){const w=box(1,9,7,0xd8c8b0,x+s*2.6,y+10,z);w.rotation.z=s*.07;world.add(w)}
-  world.add(box(4.6,8,.2,0x38485a,x,y+9.6,z-3.2),box(.5,11,.5,0xefe6d6,x,y+11,z-3.5),box(3.6,.5,.5,0xefe6d6,x,y+13.6,z-3.5),box(6.4,.4,7.4,0xc9b59a,x,y+14.6,z));solid.push([x,z,6.5])}
 /* the White Line itself */
 {const N=90,pos=[],col=[],idx=[],c=new THREE.Color();
   const rows=[[-1.5,0,0xc77448],[-.5,0,0xc77448],[-.5,0,0xfbf4e2],[.9,0,0xfbf4e2],[.9,0,0xc77448],[2.2,0,0xc77448],[2.2,-1.4,0x8f4630],[-1.5,-1.4,0x8f4630]],M=rows.length;
@@ -660,7 +657,7 @@ function camp(x,z,col){const y=height(x,z),t=new THREE.Mesh(new THREE.ConeGeomet
   const f=new THREE.Mesh(new THREE.ConeGeometry(.45,1.1,6),new THREE.MeshBasicMaterial({color:0xffa52e}));f.position.set(x,y+.55,z);scene.add(f);fires.push(f)}
 camp(-236,76,0x2f9be0);camp(-192,70,0xf2c14e);camp(-92,48,0xe8632c);camp(64,-42,0x56a63a);camp(150,90,0x9a45c4);
 sign('SCHNEBLY HILL',64,-44,'#8a4a2a');sign('HANGOVER',266,-58,'#8a5a30');sign('COW PIES',92,-33,'#9c4f34');sign('BROKEN ARROW',78,42,'#b4502f');sign('SUBMARINE ROCK',128,74,'#b4502f');sign("DEVIL'S STAIRCASE",94,40,'#b4502f');sign("DEVIL'S DINING ROOM",194,38,'#b4502f');
-sign('CHICKEN POINT',196,86,'#8a4a2a');sign('THE WHITE LINE',238,86,'#6d5a3a');sign('BELL ROCK',-14,66,'#9c4f34');sign('COURTHOUSE BUTTE',58,76,'#9c4f34');sign("DEVIL'S BRIDGE",-132,-60,'#9c4f34');sign('BOYNTON CANYON',-238,-52,'#6d5a3a');
+sign('CHICKEN POINT',196,86,'#8a4a2a');sign('THE WHITE LINE',238,86,'#6d5a3a');sign('BELL ROCK',-14,66,'#9c4f34');sign('CATHEDRAL ROCK',-134,58,'#9c4f34');sign('COURTHOUSE BUTTE',58,76,'#9c4f34');sign("DEVIL'S BRIDGE",-132,-60,'#9c4f34');sign('BOYNTON CANYON',-238,-52,'#6d5a3a');
 sign('AIRPORT MESA',-42,-56,'#8a5a30');sign('SLIDE ROCK',-182,rz(-182)+15,'#1f6f8b');sign('GRASSHOPPER POINT',24,rz(24)-19,'#1f6f8b');sign('ECSTATIC DANCE',-196,48,'#7a3a8a');
 /* climbers camped on the wall in porta-ledges, and a few on the ropes */
 const climbers=[];
