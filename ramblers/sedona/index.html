@@ -1230,10 +1230,10 @@ function animate(dt){
 const camT=new THREE.Vector3(),camP=new THREE.Vector3();let camInit=false;
 /* how far back the flat-screen camera sits; phones start pulled back. Upright screens also get a wider lens */
 const ZOOMS=[['Close',1],['Mid',1.7],['Far',2.7],['Map',4.6]];
-let zoomI=matchMedia('(pointer:coarse)').matches?1:0;try{const z=localStorage.getItem('ramblerszoom');if(z!==null&&ZOOMS[+z])zoomI=+z}catch(e){}
+let zoomI=1; /* every game opens at Mid */
 function lens(){camera.fov=innerWidth<innerHeight?66:52;camera.updateProjectionMatrix()}
 const zoomLabel=()=>$('zoombtn').textContent='Zoom: '+ZOOMS[zoomI][0];
-$('zoombtn').onclick=()=>{zoomI=(zoomI+1)%ZOOMS.length;try{localStorage.setItem('ramblerszoom',zoomI)}catch(e){}zoomLabel()};
+$('zoombtn').onclick=()=>{zoomI=(zoomI+1)%ZOOMS.lengthzoomLabel()};
 zoomLabel();lens();
 let chase=true,handT=-9,backT=0,swing=0,pull=0;try{chase=localStorage.getItem('ramblerscam')!=='free'}catch(e){}
 const camLabel=()=>$('cambtn').textContent='Camera: '+(chase?'Follow':'Free');

@@ -22,10 +22,11 @@ canvas{display:block}
 #travel[hidden]{display:none}
 #travel{z-index:5}
 #zoombtn{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top));padding:11px 14px;border:0;font:700 14px Outfit,sans-serif;min-width:92px}
+#cambtn{position:fixed;right:12px;top:calc(112px + env(safe-area-inset-top));padding:11px 14px;border:0;font:700 14px Outfit,sans-serif;min-width:92px}
 #travel small{display:block;font-weight:500;font-size:12px;opacity:.75}
 #banner{position:fixed;left:50%;top:12%;transform:translate(-50%,0);text-align:center;color:#fff;font-weight:800;font-size:34px;text-shadow:0 2px 14px rgba(0,0,0,.45);pointer-events:none;opacity:0;transition:opacity .5s;white-space:nowrap}
 #banner small{display:block;font-size:14px;font-weight:700}
-#toast{position:fixed;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);padding:9px 14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;top:calc(164px + env(safe-area-inset-top));transform:translateX(-50%);padding:9px 14px;font-weight:700;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 #btns{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:10px}
 .b{width:78px;height:78px;border-radius:50%;border:3px solid rgba(255,255,255,.85);color:#fff;font:800 15px Outfit,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.25);touch-action:none}
 .b:active,.b.on{transform:scale(.94);filter:brightness(1.15)}
@@ -48,6 +49,7 @@ canvas{display:block}
 <button id="mapbtn" class="card">Travel</button>
 <div id="travel" class="card" hidden></div>
 <button id="zoombtn" class="card">Zoom</button>
+<button id="cambtn" class="card">Camera</button>
 <div id="banner"></div>
 <div id="toast" class="card"></div>
 <div id="help" class="card">Drag left side to move<br>Drag right side to look<br>Tap Jump again in the air to trick</div>
@@ -908,7 +910,7 @@ const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{wake();$('travel').hidden=true;try{el.setPointerCapture(e.pointerId)}catch(_){}
   if(!joy&&e.clientX<innerWidth*.55){joy={id:e.pointerId,x:e.clientX,y:e.clientY};$('stick').style.cssText=`display:block;left:${joy.x}px;top:${joy.y}px`}else if(!look)look={id:e.pointerId,x:e.clientX,y:e.clientY}});
 el.addEventListener('pointermove',e=>{if(joy&&e.pointerId===joy.id){let dx=(e.clientX-joy.x)/50,dy=(e.clientY-joy.y)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}input.x=dx;input.y=dy;$('stick').firstChild.style.transform=`translate(${dx*36}px,${dy*36}px)`}
-  else if(look&&e.pointerId===look.id){camYaw-=(e.clientX-look.x)*.007;camPitch=clamp(camPitch+(e.clientY-look.y)*.004,.12,1.15);look.x=e.clientX;look.y=e.clientY;look.t=S.t}});
+  else if(look&&e.pointerId===look.id){camYaw-=(e.clientX-look.x)*.007;camPitch=clamp(camPitch+(e.clientY-look.y)*.004,.12,1.15);look.x=e.clientX;look.y=e.clientY;look.t=handT=S.t}});
 const lift=e=>{if(joy&&e.pointerId===joy.id){joy=null;input.x=input.y=0;$('stick').style.display='none';$('stick').firstChild.style.transform=''}if(look&&e.pointerId===look.id)look=null};
 el.addEventListener('pointerup',lift);el.addEventListener('pointercancel',lift);
 el.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.02,9,40)},{passive:true});
@@ -946,7 +948,7 @@ function pipeStep(dt){const P=S.pipe,q=P.q,g=gravity(),tx=-q.nz,tz=q.nx,dirA=q.s
   S.phase+=Math.abs(P.vs)*dt*.8}
 function step(dt){S.t+=dt;
   const kx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
-  if(keys.KeyQ)camYaw+=2*dt;if(keys.KeyR)camYaw-=2*dt;
+  if(keys.KeyQ||keys.KeyR)handT=S.t;if(keys.KeyQ)camYaw+=2*dt;if(keys.KeyR)camYaw-=2*dt;
   let ix=input.x+kx,iy=input.y+ky;let mag=Math.min(1,Math.hypot(ix,iy)),boost=boostHeld||input.boost||keys.ShiftLeft;
   S.cool-=dt;S.boostT-=dt;
   S.pipeT-=dt;
@@ -1119,15 +1121,29 @@ function animate(dt){
 const camT=new THREE.Vector3(),camP=new THREE.Vector3();let camInit=false;
 /* how far back the flat-screen camera sits; phones start pulled back. Upright screens also get a wider lens */
 const ZOOMS=[['Close',1],['Mid',1.7],['Far',2.7],['Map',4.6]];
-let zoomI=matchMedia('(pointer:coarse)').matches?1:0;try{const z=localStorage.getItem('ramblerszoom');if(z!==null&&ZOOMS[+z])zoomI=+z}catch(e){}
+let zoomI=1; /* every game opens at Mid */
 function lens(){camera.fov=innerWidth<innerHeight?66:52;camera.updateProjectionMatrix()}
 const zoomLabel=()=>$('zoombtn').textContent='Zoom: '+ZOOMS[zoomI][0];
-$('zoombtn').onclick=()=>{zoomI=(zoomI+1)%ZOOMS.length;try{localStorage.setItem('ramblerszoom',zoomI)}catch(e){}zoomLabel()};
+$('zoombtn').onclick=()=>{zoomI=(zoomI+1)%ZOOMS.lengthzoomLabel()};
 zoomLabel();lens();
+let chase=true,handT=-9,backT=0,swing=0,pull=0;try{chase=localStorage.getItem('ramblerscam')!=='free'}catch(e){}
+const camLabel=()=>$('cambtn').textContent='Camera: '+(chase?'Follow':'Free');
+$('cambtn').onclick=()=>{chase=!chase;handT=-9;try{localStorage.setItem('ramblerscam',chase?'follow':'free')}catch(e){}camLabel()};
+camLabel();
+/* lazy chase: eases round behind you. Holds still on foot, in the air, on quarter pipes and walls, and for a few seconds after you move the view yourself */
+function chaseCam(dt){const d=wrap(S.yaw-camYaw);
+  const go=S.speed>3&&!S.pipe&&!S.air&&!S.climb&&!(S.cliffT>0)&&S.mode!=='hike'&&!look&&S.t-handT>3;
+  /* heading straight back at the camera: wait a moment before swinging all the way round */
+  backT=go&&Math.abs(d)>2.3?backT+dt:0;
+  const turn=go&&(Math.abs(d)<=2.3||backT>1.2);
+  swing=turn?Math.min(1,swing+dt*1.2):0;
+  if(turn)camYaw+=clamp(d*1.5,-1.5,1.5)*swing*dt}
 function follow(dt){
-  if(S.speed>3&&!S.pipe&&!(S.mode==='hike'&&(S.air||S.y>14||nearWall(S.x,S.z)))&&!(S.air&&(chute.visible||S.high>12))&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
+  const chasing=chase&&!XR.on;if(chasing)chaseCam(dt);
+  pull+=((chasing&&!S.air?Math.min(.22,S.speed/110):0)-pull)*Math.min(1,dt*1.5);
+  if(!chasing&&S.speed>3&&!S.pipe&&!(S.mode==='hike'&&(S.air||S.y>14||nearWall(S.x,S.z)))&&!(S.air&&(chute.visible||S.high>12))&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
   if(S.climb)camYaw+=wrap(S.climb.w.yaw-camYaw)*Math.min(1,dt*3);
-  const dist=camDist*(S.mode==='rc'?1.35:S.mode==='bus'?1.2:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*ZOOMS[zoomI][1];
+  const dist=camDist*(S.mode==='rc'?1.35:S.mode==='bus'?1.2:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*ZOOMS[zoomI][1]*(1+pull);
   const pitch=S.climb?.16:camPitch;
   camT.set(S.x,S.y+(S.mode==='rc'?3:2),S.z);
   camP.set(S.x+Math.sin(camYaw)*Math.cos(pitch)*dist,camT.y+Math.sin(pitch)*dist,S.z+Math.cos(camYaw)*Math.cos(pitch)*dist);
