@@ -16,27 +16,34 @@ export const kindAt=(x,z)=>typs[Math.round(clamp((x-X0)/CELL,0,NX))+W*Math.round
 /* the skatepark, worked out exactly */
 const SKC={x:(L.SK.x0+L.SK.x1)/2,z:(L.SK.z0+L.SK.z1)/2};
 const TR=(d,R,H)=>{const m=Math.sqrt(R*R-(R-H)*(R-H));if(d<=0)return H;const s=m-d;return s<=0?0:R-Math.sqrt(R*R-s*s)};
-export const PILLARS=[[-25,-7],[-25,7],[-7,-7],[-7,7],[8,-8],[8,8],[28,-7],[28,7]];
-export const BOWL2={u:18,v:-1,r:8.6,d:3.7};
+export const PILLARS=[[-30,1.5],[-30,15.5],[-10,1.5],[-10,15.5],[10,1.5],[10,15.5],[31,2.5],[31,15.5]];
+export const BOWL2={u:21,v:-8,r:9.6,d:4};
 const sdBox=(u,v,a,b,r)=>{const x=Math.abs(u)-a+r,y=Math.abs(v)-b+r;return Math.min(Math.max(x,y),0)+Math.hypot(Math.max(x,0),Math.max(y,0))-r};
-const wallH=(u,v)=>{const t=Math.atan2(v/18,u/31);let h=3.3;h=lerp(h,4.7,sm(2.4,2.75,Math.abs(t)));h=lerp(h,3.9,1-sm(.5,.8,Math.abs(t)));if(v<0)h=lerp(h,5.2,1-sm(6,10,Math.abs(u)));if(v>0)h=lerp(h,0,1-sm(5,9,Math.abs(u+1)));return h};
+export const LIPA=36,LIPB=21,LIPR=9;
+const lipD=(u,v)=>-sdBox(u,v,LIPA,LIPB,LIPR);                    /* + inside the walls, - out on the decks */
+/* wall height round the edge; the south side and the east side are wide open at street level */
+const wallH=(u,v)=>{const qu=Math.abs(u)/LIPA,qv=Math.abs(v)/LIPB;let h=3.4;if(qu>qv){if(u<0)h=lerp(h,4.8,1-sm(8,13,Math.abs(v)));else h=lerp(h,0,1-sm(5,9.5,Math.abs(v+1)))}else if(v<0)h=lerp(h,5.3,1-sm(8,13,Math.abs(u+4)));else h=lerp(h,0,1-sm(12,17,Math.abs(u)));return h};
 export const bowlEdge=a=>BOWL2.r*(1+.10*Math.sin(a*2+.6)+.05*Math.sin(a*3));
-function skLocal(u,v){let h=0;const d=-sdBox(u,v,31,18,7.5),H=wallH(u,v);if(H>.05)h=TR(d,Math.max(H/.9,2),H);
- {const q=Math.max(Math.abs(u+15)/1.25,Math.abs(v-1));h=Math.max(h,clamp((5.6-q)*.62,0,1.9))}                        /* pyramid */
- {const e=1-sm(5,8,Math.abs(v+1)),k=2.5*e;if(k>.05)h=Math.max(h,TR(Math.abs(u-1)-.22,k/.82,k))}                    /* spine */
- for(const[p,q]of PILLARS){const e=Math.hypot(u-p,v-q);if(e<4.4)h=Math.max(h,TR(e-1.5,2.6,1.7))}
- {const a=Math.atan2(v-BOWL2.v,u-BOWL2.u),e=bowlEdge(a)-Math.hypot(u-BOWL2.u,v-BOWL2.v);if(e>0)h=-BOWL2.d+TR(e,BOWL2.d/.9,BOWL2.d)}
+const bowlD=(u,v)=>bowlEdge(Math.atan2(v-BOWL2.v,u-BOWL2.u))-Math.hypot(u-BOWL2.u,v-BOWL2.v);
+function skLocal(u,v){let h=0;const d=lipD(u,v),H=wallH(u,v);
+ if(d<=0)return H*clamp(1-(-d-3)/5.4,0,1);                           /* a deck to stand on, then a bank down to the street */
+ if(H>.05)h=TR(d,Math.max(H/.9,2),H);
+ {const q=Math.max(Math.abs(u+18)/1.3,Math.abs(v+7));h=Math.max(h,clamp((5.8-q)*.60,0,2))}
+ {const e=1-sm(5,8,Math.abs(v+8)),k=2.5*e;if(k>.05)h=Math.max(h,TR(Math.abs(u-1)-.22,k/.82,k))}
+ for(const[p,q]of PILLARS){const e=Math.hypot(u-p,v-q);if(e<3.6)h=Math.max(h,TR(e-1.4,2.0,1.2))}
+ {const e=bowlD(u,v);if(e>0)h=-BOWL2.d+TR(e,BOWL2.d/.9,BOWL2.d)}
  return h}
+export const skD=(x,z)=>lipD(x-SKC.x,z-SKC.z);
 export const skateH=(x,z)=>L.SK.y+skLocal(x-SKC.x,z-SKC.z);
 /* kickers */
 const kickCells=new Map();for(const k of L.KICKS){const y=land(k[0]+Math.sin(k[2])*k[3],k[1]+Math.cos(k[2])*k[3]);k.y=y;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const c=((k[0]/16|0)+i)+','+((k[1]/16|0)+j);(kickCells.get(c)||kickCells.set(c,[]).get(c)).push(k)}}
-function kickH(x,z){const l=kickCells.get((x/16|0)+','+(z/16|0));if(!l)return-99;let h=-99;for(const k of l){const fx=-Math.sin(k[2]),fz=-Math.cos(k[2]),u=(x-k[0])*fx+(z-k[1])*fz,v=(x-k[0])*fz-(z-k[1])*fx;if(u>0||u<-k[3]||Math.abs(v)>k[5])continue;const t=u/k[3]+1;h=Math.max(h,Math.max(k.y,land(x,z))+k[4]*Math.pow(t,1.55))}return h}
+function kickH(x,z){const l=kickCells.get((x/16|0)+','+(z/16|0));if(!l)return-99;let h=-99;for(const k of l){const fx=-Math.sin(k[2]),fz=-Math.cos(k[2]),u=(x-k[0])*fx+(z-k[1])*fz,v=(x-k[0])*fz-(z-k[1])*fx;if(u>0||u<-k[3]||Math.abs(v)>k[5])continue;const t=u/k[3]+1;h=Math.max(h,land(x,z)+k[4]*Math.pow(t,1.55)+(k[6]==='snow'?.42:.10))}return h}
 export const ground=(x,z)=>{if(L.inSkate(x,z))return skateH(x,z);const h=land(x,z),k=kickH(x,z);return k>h?k:h};
 /* bridges */
 for(const d of L.DECKS){d.L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);d.ya=land(...d.a);d.ye=land(...d.b);
  d.y=u=>{const b=lerp(d.ya,d.ye,clamp(u/d.L,0,1));return b+(d.H-b)*Math.min(sm(0,d.ramp,u),sm(0,d.ramp,d.L-u))};d.yaw=Math.atan2(-(d.b[0]-d.a[0]),-(d.b[1]-d.a[1]))}
 export const FOOT={x:132,z:-176.6,hw:1.4,L:27,y:0};                               /* the footbridge at Multnomah */
-export function deckAt(x,z,y){let best=null;for(const d of L.DECKS){const[u,v]=L.deckU(d,x,z);if(u<0||u>d.L||Math.abs(v)>d.hw)continue;if(d.k==='burn'&&y<15.4&&L.inSkate(x,z,3))continue;const h=d.y(u);if(y===undefined||y>h-1.4)if(best===null||h>best)best=h}
+export function deckAt(x,z,y){let best=null;for(const d of L.DECKS){const[u,v]=L.deckU(d,x,z);if(u<0||u>d.L||Math.abs(v)>d.hw)continue;if(d.k==='burn'&&y<16.9&&L.inSkate(x,z,3))continue;const h=d.y(u);if(y===undefined||y>h-1.4)if(best===null||h>best)best=h}
  if(FOOT.y&&Math.abs(z-FOOT.z)<FOOT.hw&&Math.abs(x-FOOT.x)<FOOT.L/2+1&&(y===undefined||y>FOOT.y-1.4))best=Math.max(best===null?-99:best,FOOT.y);return best}
 export function floorAt(x,z,y){const g=ground(x,z),d=deckAt(x,z,y);return d!==null&&d>g?d:g}
 /* water level here, or null */
@@ -153,7 +160,7 @@ let neonRose,MILL;
   const tall=i===0?14+r()*16:i===1?9+r()*9:6+r()*5;if(d>13&&r()<.6){house(x,z-d*.27,w,d*.44,tall,brick[r()*8|0]);house(x,z+d*.27,w,d*.44,tall*(.6+r()*.3),brick[r()*8|0])}else house(x,z,w,d,tall,brick[r()*8|0])}
  /* waterfront side of the bridge block */
  house(-231,-104,7,9,17,0xe3cfae);house(-231,-84,7,8,12,0xb5654a);house(-213,-108,7,6,9,0x9c4f42);house(-213,-82,7,8,11,0xd9b98c);house(-196,-110,5,5,8,0xc98a5e);
- const ex=[-144,-124,-104,-85,-66],ez=[-186,-162,-140,-122],ez2=[-70,-45,-20,2];
+ const ex=[-144,-124,-104,-85,-66],ez=[-186,-162,-140],ez2=[-70,-45,-20,2];
  for(let i=0;i<4;i++)for(const[a,b]of[...ez.slice(1).map((v,k)=>[ez[k],v]),...ez2.slice(1).map((v,k)=>[ez2[k],v])]){const x=(ex[i]+ex[i+1])/2,z=(a+b)/2,w=ex[i+1]-ex[i]-11,d=b-a-12;if(d<4)continue;if(i===2&&a===-70)continue;
   if(r()<.5){house(x-w*.0,z,w,d,5+r()*3,east[r()*8|0])}else{const n=2,q=d/n;for(let k=0;k<n;k++)house(x,z-d/2+q*(k+.5),w*.9,q*.82,3.8+r()*1.4,east[r()*8|0],{gable:2.2+r(),roof:[0x4a4552,0x7a4a42,0x4f5f68][r()*3|0]})}}
  /* the brick chimney where the swifts go at dusk */
@@ -179,7 +186,7 @@ export let burnTop;
 {const pave=0x57526a,line=0xffcf52,curb=0xd9cdb8;
  for(const d of L.DECKS){const dx=(d.b[0]-d.a[0])/d.L,dz=(d.b[1]-d.a[1])/d.L,P=(u,v,y)=>[d.a[0]+dx*u-dz*v,y,d.a[1]+dz*u+dx*v],top=d.k==='burn'?new Geo():null;
   const steel={gothic:0x4f8a72,arch:0xe9e0cc,burn:0x9d6a5a,cable:0xf6f1e6,plain:0x8f8a96,truss:0xb8b4b6}[d.k];
-  const G=u=>{const p=P(u,0,0);return top&&p[0]>-147&&p[0]<-61?top:at(p[0],p[2])};
+  const G=u=>{const p=P(u,0,0);return top&&p[0]>-147&&p[0]<-46?top:at(p[0],p[2])};
   for(let u=0;u<d.L;u+=3){const e=Math.min(u+3,d.L),y0=d.y(u),y1=d.y(e),g=G(u+1.5),h=d.hw;
    g.quad(P(u,h,y0+.02),P(e,h,y1+.02),P(e,-h,y1+.02),P(u,-h,y0+.02),pave);
    if((u/3|0)%2)g.quad(P(u,.14,y0+.06),P(e,.14,y1+.06),P(e,-.14,y1+.06),P(u,-.14,y0+.06),line);
@@ -201,30 +208,30 @@ export let burnTop;
 }
 /* ---------- the skatepark ---------- */
 export const RAILS=[];let export_skate;
-{const g=new Geo(),S=.62,nx=Math.round((L.SK.x1-L.SK.x0)/S),nz=Math.round((L.SK.z1-L.SK.z0)/S),P=new Float32Array((nx+1)*(nz+1)*3),Nn=new Float32Array(P.length),C=new Float32Array(P.length),ix=[];let o=0;
- const conc=rgb(0xd7cfc4),conc2=rgb(0xc2b8b0),pal=[0xe5574a,0xf2b134,0x3f9c95,0x355f8c,0xf4a6b0].map(rgb),c=new THREE.Color();
- for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++,o+=3){const x=L.SK.x0+(L.SK.x1-L.SK.x0)*i/nx,z=L.SK.z0+(L.SK.z1-L.SK.z0)*j/nz,u=x-SKC.x,v=z-SKC.z,h=skateH(x,z),e=.25;P[o]=x;P[o+1]=h;P[o+2]=z;const a=skateH(x-e,z)-skateH(x+e,z),b=skateH(x,z-e)-skateH(x,z+e),l=Math.hypot(a,2*e,b);Nn[o]=a/l;Nn[o+1]=2*e/l;Nn[o+2]=b/l;
-  c.copy(conc).lerp(conc2,sm(.45,.62,noise(x*.22,z*.22)));
-  const bd=Math.hypot(u-BOWL2.u,v-BOWL2.v),ba=Math.atan2(v-BOWL2.v,u-BOWL2.u);if(h<L.SK.y-.2){const petal=bd/(2.6+2.2*Math.abs(Math.cos(ba*2.5)));c.copy(bd<1.3?pal[1]:petal<1?pal[0]:pal[2]);if(petal>=1&&(bd%1.9)<.7)c.copy(pal[3])}
-  if(u<-22&&h>L.SK.y+.4){const k=Math.floor((v+22)/5)%5;c.copy(pal[(k+5)%5]);if(h>L.SK.y+4.6)c.copy(conc2)}
-  if(v<-13&&Math.abs(u)<9&&h>L.SK.y+.3)c.copy(pal[[3,1,0,1,3,2][Math.floor((u+9)/3)]||0]);
-  if(Math.max(Math.abs(u+15)/1.25,Math.abs(v-1))<5.4)c.copy(Math.max(Math.abs(u+15)/1.25,Math.abs(v-1))<2.6?pal[4]:pal[2]);
+{const g=new Geo(),S=.62,nx=Math.round((L.SK.x1-L.SK.x0)/S),nz=Math.round((L.SK.z1-L.SK.z0)/S),P=new Float32Array((nx+1)*(nz+1)*3),Nn=new Float32Array(P.length),C=new Float32Array(P.length),ix=[];let o=0;const cx=SKC.x,cz=SKC.z,Y=L.SK.y;
+ const conc=rgb(0xd7cfc4),conc2=rgb(0xc2b8b0),deck=rgb(0xb5aaa4),bank=rgb(0xc9b9a2),pal=[0xe5574a,0xf2b134,0x3f9c95,0x355f8c,0xf4a6b0].map(rgb),c=new THREE.Color();
+ for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++,o+=3){let u=(i/nx-.5)*(L.SK.x1-L.SK.x0),v=(j/nz-.5)*(L.SK.z1-L.SK.z0);
+  /* pull the nearest points exactly onto each lip, so the edges are clean instead of jagged */
+  const edgeOf=f=>{const d=f(u,v);if(Math.abs(d)>.42)return;const e=.05,gu=(f(u+e,v)-f(u-e,v))/(2*e),gv=(f(u,v+e)-f(u,v-e))/(2*e),l=gu*gu+gv*gv||1;u-=gu/l*(d-.004);v-=gv/l*(d-.004)};if(i&&j&&i<nx&&j<nz){if(wallH(u,v)>.4)edgeOf(lipD);edgeOf(bowlD)}
+  const x=cx+u,z=cz+v,d=lipD(u,v),bd=bowlD(u,v),h=skateH(x,z),e=.22;P[o]=x;P[o+1]=h;P[o+2]=z;const a=skateH(x-e,z)-skateH(x+e,z),b=skateH(x,z-e)-skateH(x,z+e),l=Math.hypot(a,2*e,b);Nn[o]=a/l;Nn[o+1]=2*e/l;Nn[o+2]=b/l;
+  c.copy(conc).lerp(conc2,sm(.45,.62,noise(x*.22,z*.22)));const H=wallH(u,v);
+  if(d<=.02&&H>.1)c.copy(d>-3.1?deck:bank);
+  else if(d>0&&d<4.6&&H>1.4){if(u<-LIPA+6)c.copy(pal[((Math.floor((v+30)/6)%5)+5)%5]);else if(v<-LIPB+6&&Math.abs(u+4)<12)c.copy(pal[[3,1,0,4,3,2][clamp(Math.floor((u+16)/4),0,5)]])}
+  if(bd>.05){const r=Math.hypot(u-BOWL2.u,v-BOWL2.v),q=Math.atan2(v-BOWL2.v,u-BOWL2.u),petal=r/(2.9+2.4*Math.abs(Math.cos(q*2.5)));c.copy(r<1.5?pal[1]:petal<1?pal[0]:r%2.2<.8?pal[3]:pal[2])}
+  {const q=Math.max(Math.abs(u+18)/1.3,Math.abs(v+7));if(q<5.7)c.copy(q<2.6?pal[4]:pal[2])}
   C[o]=c.r;C[o+1]=c.g;C[o+2]=c.b}
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i;ix.push(a,a+nx+1,a+1,a+1,a+nx+1,a+nx+2)}
  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(P,3));q.setAttribute('normal',new THREE.BufferAttribute(Nn,3));q.setAttribute('color',new THREE.BufferAttribute(C,3));q.setIndex(ix);q.computeBoundingSphere();const m=new THREE.Mesh(q,ink());scene.add(m);
- /* coping */
- const cx=SKC.x,cz=SKC.z,cop=0xf4efe4;let pr=null;for(let k=0;k<=72;k++){const a=k/72*6.2832,e=bowlEdge(a),p=[cx+BOWL2.u+Math.cos(a)*e,L.SK.y+.05,cz+BOWL2.v+Math.sin(a)*e];if(pr)g.rod(pr,p,.10,cop,.10,5);pr=p}
- const rr=7.5,pts=[];for(const[sx,sz,a0]of[[1,1,0],[-1,1,1.5708],[-1,-1,3.1416],[1,-1,4.7124]])for(let k=0;k<=8;k++){const a=a0+k/8*1.5708;pts.push([sx*(31-rr)+Math.cos(a)*rr,sz*(18-rr)+Math.sin(a)*rr])}pts.push(pts[0]);
- const fine=[];for(let i=1;i<pts.length;i++){const n=Math.max(1,Math.ceil(Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])/1.6));for(let k=0;k<n;k++)fine.push([lerp(pts[i-1][0],pts[i][0],k/n),lerp(pts[i-1][1],pts[i][1],k/n)])}fine.push(fine[0]);
- for(let i=1;i<fine.length;i++){const a=fine[i-1],b=fine[i],h0=wallH(...a),h1=wallH(...b);if(h0>.6&&h1>.6)g.rod([cx+a[0],L.SK.y+h0+.04,cz+a[1]],[cx+b[0],L.SK.y+h1+.04,cz+b[1]],.11,cop,.11,5)}
- g.rod([cx+1,L.SK.y+2.54,cz-6],[cx+1,L.SK.y+2.54,cz+4],.11,cop,.11,5);RAILS.push([[cx+1,L.SK.y+2.6,cz-6],[cx+1,L.SK.y+2.6,cz+4]]);
- /* a flat bar, a ledge, and the lip of the pyramid */
- const rail=(a,b,h,col)=>{const A=[cx+a[0],L.SK.y+h,cz+a[1]],B=[cx+b[0],L.SK.y+h,cz+b[1]];g.rod(A,B,.08,col,.08,6);for(const p of[.08,.5,.92]){const X=lerp(A[0],B[0],p),Z=lerp(A[2],B[2],p);g.rod([X,skateH(X,Z),Z],[X,A[1],Z],.06,col,.06,5)}RAILS.push([A,B])};
- rail([-21,11.5],[-10,11.5],.85,0xf2b134);rail([-19,-10.5],[-11,-10.5],1,0xe5574a);
- g.box(8,.75,1.3,0xb8a99c,cx+15,L.SK.y+.37,cz+11.5);g.box(8.1,.12,.16,0xf4efe4,cx+15,L.SK.y+.72,cz+10.9);RAILS.push([[cx+11,L.SK.y+.82,cz+10.9],[cx+19,L.SK.y+.82,cz+10.9]]);block(cx+11,cx+19,cz+10.9,cz+12.1,L.SK.y+.5);
- /* bridge columns wearing murals */
- const pc=[0xe5574a,0xf2b134,0x3f9c95,0x355f8c,0xf4a6b0,0xfbeee0];PILLARS.forEach(([u,v],k)=>{const x=cx+u,z=cz+v,y0=L.SK.y,H=15.6-L.SK.y;g.cyl(1.05,1.05,H,0xcfc6bb,x,y0+H/2,z,0,0,12);for(let i=0;i<5;i++)g.cyl(1.09,1.09,.95,pc[(k+i)%6],x,y0+2.2+i*1.02,z,0,0,12);for(let i=0;i<4;i++){const a=i*1.5708+k;g.ball(.42,pc[(k+3)%6],x+Math.cos(a)*.86,y0+4.3,z+Math.sin(a)*.86,1,1,1,8);g.ball(.2,0x2a2436,x+Math.cos(a)*1.14,y0+4.3,z+Math.sin(a)*1.14,1,1,1,6)}post(x,z,1.1,99)});
- for(const u of[-25,-7,8,28])g.box(1.8,1.6,17.5,0xbfb5aa,cx+u,15.2,cz);
+ const cop=0xf4efe4;let pr=null;for(let k=0;k<=72;k++){const a=k/72*6.2832,e=bowlEdge(a),p=[cx+BOWL2.u+Math.cos(a)*e,Y+.05,cz+BOWL2.v+Math.sin(a)*e];if(pr)g.rod(pr,p,.10,cop,.10,5);pr=p}
+ const rr=LIPR,pts=[];for(const[sx,sz,a0]of[[1,1,0],[-1,1,1.5708],[-1,-1,3.1416],[1,-1,4.7124]])for(let k=0;k<=8;k++){const a=a0+k/8*1.5708;pts.push([sx*(LIPA-rr)+Math.cos(a)*rr,sz*(LIPB-rr)+Math.sin(a)*rr])}pts.push(pts[0]);
+ const fine=[];for(let i=1;i<pts.length;i++){const n=Math.max(1,Math.ceil(Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])/1.2));for(let k=0;k<n;k++)fine.push([lerp(pts[i-1][0],pts[i][0],k/n),lerp(pts[i-1][1],pts[i][1],k/n)])}fine.push(fine[0]);
+ for(let i=1;i<fine.length;i++){const a=fine[i-1],b=fine[i],h0=wallH(...a),h1=wallH(...b);if(h0>.5&&h1>.5)g.rod([cx+a[0],Y+h0+.04,cz+a[1]],[cx+b[0],Y+h1+.04,cz+b[1]],.11,cop,.11,5)}
+ g.rod([cx+1,Y+2.54,cz-13],[cx+1,Y+2.54,cz-3],.11,cop,.11,5);RAILS.push([[cx+1,Y+2.6,cz-13],[cx+1,Y+2.6,cz-3]]);
+ const rail=(a,b,h,col)=>{const A=[cx+a[0],Y+h,cz+a[1]],B=[cx+b[0],Y+h,cz+b[1]];g.rod(A,B,.08,col,.08,6);for(const p of[.08,.5,.92]){const X=lerp(A[0],B[0],p),Z=lerp(A[2],B[2],p);g.rod([X,skateH(X,Z),Z],[X,A[1],Z],.06,col,.06,5)}RAILS.push([A,B])};
+ rail([-26,8.5],[-14,8.5],.85,0xf2b134);rail([-4,9],[-4,18],.9,0x3f9c95);rail([20,8],[27,8],.8,0xe5574a);
+ g.box(9,.75,1.3,0xb8a99c,cx+20.5,Y+.37,cz+13.2);g.box(9.1,.12,.16,0xf4efe4,cx+20.5,Y+.72,cz+12.6);RAILS.push([[cx+16,Y+.82,cz+12.6],[cx+25,Y+.82,cz+12.6]]);block(cx+16,cx+25,cz+12.6,cz+13.8,Y+.5);
+ const pc=[0xe5574a,0xf2b134,0x3f9c95,0x355f8c,0xf4a6b0,0xfbeee0];PILLARS.forEach(([u,v],k)=>{const x=cx+u,z=cz+v,H=15.6-Y;g.cyl(1.05,1.05,H,0xcfc6bb,x,Y+H/2,z,0,0,12);for(let i=0;i<5;i++)g.cyl(1.09,1.09,.95,pc[(k+i)%6],x,Y+2.2+i*1.02,z,0,0,12);for(let i=0;i<4;i++){const a=i*1.5708+k;g.ball(.42,pc[(k+3)%6],x+Math.cos(a)*.86,Y+4.3,z+Math.sin(a)*.86,1,1,1,8);g.ball(.2,0x2a2436,x+Math.cos(a)*1.14,Y+4.3,z+Math.sin(a)*1.14,1,1,1,6)}post(x,z,1.1,99)});
+ for(const u of[-30,-10,10,31])g.box(1.8,1.6,17.5,0xbfb5aa,cx+u,15.2,-96);
  const sk=new THREE.Mesh(g.build(),ink());scene.add(sk);
  export_skate=[m,sk]}
 export const skateMeshes=export_skate;
@@ -248,15 +255,15 @@ export let beam;
  /* Monkey Rock: a face looking west off the pillar */
  {const[x,z]=[298,340],y=land(x,z),g=at(x,z),c=0xd98249,e=0xb85a37;g.geo(lump.rock[0],c,x,y+2,z,6.6,4.2,6.4);g.geo(lump.rock[1],c,x-4.4,y+1.2,z+.4,3.2,2.4,3);g.geo(lump.rock[0],e,x-3.6,y+4.2,z-.4,3.6,1.3,4);g.ball(.9,0x6a2f2a,x-6,y+2.6,z-1.6,.6,1,1,8);g.ball(.9,0x6a2f2a,x-6,y+2.6,z+2,.6,1,1,8)}
  /* ski lift: towers and cable; the chairs ride in life.js */
- LIFT.push([262,112],[270,94],[280,78],[288,62]);for(const p of LIFT){const y=land(...p);p.push(y+7.5);const g=at(p[0],p[1]);g.cyl(.22,.3,8,0x4f5a72,p[0],y+3.8,p[1],0,0,6);g.box(3.6,.3,.3,0x4f5a72,p[0],y+7.7,p[1],0,.5);post(p[0],p[1],.4,y+7)}for(let i=1;i<LIFT.length;i++)for(const s of[-1.5,1.5]){const a=LIFT[i-1],b=LIFT[i];at(a[0],a[1]).rod([a[0]+s,a[2],a[1]+s*.4],[b[0]+s,b[2],b[1]+s*.4],.05,0x4a4456,.05,3)}
+ LIFT.push([264,108],[272,90],[281,71],[289,52]);for(const p of LIFT){const y=land(...p);p.push(y+7.5);const g=at(p[0],p[1]);g.cyl(.22,.3,8,0x4f5a72,p[0],y+3.8,p[1],0,0,6);g.box(3.6,.3,.3,0x4f5a72,p[0],y+7.7,p[1],0,.5);post(p[0],p[1],.4,y+7)}for(let i=1;i<LIFT.length;i++)for(const s of[-1.5,1.5]){const a=LIFT[i-1],b=LIFT[i];at(a[0],a[1]).rod([a[0]+s,a[2],a[1]+s*.4],[b[0]+s,b[2],b[1]+s*.4],.05,0x4a4456,.05,3)}
  /* dog park fence, tunnel, tyres */
  {const q=L.DOG,c=0xc79a63,step=4;const seg=(ax,az,bx,bz)=>{const n=Math.round(Math.hypot(bx-ax,bz-az)/step);for(let i=0;i<n;i++){const x=lerp(ax,bx,i/n),z=lerp(az,bz,i/n),X=lerp(ax,bx,(i+1)/n),Z=lerp(az,bz,(i+1)/n);if(L.lineD((x+X)/2,(z+Z)/2,L.TRAILS[9].p)<3)continue;const y=land(x,z),Y=land(X,Z),g=at(x,z);if(y<.8)continue;g.box(.22,1.4,.22,c,x,y+.7,z);for(const h of[.5,1.1])g.rod([x,y+h,z],[X,Y+h,Z],.07,c,.07,4)}};seg(q.x0,q.z1,q.x1,q.z1);seg(q.x0,q.z0+4,q.x0,q.z1);seg(q.x1,q.z0+4,q.x1,q.z1);
   const g=at(-20,-186),T=(x,z)=>land(x,z);g.torus(1.5,.4,0x3f9c95,-24,T(-24,-186)+.9,-186,0,.4);g.torus(1.5,.4,0x3f9c95,-24.4,T(-24,-186)+.9,-185,0,.4);g.torus(1.5,.4,0x3f9c95,-24.8,T(-24,-186)+.9,-184,0,.4);
   for(let k=0;k<6;k++){const x=-6+k*1.5,z=-196-k*.4;g.cyl(.07,.07,1.4,k%2?0xe5574a:0xfbeee0,x,T(x,z)+.7,z,0,0,5)}g.box(4,.15,1.2,0xe5574a,-40,T(-40,-186)+.8,-186,.0,.3,.24);g.cyl(.3,.4,.9,0x8a6245,-40,T(-40,-186)+.4,-186,0,0,6);g.box(2.6,.12,.7,0xb98a5a,8,T(8,-170)+.6,-170);g.box(.2,.6,.6,0x7a5a42,7,T(8,-170)+.3,-170);g.box(.2,.6,.6,0x7a5a42,9,T(8,-170)+.3,-170);g.cyl(.35,.3,.9,0xe5574a,11,T(11,-168)+.45,-168,0,0,8);sign('RIVER DOG PARK',-6,-161,.2)}
  /* kickers */
- for(const k of L.KICKS){const g=at(k[0],k[1]),c={wood:0xc79a63,dirt:0xb98552,snow:0xf2f5fa,sand:0xe3cb98}[k[6]],c2={wood:0x9a7248,dirt:0x96683f,snow:0xc9d8ee,sand:0xc7ab78}[k[6]],fx=-Math.sin(k[2]),fz=-Math.cos(k[2]),n=6,P=(t,v,y)=>{const x=k[0]+fx*(t-1)*k[3]+fz*v*k[5],z=k[1]+fz*(t-1)*k[3]-fx*v*k[5];return[x,y??Math.max(k.y,land(x,z))+k[4]*Math.pow(t,1.55)+.03,z]};
-  for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;g.quad(P(b,-1),P(b,1),P(a,1),P(a,-1),k[6]==='wood'&&i%2?0xb98a55:c);for(const s of[-1,1]){const l=P(a,s),m=P(b,s),q=[l[0],k.y-1,l[2]],r=[m[0],k.y-1,m[2]];g.quad(q,r,m,l,c2);g.quad(l,m,r,q,c2)}}const a=P(1,-1),b=P(1,1);g.quad(a,b,[b[0],k.y-1.4,b[2]],[a[0],k.y-1.4,a[2]],c2);g.quad([a[0],k.y-1.4,a[2]],[b[0],k.y-1.4,b[2]],b,a,c2)}
- sign('POST CANYON',338,-177,.6);sign('PUNCH BOWL',255,-181,2.6);sign('SMITH ROCK',256,252,-1);sign('HOOD RIVER',324,-188,1.7);sign('BURNSIDE',-97,-73.4,0);sign('TULIPS',-84,126,1.6);sign('THE COAST',-344,12,-2)
+ for(const k of L.KICKS){const g=at(k[0],k[1]),c={wood:0xc79a63,dirt:0xb98552,snow:0xf2f5fa,sand:0xe3cb98}[k[6]],c2={wood:0x9a7248,dirt:0x96683f,snow:0xc9d8ee,sand:0xc7ab78}[k[6]],fx=-Math.sin(k[2]),fz=-Math.cos(k[2]),n=8,P=(t,v,y)=>{const x=k[0]+fx*(t-1)*k[3]+fz*v*k[5],z=k[1]+fz*(t-1)*k[3]-fx*v*k[5];return[x,(y===undefined?land(x,z)+k[4]*Math.pow(t,1.55)+(k[6]==='snow'?.42:.10):land(x,z)-.8),z]};
+  for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n;for(let q=-1;q<1;q+=.25)g.quad(P(b,q),P(b,q+.25),P(a,q+.25),P(a,q),k[6]==='wood'&&i%2?0xb98a55:c,[-fx*.3,1,-fz*.3]);for(const s of[-1,1]){const l=P(a,s),m=P(b,s),q=P(a,s,0),r=P(b,s,0);g.quad(q,r,m,l,c2);g.quad(l,m,r,q,c2)}}const a=P(1,-1),b=P(1,1);const A=P(1,-1,0),B=P(1,1,0);g.quad(a,b,B,A,c2);g.quad(A,B,b,a,c2)}
+ sign('POST CANYON',338,-177,.6);sign('PUNCH BOWL',255,-181,2.6);sign('SMITH ROCK',256,252,-1);sign('HOOD RIVER',324,-188,1.7);sign('BURNSIDE',-74,-73.8,0);sign('TULIPS',-84,126,1.6);sign('THE COAST',-344,12,-2)
  /* tents under the wall */
  for(const[x,z,c]of[[256,276,0x3f9c95],[252,270,0xe5574a],[258,316,0xf2b134]]){const y=land(x,z);at(x,z).cyl(0,2.1,2,c,x,y+1,z,0,0,4,.6)}
  /* launch beach: racks of boards and kites laid out */
@@ -274,7 +281,7 @@ export const FALLS=[{n:'Multnomah',x:132,w:4.2,z:-146},{n:'Latourell',x:76,w:3,z
 /* ---------- round puffs: mist, spray, dust, all in one draw ---------- */
 const PN=320,puffA=new Float32Array(PN*4),puffC=new Float32Array(PN*4),puffs=[];
 {const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('aP',new THREE.InstancedBufferAttribute(puffA,4).setUsage(THREE.DynamicDrawUsage));g.setAttribute('aC',new THREE.InstancedBufferAttribute(puffC,4).setUsage(THREE.DynamicDrawUsage));
- const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'attribute vec4 aP,aC;varying vec4 vC;varying vec2 q;void main(){vC=aC;q=position.xy;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);r=normalize(r);u=normalize(u);gl_Position=projectionMatrix*viewMatrix*vec4(aP.xyz+(r*q.x+u*q.y)*aP.w,1.);}',fragmentShader:'varying vec4 vC;varying vec2 q;void main(){float d=length(q);float e=fwidth(d);float a=1.-smoothstep(1.-e*1.5,1.,d);if(a<.02)discard;gl_FragColor=vec4(vC.rgb*mix(1.,.93,smoothstep(.55,.60,d+q.y*-.3)),vC.a*a);}'}));m.frustumCulled=false;m.renderOrder=7;scene.add(m);puffs.mesh=m}
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'attribute vec4 aP,aC;varying vec4 vC;varying vec2 q;void main(){vC=aC;q=position.xy;vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);r=normalize(r);u=normalize(u);vec4 e=viewMatrix*vec4(aP.xyz,1.);vC.a*=smoothstep(6.,13.,-e.z/length(viewMatrix[0].xyz)-aP.w*2.);gl_Position=projectionMatrix*viewMatrix*vec4(aP.xyz+(r*q.x+u*q.y)*aP.w,1.);}',fragmentShader:'varying vec4 vC;varying vec2 q;void main(){float d=length(q);float e=fwidth(d);float a=1.-smoothstep(1.-e*1.5,1.,d);if(a<.02)discard;gl_FragColor=vec4(vC.rgb*mix(1.,.93,smoothstep(.55,.60,d+q.y*-.3)),vC.a*a);}'}));m.frustumCulled=false;m.renderOrder=7;scene.add(m);puffs.mesh=m}
 export function puff(x,y,z,o={}){if(puffs.length>=PN-70)return;const sp=o.v??4;puffs.push({x,y,z,vx:(Math.random()-.5)*sp*2+(o.vx||0),vy:Math.random()*sp*(o.up??1)+(o.vy||0),vz:(Math.random()-.5)*sp*2+(o.vz||0),s:(o.s??.5)*(.7+Math.random()*.7),t:0,l:(o.l??.6)*(.7+Math.random()*.6),c:o.c??0xffffff,a:o.a??.9,g:o.g??9,grow:o.grow??1.2})}
 export const burst=(n,x,y,z,o)=>{for(let i=0;i<n;i++)puff(x,y,z,o)};
 const MISTS=[];FALLS.forEach((f,k)=>{const n=f.w>10?16:f.n==='Punch Bowl'?10:8;for(let i=0;i<n;i++)MISTS.push([f.end[0]+(hashy(k*31+i)-.5)*f.w*1.3,f.end[1],f.end[2]-hashy(k*17+i)*2.5,hashy(k*7+i*3),1.5+hashy(i+k)*1.3])});

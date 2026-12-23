@@ -129,12 +129,12 @@ float ampR(float x){return .22+.78*smoothstep(180.,340.,x);}
 float pk(float s){s=.5+.5*s;return s*s*s;}
 float wv(vec2 p,float t){float o=ampO(p.x),r=(1.-o)*ampR(p.x);
  float set=.72+.28*sin(t*.21),cr=smoothstep(.55,.95,sin(t*.105));
- float a=2.5*set*pk(sin(p.x*.105+sin(p.y*.021)*1.1-t*1.25))+.55*pk(sin(p.x*.17+p.y*.10-t*1.7))+1.5*cr*pk(sin(p.x*.06+p.y*.085-t*1.05));
+ float a=1.9*set*pk(sin(p.x*.105+sin(p.y*.021)*1.1-t*1.25))+.28*pk(sin(p.x*.17+p.y*.10-t*1.7))+1.5*cr*pk(sin(p.x*.06+p.y*.085-t*1.05));
  float b=1.05*pk(sin(p.x*.30+sin(p.y*.09)*1.2-t*2.2))+.35*pk(sin(p.x*.17-p.y*.33-t*1.9));
  return o*a+r*b;}`;
 export const pk=s=>{s=.5+.5*s;return s*s*s};
 export function waveAt(x,z,t){const f=clamp((x+452)/68,0,1),o=1-f*f*(3-2*f),q=clamp((x-180)/160,0,1),r=(1-o)*(.22+.78*q*q*(3-2*q)),c=clamp((Math.sin(t*.105)-.55)/.4,0,1);
- let a=0,b=0;if(o>.001)a=2.5*(.72+.28*Math.sin(t*.21))*pk(Math.sin(x*.105+Math.sin(z*.021)*1.1-t*1.25))+.55*pk(Math.sin(x*.17+z*.10-t*1.7))+1.5*c*c*(3-2*c)*pk(Math.sin(x*.06+z*.085-t*1.05));
+ let a=0,b=0;if(o>.001)a=1.9*(.72+.28*Math.sin(t*.21))*pk(Math.sin(x*.105+Math.sin(z*.021)*1.1-t*1.25))+.28*pk(Math.sin(x*.17+z*.10-t*1.7))+1.5*c*c*(3-2*c)*pk(Math.sin(x*.06+z*.085-t*1.05));
  if(r>.001)b=1.05*pk(Math.sin(x*.30+Math.sin(z*.09)*1.2-t*2.2))+.35*pk(Math.sin(x*.17-z*.33-t*1.9));return o*a+r*b}
 export const waterMat=(still)=>new THREE.ShaderMaterial({uniforms:Object.assign({},U,{uC:{value:new THREE.Vector2()}}),transparent:true,depthWrite:true,vertexShader:`${GU}${WAVE}
 uniform sampler2D uDepth;uniform vec2 uC;varying vec3 vW;varying float vH,vFl;varying vec3 vN;attribute float flow;
@@ -157,7 +157,7 @@ void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)}
  float g=texture2D(uNoise,vW.xz*vec2(.055,.21)+dr*2.4).r;vec3 hv=normalize(v+uSun);float sp=smoothstep(.80,.97,hv.y);c=mix(c,vec3(1.,.97,.86),smoothstep(.80-.12*sp,.825-.12*sp,g)*(.16+.62*sp)*(1.-smoothstep(200.,420.,dist)));
  /* foam */
  float ring=sin(d*2.6-uT*1.15+a*3.)*.5+.5;float fo=smoothstep(.72,.80,ring)*(1.-smoothstep(1.2,2.6,d));fo=max(fo,1.-smoothstep(.10,.30,d));
- float cr=smoothstep(1.35,1.55,vH+(b-.5)*1.5)*step(.8,d);fo=max(fo,cr);
+ float cr=smoothstep(1.22,1.42,vH+(b-.5)*1.5)*step(.8,d);fo=max(fo,cr);
  ${still?'float st=texture2D(uNoise,vec2(vW.x*.10,vW.z*.05-uT*vFl*.35)).g;fo=max(fo,smoothstep(.60,.66,st)*clamp(vFl,0.,1.)*.55);':''}
  c=mix(c,vec3(.98,.98,.95)*mix(vec3(1.),uLight,.4),fo*.92);
  float al=mix(.60,.97,smoothstep(.0,4.5,d));al=mix(al,1.,max(fo,smoothstep(80.,160.,dist)));
@@ -214,8 +214,8 @@ export class Geo{
  cap(a,b,r,c,q=8){this.rod(a,b,r,c,r,q);this.ball(r,c,...a,1,1,1,q);return this.ball(r,c,...b,1,1,1,q)}
  torus(R,r,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,a=6.2832,q=18,s=6){return this.add(base('t'+(r/R).toFixed(3)+a+q+s,()=>new THREE.TorusGeometry(1,r/R,s,q,a)),c,this._t(x,y,z,R,R,R,rx,ry,rz))}
  geo(g,c,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){const t=g.index?g.toNonIndexed():g;if(!t.attributes.normal)t.computeVertexNormals();return this.add(t,c,this._t(x,y,z,sx,sy,sz,rx,ry,rz))}
- tri(a,b,c,col){V.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const e=new THREE.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]),n=V.clone().cross(e).normalize(),C=rgb(col);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([n.x,n.y,n.z,n.x,n.y,n.z,n.x,n.y,n.z],3));return this.add(g,C)}
- quad(a,b,c,d,col){this.tri(a,b,c,col);return this.tri(a,c,d,col)}
+ tri(a,b,c,col,N){V.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const e=new THREE.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]),n=N?new THREE.Vector3(...N).normalize():V.clone().cross(e).normalize(),C=rgb(col);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([n.x,n.y,n.z,n.x,n.y,n.z,n.x,n.y,n.z],3));return this.add(g,C)}
+ quad(a,b,c,d,col,N){this.tri(a,b,c,col,N);return this.tri(a,c,d,col,N)}
  /* a smooth body through rings: [z,y,halfwidth,halfheight] sections along -z */
  loft(secs,c,q=12,c2=null){const g=new THREE.BufferGeometry(),p=[],ix=[];secs.forEach(([z,y,w,h,pw=2])=>{for(let i=0;i<q;i++){const a=i/q*6.2832,ca=Math.cos(a),sa=Math.sin(a),e=2/pw;p.push(Math.sign(ca)*Math.pow(Math.abs(ca),e)*w,y+Math.sign(sa)*Math.pow(Math.abs(sa),e)*h,z)}});
   for(let s=0;s<secs.length-1;s++)for(let i=0;i<q;i++){const a=s*q+i,b=s*q+(i+1)%q;ix.push(a,a+q,b,b,a+q,b+q)}

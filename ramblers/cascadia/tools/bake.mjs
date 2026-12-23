@@ -64,9 +64,9 @@ each((i,x,z)=>{let y=h[i];
  /* Washington shore */
  {const s=(L.colZ(x)-L.colW(x))-z;if(s>-4&&x>-330){const wet=1-sm(330,430,x),top=lerp(24,46,fbm(x*.017,2))*sm(-330,-250,x);y=3.4+sm(4,10,s)*top*.45*(.6+wet*.4)+sm(13,20,s)*top*.55+sm(20,70,s)*18*fbm(x*.03,z*.03)}
   const d=Math.hypot(x-L.BEACON.x,z-L.BEACON.z)/L.BEACON.r;if(d<1.05)y=Math.max(y,4+L.BEACON.h*(1-sm(.62,1,d+(noise(x*.3,z*.3)-.5)*.12))*(.86+.2*noise(x*.16,z*.16)))}
+ {const d=hoodD(x,z);if(d<190){const t=lerp(L.hoodY(x,z)+(fbm(x*.045,z*.045)-.5)*4.5*sm(16,40,d),y,sm(142,188,d));y=t;const q=Math.hypot(x-HOOD.x-Math.cos(5.55)*23,z-HOOD.z-Math.sin(5.55)*23);if(q<9)y+=17*(1-sm(2,9,q+(noise(x*.4,z*.4)-.5)*3))}}
  /* Hood: steep half-pipe gullies cut by melt */
- for(const g of L.GULLIES){const d=lineD(x,z,g);if(d<17){const e=Math.min(1,Math.hypot(x-g[0][0],z-g[0][1])/22,Math.hypot(x-g[g.length-1][0],z-g[g.length-1][1])/26);y+=e*(-6.5*(1-sm(0,10.5,d))+2.4*Math.exp(-(((d-12.5)/2.4)**2)))}}
- {const d=hoodD(x,z);if(d<92){const a=Math.atan2(z-HOOD.z,x-HOOD.x),c=HOOD.h+5-1.34*Math.max(0,d-5)+2.2*Math.sin(a*6+1)*sm(8,24,d);y=lerp(Math.max(y,c),y,sm(46,92,d))}for(const[a,r,w,u]of[[3.7,25,4,4.5],[.9,24,3.6,5]]){const q=Math.hypot(x-HOOD.x-Math.cos(a)*r,z-HOOD.z-Math.sin(a)*r);if(q<w*1.6)y+=u*(1-sm(w*.4,w*1.6,q))}}
+ for(const g of L.GULLIES){const d=lineD(x,z,g);if(d<17){const e=Math.min(1,Math.hypot(x-g[0][0],z-g[0][1])/22,Math.hypot(x-g[g.length-1][0],z-g[g.length-1][1])/26);y+=e*(-5.5*(1-sm(0,10.5,d))+2.4*Math.exp(-(((d-12.5)/2.4)**2)))}}
  /* the Crooked River canyon and the spires */
  {const d=lineD(x,z,L.CROOK),nb=(noise(x*.09,z*.09)-.5)*4;if(d<34){const e=d+nb;y=lerp(16.2,y,sm(16,21,e))+(e<21&&e>16?0:0)}
   let sp=0;for(const[sx,sz,r,t]of L.SPIRES){const a=Math.atan2(z-sz,x-sx),rr=r*(.9+.16*Math.sin(a*5+sx)+.1*Math.sin(a*9+sz)),q=Math.hypot(x-sx,z-sz)/rr;if(q<1.02)sp=Math.max(sp,t*(1-sm(.62,1,q))*(.90+.10*(1-sm(0,.62,q))+.06*noise(x*.4,z*.4)*sm(.5,.75,q)))}
@@ -95,17 +95,17 @@ each((i,x,z)=>{let y=h[i];const cs=coastSd(x,z);
 /* the bowl drains to the river */
 /* ---------- 5. roads are graded, town is flat ---------- */
 const at=(x,z)=>{const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.001),i=u|0,j=v|0,f=u-i,g=v-j,a=j*W+i;return f+g<1?h[a]+(h[a+1]-h[a])*f+(h[a+W]-h[a])*g:h[a+W+1]+(h[a+W]-h[a+W+1])*(1-f)+(h[a+1]-h[a+W+1])*(1-g)};
-each((i,x,z)=>{for(const c of L.CITY){const d=Math.max(c.x0-x,x-c.x1,c.z0-z,z-c.z1);if(d<14&&wilSd(x,z)>1.5&&riverSd(x,z)>2)h[i]=lerp(L.CITYY,h[i],sm(2,14,d))}
+each((i,x,z)=>{for(const c of[...L.CITY,{x0:L.SK.x0-3,x1:L.SK.x1+5,z0:L.SK.z0-3,z1:L.SK.z1+7}]){const d=Math.max(c.x0-x,x-c.x1,c.z0-z,z-c.z1);if(d<14&&wilSd(x,z)>1.5&&riverSd(x,z)>2)h[i]=lerp(L.CITYY,h[i],sm(2,14,d))}
  {const q=L.DOG,d=Math.max(q.x0-x,x-q.x1,q.z0-z,z-q.z1);if(d<10&&riverSd(x,z)>2)h[i]=lerp(3.2+(fbm(x*.07,z*.07)-.5)*2.6,h[i],sm(0,10,d))}
  {const q=L.TULIP,d=Math.max(q.x0-x,x-q.x1,q.z0-z,z-q.z1);if(d<20)h[i]=lerp(12+3*Math.sin(x*.03)*Math.cos(z*.04),h[i],sm(0,20,d))}
 });
 const roadD=new Float32Array(N).fill(99),profs=[];
 for(const r of L.ROADS){if(r.st)continue;const p=r.p;let y=p.map(q=>at(q[0],q[1]));const n=p.length;
- for(let k=0;k<26;k++){const c=y.slice();for(let i=1;i<n-1;i++)y[i]=(c[i-1]+c[i]*2+c[i+1])/4}
+ for(let k=0;k<70;k++){const c=y.slice();for(let i=1;i<n-1;i++)y[i]=(c[i-1]+c[i]*2+c[i+1])/4}
  y=y.map(v=>Math.max(v,3.4));profs.push({p,y})}
 /* roads that meet share a height */
 for(let k=0;k<3;k++)for(const a of profs)for(const e of[0,a.p.length-1]){for(const b of profs){if(a===b)continue;let bi=-1,bd=7;b.p.forEach((q,i)=>{const d=Math.hypot(q[0]-a.p[e][0],q[1]-a.p[e][1]);if(d<bd){bd=d;bi=i}});if(bi>=0){const d=b.y[bi]-a.y[e];for(let i=0;i<14&&i<a.p.length;i++){const j=e?a.p.length-1-i:i;a.y[j]+=d*(1-i/14)}}}}
-for(const a of profs)for(const e of[0,a.p.length-1])if(L.inCity(...a.p[e],3)||Math.hypot(a.p[e][0]+45,a.p[e][1]+96)<6)for(let i=0;i<8;i++){const j=e?a.p.length-1-i:i;a.y[j]=lerp(L.CITYY,a.y[j],i/8)}
+for(const a of profs)for(const e of[0,a.p.length-1])if(L.inCity(...a.p[e],3)||Math.hypot(a.p[e][0]+20,a.p[e][1]+96)<6)for(let i=0;i<8;i++){const j=e?a.p.length-1-i:i;a.y[j]=lerp(L.CITYY,a.y[j],i/8)}
 {const best=new Float32Array(N).fill(99),ry=new Float32Array(N);
  for(const{p,y}of profs)for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k],R=22,i0=clamp(((Math.min(a[0],b[0])-R-X0)/CELL)|0,0,NX),i1=clamp(((Math.max(a[0],b[0])+R-X0)/CELL)|0,0,NX),j0=clamp(((Math.min(a[1],b[1])-R-Z0)/CELL)|0,0,NZ),j1=clamp(((Math.max(a[1],b[1])+R-Z0)/CELL)|0,0,NZ);
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=X0+i*CELL,z=Z0+j*CELL,dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t),q=j*W+i;if(d<best[q]){best[q]=d;ry[q]=lerp(y[k-1],y[k],t)}}}
@@ -139,15 +139,16 @@ function forest(x,z,y){
  f=Math.max(f,sm(.56,.7,n)*.75*sm(-320,-250,x));                               /* valley groves */
  if(x>-262-14&&x<-246&&z<20)f=.8;
  f*=1-.82*sm(322,340,x+n*20-10)*sm(-40,-80,z);if(x>400)f*=.25;
+ {const d=hoodD(x,z)*L.hoodK(Math.atan2(z-HOOD.z,x-HOOD.x));f*=1-.97*(1-sm(128,150,d))}
  return clamp(f,0,.95)}
-const clear=(x,z,m)=>nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.inCity(x,z,2)||L.inDog(x,z,2)||L.inR(L.TULIP,x,z,3)||L.inR(L.VINE,x,z,3)||L.inR(L.ORCH,x,z,2)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,k,[k[0]-Math.sin(k[2])*30,k[1]-Math.cos(k[2])*30])<5)||L.GULLIES.some(g=>lineD(x,z,g)<15)||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot((x-250)/1.5,z-104)<20||Math.hypot(x+388,z+118)<14;
+const clear=(x,z,m)=>L.inSkate(x,z,6)||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.inCity(x,z,2)||L.inDog(x,z,2)||L.inR(L.TULIP,x,z,3)||L.inR(L.VINE,x,z,3)||L.inR(L.ORCH,x,z,2)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='snow'?26:0),k[1]+Math.cos(k[2])*(k[6]==='snow'?26:0)],[k[0]-Math.sin(k[2])*(k[6]==='snow'?52:30),k[1]-Math.cos(k[2])*(k[6]==='snow'?52:30)])<(k[6]==='snow'?11:5))||L.GULLIES.some(g=>lineD(x,z,g)<15)||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot((x-250)/1.5,z-104)<20||Math.hypot(x+388,z+118)<14;
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
 const R=rng(77);
 {const st=6.4;for(let a=X0+9;a<X1-9;a+=st)for(let b=Z0+9;b<Z1-9;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R();if(y<1.4||coastSd(x,z)<14)continue;const wl=lakeY[Math.round((x-X0)/CELL)+W*Math.round((z-Z0)/CELL)];if(wl&&y<wl+.6)continue;
   const s=slope(x,z);if(s>1.25)continue;if(clear(x,z,4))continue;const f=forest(x,z,y),sn=snowy(x,z,y);
   if(q<f){if(sn>.25)put('snowfir',x,z,.75+R()*.6,R());else if(x<-250&&coastSd(x,z)<46)put('spruce',x,z,.7+R()*.5,R());else if(x>385)put('pine',x,z,.8+R()*.5,R());
    else if(R()<(y<14?.30:.10))put('maple',x,z,.7+R()*.6,R(),R()<.3?1:0);else put('fir',x,z,.72+R()*.85,R())}
-  else if(sn>.8&&y<92&&R()<.05)put('snowfir',x,z,.6+R()*.5,R());
+  else if(sn>.8&&y<92&&R()<.018)put('snowfir',x,z,.6+R()*.5,R());
   else if(isSmith(x,z)&&R()<.17)put(R()<.62?'juniper':'pine',x,z,.65+R()*.55,R());
   else if(isSmith(x,z)&&R()<.4)put('sage',x,z,.7+R()*.7,R());
   else if(x>375&&z<-40&&R()<.10)put(R()<.75?'sage':'pine',x,z,.7+R()*.6,R());
@@ -155,7 +156,7 @@ const R=rng(77);
 /* rocks: talus, river boulders, snow rocks */
 for(let k=0;k<26000;k++){const x=X0+10+R()*(X1-X0-20),z=Z0+10+R()*(Z1-Z0-20),y=at(x,z),s=slope(x,z);if(y<-1.5||clear(x,z,3))continue;
  const smth=isSmith(x,z),nearEsc=x>30&&x<330&&Math.abs(z-L.escFoot(x)+4)<5,shore=y<1.4&&y>-1&&x>-340;
- if((smth&&s<1&&R()<.35)||(nearEsc&&R()<.5)||(shore&&R()<.2)||(hoodD(x,z)<70&&s<1&&R()<.10)||(coastSd(x,z)<12&&coastSd(x,z)>-8&&Math.abs(z+118)<26&&R()<.6))put(smth?'tuff':'rock',x,z,.5+R()*R()*2.2,R())}
+ if((smth&&s<1&&R()<.35)||(nearEsc&&R()<.5)||(shore&&R()<.2)||(hoodD(x,z)<60&&s>.55&&s<1&&R()<.05)||(coastSd(x,z)<12&&coastSd(x,z)>-8&&Math.abs(z+118)<26&&R()<.6))put(smth?'tuff':'rock',x,z,.5+R()*R()*2.2,R())}
 for(let k=0;k<70;k++){const z=-190+R()*560,x=L.shoreX(z)+15+R()*7;if(!clear(x,z,2))put('drift',x,z,.7+R()*.8,R())}
 /* farms */
 for(let x=L.TULIP.x0+1.3;x<L.TULIP.x1;x+=2.6)for(let z=L.TULIP.z0+1;z<L.TULIP.z1;z+=2.5){if(nearRoad(x,z)<5.5)continue;put('tulip',x,z,.9+R()*.3,R(),Math.floor((x-L.TULIP.x0)/7.8)%6)}
@@ -184,7 +185,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
   for(const q of L.HAYSTACK){const d=Math.hypot(x-q[0],z-q[1]);if(d<q[2]*1.2&&y>.5){c=mix(K.coast,K.basalt2,n2);if(y>q[3]*.62&&s<2.2)c=mix(c,K.moss,.75);if(y<2.5)c=mix(c,K.basalt,.6);t=3}}}
  {const d=riverSd(x,z);if(d<8&&s<.7&&y<2.2&&x>-360){c=mix(c,K.sand,1-sm(3,8,d));t=2}}
  if(Math.hypot((x-352)/20,(z+214)/8)<1.2&&y<2){c=K.sand;t=2}
- if(L.inCity(x,z,1)&&y>4){c=mix(K.city,hex(0xbdb0a4),n2*.6);t=4}
+ if((L.inCity(x,z,1)||L.inSkate(x,z,5))&&y>4){c=mix(K.city,hex(0xbdb0a4),n2*.6);t=4}
  if(L.inDog(x,z,2)){c=mix(mix(K.meadow,K.floor2,n2),K.mud,sm(.5,.62,fbm(x*.09+2,z*.09)));if(fbm(x*.09+2,z*.09)>.56)t=5}
  if(L.inR(L.TULIP,x,z)){c=mix(TUL[Math.floor((x-L.TULIP.x0)/7.8)%6],K.floor2,.18);t=6}
  if(L.inR(L.VINE,x,z)&&y>4){c=mix(K.soil,K.meadow,.45);t=6}

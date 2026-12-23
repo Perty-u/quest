@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
 <title>Ramblers Cascadia</title>
 <style>
 @font-face{font-family:"National Park";font-weight:500;src:url(national-park-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"National Park";font-weight:800;src:url(national-park-latin-800-normal.woff2) format("woff2")}
-:root{--paper:#fbf0d9;--ink:#4a2f2a;--red:#d8432b;--sun:#f0a92b}
+:root{color-scheme:only light;--paper:#fbf0d9;--ink:#4a2f2a;--red:#d8432b;--sun:#f0a92b}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#a9cfd0;font-family:"National Park",system-ui,sans-serif;color:var(--ink);touch-action:none}
 canvas{display:block}button{font:inherit;color:inherit;cursor:pointer}[hidden]{display:none!important}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--paper);z-index:50}#load b{font-size:44px;font-weight:800;letter-spacing:-.01em}#load span{font-size:17px;font-weight:500}
-#tl{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));max-width:min(330px,calc(100vw - 130px))}
+#tl{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));max-width:min(330px,calc(100vw - 138px))}
 #goal{display:flex;gap:10px;align-items:center;text-align:left;background:var(--paper);border:2.5px solid var(--ink);border-radius:9px;padding:7px 12px 7px 8px;width:100%}
 #goal svg{width:34px;height:34px;flex:none}#goal b{display:block;font-weight:800;font-size:16px;line-height:1.12}#goal i{display:block;font-style:normal;font-weight:500;font-size:13px;line-height:1.2;margin-top:2px}
 #place{display:inline-block;color:var(--paper);font-weight:800;font-size:22px;line-height:1.1;margin:8px 0 0 3px;text-shadow:0 2px 0 var(--ink),0 0 10px rgba(74,47,42,.45);opacity:0}#place.in{animation:pl 3.6s ease both}@keyframes pl{0%{opacity:0;transform:translateX(-10px)}10%,75%{opacity:1;transform:none}100%{opacity:0}}
-#tr{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:stretch;width:96px}
-.k{background:var(--paper);border:2.5px solid var(--ink);border-radius:9px;font-weight:800;font-size:15px;min-height:42px;padding:6px 8px}#pts{font-weight:800;font-size:17px;text-align:right;color:var(--paper);text-shadow:0 2px 0 var(--ink)}
+#tr{position:fixed;right:max(12px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:stretch;width:104px}
+.k{background:var(--paper);border:2.5px solid var(--ink);border-radius:9px;font-weight:800;font-size:15px;min-height:42px;padding:6px 4px;white-space:nowrap}#fps{white-space:pre;font-weight:500;font-size:12px;line-height:1.25;text-align:right;color:var(--paper);text-shadow:0 1px 0 var(--ink),0 0 4px var(--ink);margin-top:-4px}#pts{font-weight:800;font-size:17px;text-align:right;color:var(--paper);text-shadow:0 2px 0 var(--ink)}
 #banner{position:fixed;left:50%;top:max(27%,232px);transform:translateX(-50%);text-align:center;color:var(--paper);pointer-events:none;opacity:0;transition:opacity .25s;width:92vw}#banner b{display:block;font-weight:800;font-size:clamp(25px,7vw,44px);line-height:1.02;text-shadow:0 3px 0 var(--ink)}#banner span{display:inline-block;margin-top:7px;background:var(--red);border-radius:6px;padding:2px 11px;font-weight:800;font-size:19px}
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:8px;padding:6px 13px;font-weight:800;font-size:16px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;max-width:94vw}
 #btns{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -34,14 +35,14 @@ body:has(#gs-over:not([hidden])) :is(#tl,#tr,#btns,#toast,#banner,#swap,#meter,#
 #gs-over{background:linear-gradient(rgba(251,240,217,.0) 34%,rgba(74,47,42,.55))!important;font-family:"National Park",system-ui,sans-serif!important;justify-content:flex-end!important;padding-bottom:calc(34px + env(safe-area-inset-bottom))!important}#gs-over h2{position:absolute;top:calc(8% + env(safe-area-inset-top));left:0;right:0;font-size:clamp(46px,13.5vw,104px)!important;line-height:.88;font-weight:800;letter-spacing:-.02em;color:var(--paper);text-shadow:0 4px 0 var(--ink)!important;padding:0 16px}
 .gs-play,.gs-row a,.gs-row button{font-family:"National Park",system-ui,sans-serif!important;border-radius:11px!important;border-color:var(--ink)!important}.gs-play{background:var(--red)!important;color:var(--paper)!important;font-size:25px!important}.gs-row .gs-vr{background:var(--sun)!important;color:var(--ink)!important;box-shadow:none!important}.gs-row .gs-all{background:var(--paper)!important;color:var(--ink)!important}
 #gs-btn{background:var(--paper)!important;color:var(--ink)!important;border:2.5px solid var(--ink)!important;border-radius:9px!important;font-family:"National Park",system-ui,sans-serif!important;left:max(12px,env(safe-area-inset-left))!important;transform:none!important}
-@media (max-height:480px){#banner{top:17%}#stamp{top:20px}#toast{bottom:62px}#bBoost{width:64px;height:64px}#bJump{width:78px;height:78px}#gs-over h2{top:5%;font-size:54px!important}#meter{bottom:16px}}
+@media (max-height:480px){#pts{position:fixed;top:14px;right:128px}#fps{position:fixed;left:104px;bottom:14px;text-align:left}#banner{top:17%}#stamp{top:20px}#toast{bottom:62px}#bBoost{width:64px;height:64px}#bJump{width:78px;height:78px}#gs-over h2{top:5%;font-size:54px!important}#meter{bottom:16px}}
 @media (prefers-reduced-motion:reduce){#place.in{animation:none;opacity:1}#stamp.on{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
 </head>
 <body>
 <div id="tl"><button id="goal" aria-label="Next stamp"><svg viewBox="-17 -17 34 34" aria-hidden="true"><circle r="15.5" fill="#d8432b"/><path id="arw" d="M0-11 8 8 0 4-8 8z" fill="#fbf0d9"/></svg><span><b id="gt"></b><i id="gs"></i></span></button><div id="place"></div></div>
-<div id="tr"><button id="mapB" class="k">Map</button><button id="zoom" class="k" style="font-size:13px;min-height:34px">Zoom</button><button id="cam" class="k" style="font-size:13px;min-height:34px">Camera</button><button id="mute" class="k" style="font-size:13px;min-height:34px">Sound on</button><div id="pts">0</div></div>
+<div id="tr"><button id="mapB" class="k">Map</button><button id="zoom" class="k" style="font-size:13px;min-height:34px">Zoom</button><button id="cam" class="k" style="font-size:13px;min-height:34px">Camera</button><button id="mute" class="k" style="font-size:13px;min-height:34px">Sound on</button><div id="pts">0</div><div id="fps"></div></div>
 <div id="banner" role="status"></div><div id="toast" role="status"></div>
 <div id="stamp"><div id="stampT"></div><div id="stampN"></div></div>
 <div id="meter" hidden><span id="mN"></span><div><u id="mB"></u></div></div>

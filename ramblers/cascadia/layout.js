@@ -32,7 +32,7 @@ export const BEACON={x:214,z:-338,r:23,h:62};
 export const CITYY=6;
 export const CITY=[{x0:-246,x1:-186,z0:-196,z1:14},{x0:-146,x1:-66,z0:-190,z1:14}];
 export const inCity=(x,z,m=0)=>CITY.some(c=>x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m);
-export const SK={x0:-139,x1:-69,z0:-118,z1:-74,y:CITYY};
+export const SK={x0:-143,x1:-49,z0:-134,z1:-75,y:CITYY};
 export const inSkate=(x,z,m=0)=>x>SK.x0-m&&x<SK.x1+m&&z>SK.z0-m&&z<SK.z1+m;
 export const DOG={x0:-52,x1:10,z0:-208,z1:-164};
 export const inDog=(x,z,m=0)=>x>DOG.x0-m&&x<DOG.x1+m&&z>DOG.z0-m&&z<DOG.z1+m;
@@ -40,7 +40,7 @@ export const TULIP={x0:-66,x1:52,z0:120,z1:196},VINE={x0:-190,x1:-112,z0:162,z1:
 const inR=(q,x,z,m=0)=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m;export{inR};
 /* ---- roads: kind 0 highway, 1 street ---- */
 export const ROADS=[
- {n:'gorge',p:curve([[-44,-96],[-34,-125],[-6,-147],[21,-166],[34,-203],[60,-211],[100,-207],[150,-205],[205,-205],[250,-204],[300,-199],[345,-190],[392,-188],[430,-183],[455,-188],[473,-174],[465,-158],[442,-158],[436,-143],[456,-132],[480,-128],[512,-130]])},
+ {n:'gorge',p:curve([[-20,-96],[-20,-122],[-6,-147],[21,-166],[34,-203],[60,-211],[100,-207],[150,-205],[205,-205],[250,-204],[300,-199],[345,-190],[392,-188],[430,-183],[455,-188],[473,-174],[465,-158],[442,-158],[436,-143],[456,-132],[480,-128],[512,-130]])},
  {n:'hwy35',p:curve([[362,-188],[374,-160],[384,-124],[402,-92],[430,-58],[448,-10],[450,50],[438,110],[410,162],[376,194],[345,203]])},
  {n:'us97',p:curve([[250,207],[290,212],[345,203]]).concat([])},
  {n:'smith',p:curve([[290,212],[258,232],[246,262],[246,300],[238,334],[200,346],[120,332],[40,302],[-40,285],[-120,272],[-200,264],[-270,240],[-342,216]])},
@@ -50,11 +50,10 @@ export const ROADS=[
  {n:'coast',p:curve([[-346,-206],[-350,-150],[-344,-90],[-350,-40],[-350,4],[-352,60],[-346,130],[-342,216],[-348,300],[-344,389]])},
  {n:'valley',p:curve([[-104,14],[-97,80],[-90,160],[-86,240],[-84,279]])},
 ];
-for(const z of[-186,-162,-140,-118,-72,-45,-20,2])ROADS.push({n:'st',st:1,p:[[-246,z],[-186,z]]});
-for(const x of[-240,-222,-204,-188])ROADS.push({n:'st',st:1,p:[[x,-190],[x,10]]});
-for(const z of[-186,-162,-140,-122,-70,-45,-20,2])ROADS.push({n:'st',st:1,p:[[-146,z],[-66,z]]});
-for(const x of[-144,-124,-104,-85,-66])for(const[a,b]of[[-190,-122],[-70,10]])ROADS.push({n:'st',st:1,p:[[x,a],[x,b]]});
-ROADS.push({n:'st',st:1,p:[[-144,-122],[-144,-70]]},{n:'st',st:1,p:[[-66,-122],[-66,-70]]});
+for(const z of[-186,-162,-140,-118,-72,-45,-20,2])ROADS.push({n:'st',st:1,p:[[-240,z],[-188,z]]});
+for(const x of[-240,-222,-204,-188])ROADS.push({n:'st',st:1,p:[[x,-186],[x,2]]});
+for(const z of[-186,-162,-140,-70,-45,-20,2])ROADS.push({n:'st',st:1,p:[[-144,z],[-66,z]]});
+for(const x of[-144,-124,-104,-85,-66])for(const[a,b]of[[-186,-140],[-70,2]])ROADS.push({n:'st',st:1,p:[[x,a],[x,b]]});
 export const TRAILS=[
  {n:'falls',p:curve([[56,-196],[76,-196.5],[104,-191],[132,-200],[160,-191],[188,-197],[220,-190],[250,-184]])},
  {n:'bowl',p:curve([[250,-190],[246,-172],[252,-158],[250,-148]])},
@@ -71,7 +70,7 @@ export const TRAILS=[
 export const DECKS=[
  {n:'St. Johns Bridge',k:'gothic',a:[-216,-162],b:[-120,-162],hw:4,H:19,ramp:30},
  {n:'Fremont arch',k:'arch',a:[-214,-140],b:[-122,-140],hw:4,H:15,ramp:26},
- {n:'Burnside Bridge',k:'burn',a:[-222,-96],b:[-44,-96],hw:6,H:16.5,ramp:28},
+ {n:'Burnside Bridge',k:'burn',a:[-222,-96],b:[-20,-96],hw:6,H:16.5,ramp:28},
  {n:'Tilikum',k:'cable',a:[-204,-45],b:[-126,-45],hw:3.6,H:13,ramp:20},
  {n:'Ross Island',k:'plain',a:[-206,2],b:[-124,2],hw:4.4,H:12,ramp:20},
  {n:'Bridge of the Gods',k:'truss',a:[214,-205],b:[214,-326],hw:4.4,H:17,ramp:22,yb:12},
@@ -82,10 +81,16 @@ export const KICKS=[
  [312,-131,2.95,6,2.1,2.4,'dirt'],[310,-147,3.6,6,2.4,2.4,'dirt'],[320,-160,3.0,7,2.8,2.6,'dirt'],
  [403,-140,3.3,6,2,2.4,'dirt'],[415,-156,3.1,6,2.2,2.4,'dirt'],
  [-215,-118,-1.5708,6,2,2.4,'wood'],[-204,-60,3.1416,6,2,2.4,'wood'],[-124,-30,3.1416,6,2,2.4,'wood'],[-104,-160,0,6,2,2.4,'wood'],[-85,-34,0,6,2.2,2.4,'wood'],
- [262,96,3.0,8,3.4,3.6,'snow'],[232,42,1.7,8,3.6,3.6,'snow'],[366,8,-1.9,8,3.6,3.6,'snow'],[298,-40,.1,8,3.4,3.6,'snow'],[340,78,-2.6,8,3.4,3.6,'snow'],[250,64,2.3,8,3.4,3.6,'snow'],[330,-12,-.6,8,3.4,3.6,'snow'],[222,74,2,8,3,3.6,'snow'],
  [-30,-190,-1.2,4,1.3,1.8,'wood'],[-14,-176,1.6,4,1.4,1.8,'wood'],[-40,-176,3,4,1.3,1.8,'wood'],[2,-180,.4,4,1.4,1.8,'wood'],
  [-364,60,0,6,2,2.6,'sand'],[-364,-30,3.14,6,2,2.6,'sand'],
 ];
+/* Mount Hood is a snow park: a round top, then two wide benches with easy slopes between.
+   Every bench ends in groomed jumps that point downhill onto a landing slope */
+export const hoodK=a=>1+.09*Math.sin(a*3+1)+.05*Math.sin(a*5);
+const HP=[[0,120],[13,119],[45,97],[62,93.5],[94,74],[111,70.5],[150,50],[200,30]];
+const hp=d=>{for(let i=1;i<HP.length;i++)if(d<=HP[i][0])return lerp(HP[i-1][1],HP[i][1],(d-HP[i-1][0])/(HP[i][0]-HP[i-1][0]));return 30};
+export const hoodY=(x,z)=>{const a=Math.atan2(z-HOOD.z,x-HOOD.x),d=Math.hypot(x-HOOD.x,z-HOOD.z)*hoodK(a);let s=0;for(const e of[-5,-2.5,0,2.5,5])s+=hp(Math.abs(d+e));return s/5};
+for(const deg of[25,80,145,197,225,300,335])for(const r of[60,109]){const a=deg*Math.PI/180,q=r/hoodK(a),up=r<80;KICKS.push([HOOD.x+Math.cos(a)*q,HOOD.z+Math.sin(a)*q,Math.atan2(-Math.cos(a),-Math.sin(a)),11,up?3.8:4.4,4.8,'snow'])}
 /* travel map */
 export const SPOTS=[
  {n:'Hood River',s:'Kite the Columbia',x:372,z:-262,yaw:1.57,k:'river'},
@@ -93,9 +98,9 @@ export const SPOTS=[
  {n:'Punch Bowl',l:[34,40],s:'Cliff dive',x:250,z:-153,yaw:3.14,k:'falls'},
  {n:'Dog Park',l:[-8,-26],s:'RC car versus dogs',x:-12,z:-168,yaw:.4,k:'dog'},
  {n:'Portland',l:[-34,28],s:'Orange e-bike',x:-204,z:-72,yaw:3.14,k:'city'},
- {n:'Burnside',l:[46,0],s:'Skate under the bridge',x:-104,z:-80,yaw:0,k:'skate'},
- {n:'Oregon Coast',s:'Wing foil with whales',x:-388,z:70,yaw:1.57,k:'coast'},
+ {n:'Burnside',l:[46,0],s:'Skate under the bridge',x:-96,z:-80,yaw:0,k:'skate'},
+ {n:'Oregon Coast',s:'Wing foil with whales',x:-410,z:84,yaw:1.57,k:'coast'},
  {n:'Tulip Farm',s:'Solar car country',x:-93,z:120,yaw:3.14,k:'road'},
- {n:'Mount Hood',s:'Snowmobile anywhere',x:208,z:62,yaw:-1.24,k:'hood'},
+ {n:'Mount Hood',s:'Snowmobile anywhere',x:277,z:7,yaw:.785,k:'hood'},
  {n:'Smith Rock',s:'Climb, dive, glide',x:254,z:289,yaw:-1.57,k:'smith'},
 ];

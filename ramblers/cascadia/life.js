@@ -96,17 +96,24 @@ function dogDraw(b,o){if(!b.g){const m=kit(b.k);b.m=m;b.rig=new Rig(m.buf,m.bone
 export let chase=0;
 function dogRun(b,dt,tx,tz,want,far){const dx=tx-b.x,dz=tz-b.z,d=Math.hypot(dx,dz);b.sp=lerp(b.sp,d<1.4?0:Math.min(want,d*2.4),Math.min(1,dt*4));if(b.sp>.3){b.yaw+=clamp(wrap(Math.atan2(-dx,-dz)-b.yaw),-7*dt,7*dt);b.x-=Math.sin(b.yaw)*b.sp*dt;b.z-=Math.cos(b.yaw)*b.sp*dt;[b.x,b.z]=W.bump(b.x,b.z,.4,b.y+.5)}
  b.ph+=dt*(b.sp>4?15:b.sp>.4?8:0);const wy=W.waterY(b.x,b.z),g=wy!==null?wy-.35:W.floorAt(b.x,b.z,b.y+1.5);if(b.hop){b.hv-=22*dt;b.y+=b.hv*dt;if(b.y<=g){b.y=g;b.hop=0}}else b.y=lerp(b.y,g,Math.min(1,dt*16));return d}
-function dogs(dt,t,S){const near=Math.hypot(-18-S.x,-186-S.z)<120;if(!near){for(const b of pack)if(b.g)b.g.visible=false;chase=0;return}const rc=S.mode==='rc';let caught=null;
- for(const b of pack){b.t+=dt;const o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t:t+b.off*9,wag:rc?16:7};if(b.shake>0){b.shake-=dt;b.sp=0;o.wag=30;if(R()<dt*40)puff(b.x,b.y+.7,b.z,{s:.16,v:3.5,c:0x7a5238,l:.4});dogDraw(b,o);b.g.rotation.z=Math.sin(t*42)*.16;continue}if(b.g)b.g.rotation.z=0;
-  if(rc&&L.inDog(S.x,S.z,14)){const l=.5+.25*b.off,tx=S.x-Math.sin(S.yaw)*S.speed*l*.5+Math.cos(S.yaw)*b.off*1.6,tz=S.z-Math.cos(S.yaw)*S.speed*l*.5-Math.sin(S.yaw)*b.off*1.6;const d=dogRun(b,dt,tx,tz,b.top);const c=Math.hypot(S.x-b.x,S.z-b.z);if(c<3.4&&!b.hop&&R()<dt*2.4){b.hop=1;b.hv=6.5}if(c<1.35&&S.y-b.y<1.2&&S.speed<b.top*1.25)caught=b;if(b.sp>5&&W.kindAt(b.x,b.z)===5&&R()<dt*12)puff(b.x,b.y+.15,b.z,{s:.2,v:2.6,c:0x7a5238,l:.45})}
+/* the pack loves the chase but keeps a polite distance: nobody ever grabs the car */
+const GAP=6.5;
+function trail(b,i,dt,S,extra=0){const f=[-Math.sin(S.yaw),-Math.cos(S.yaw)],side=(i%2?1:-1)*(1.6+(i>>1)*2.1),back=GAP+1.2+i*1.15+extra;let tx=S.x-f[0]*back+Math.cos(S.yaw)*side,tz=S.z-f[1]*back-Math.sin(S.yaw)*side;const dx=b.x-S.x,dz=b.z-S.z,d=Math.hypot(dx,dz)||1;
+ if(d<GAP){tx=S.x+dx/d*(GAP+3)+dz/d*side;tz=S.z+dz/d*(GAP+3)-dx/d*side}dogRun(b,dt,tx,tz,Math.max(b.top+2,Math.min(24,S.speed*1.05)));
+ /* never closer than this, whatever the car does */
+ const ex=b.x-S.x,ez=b.z-S.z,e=Math.hypot(ex,ez);if(e<GAP-1.6&&e>.01){const k=Math.min(1,dt*9)*(GAP-1.6-e)/e;b.x+=ex*k;b.z+=ez*k}return e}
+function dogs(dt,t,S){const near=Math.hypot(-18-S.x,-186-S.z)<120;if(!near){for(const b of pack)if(b.g)b.g.visible=false;return}const rc=S.mode==='rc';let close=99;
+ pack.forEach((b,i)=>{b.t+=dt;const o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t:t+b.off*9,wag:rc?16:7};
+  if(rc){close=Math.min(close,trail(b,i,dt,S));if(b.sp>5&&!b.hop&&R()<dt*.35){b.hop=1;b.hv=5.5}if(b.sp>5&&W.kindAt(b.x,b.z)===5&&R()<dt*10)puff(b.x,b.y+.12,b.z,{s:.13,v:2.2,c:0x7a5238,l:.4});if(b.sp<.6&&R()<dt*.25)ev.go('bark2')}
   else{if(b.t>4+b.off){b.t=0;b.wx=clamp(b.x+rnd(-14,14),L.DOG.x0+4,L.DOG.x1-4);b.wz=clamp(b.z+rnd(-12,12),L.DOG.z0+10,L.DOG.z1-4)}dogRun(b,dt,b.wx??b.x,b.wz??b.z,b.st%2?3:9)}
-  dogDraw(b,o)}
- if(rc&&S.speed>3)chase+=dt;if(caught&&S.cool<=0){S.cool=1.6;S.speed*=.15;S.spinout=1;for(const b of pack)if(Math.hypot(b.x-S.x,b.z-S.z)<5)b.shake=rnd(.7,1.3);burst(16,S.x,S.y+.4,S.z,{s:.3,v:5,c:0x7a5238});ev.go('caught',chase);chase=0}}
+  dogDraw(b,o)});
+ if(rc&&S.speed>4&&close<20)chase+=dt}
 export const chaseReset=()=>chase=0;
 /* Buster: beside you on land, along for the ride in the car, the swan and the sled */
 function busterStep(dt,t,S){const b=buster,o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t,wag:9};if(Math.hypot(b.x-S.x,b.z-S.z)>40||b.y===0){b.x=S.x+2;b.z=S.z+2;b.y=W.floorAt(b.x,b.z,S.y+2)}
  if(b.seat){b.go=0;o.go=0;o.ph=0;o.hd=Math.sin(t*1.7)*.12;o.hy=Math.sin(t*.8)*.4;b.x=b.seat.x;b.z=b.seat.z;if(!b.g)dogDraw(b,o);b.g.visible=true;b.g.position.copy(b.seat);b.g.quaternion.copy(b.sq);b.m.pose(b.rig,o);return}
  if(b.g)b.g.rotation.set(0,b.yaw,0,'YXZ');if(b.hide){if(b.g)b.g.visible=false;b.x=S.x;b.z=S.z;b.y=S.y;return}
+ if(S.mode==='rc'){trail(b,5,dt,S,1);dogDraw(b,o);return}
  const r=S.mode==='rc'?-Math.sin(S.yaw)*S.speed*.3:Math.cos(S.yaw)*2.3-Math.sin(S.yaw)*-1,q=S.mode==='rc'?-Math.cos(S.yaw)*S.speed*.3:-Math.sin(S.yaw)*2.3-Math.cos(S.yaw)*-1;if(S.climb||S.air&&S.high>9){b.sp=0;o.go=0;o.hd=.5;b.yaw+=clamp(wrap(Math.atan2(-(S.x-b.x),-(S.z-b.z))-b.yaw),-3*dt,3*dt)}else{const tx=b.stay?b.stay[0]:S.x+r,tz=b.stay?b.stay[1]:S.z+q;dogRun(b,dt,tx,tz,Math.max(15,S.speed*1.15))}dogDraw(b,o)}
 /* ---------- Sasquatch: look for him in the wet woods ---------- */
 let sq=null;function squatchStep(dt,t,S){const d=Math.hypot(squatch.x-S.x,squatch.z-S.z);if(d>110){if(sq)sq.g.visible=false;if(squatch.st===2){squatch.st=0;squatch.x=-296;squatch.z=88}return}if(!sq){sq=new Rider('squatch');scene.add(sq.g)}sq.g.visible=true;const p=sq.p;squatch.t+=dt;
@@ -117,9 +124,9 @@ let sq=null;function squatchStep(dt,t,S){const d=Math.hypot(squatch.x-S.x,squatc
 const SKC={x:(L.SK.x0+L.SK.x1)/2,z:(L.SK.z0+L.SK.z1)/2},crew=[];
 function skaters(dt,t,S){const near=Math.hypot(SKC.x-S.x,SKC.z-S.z)<95;if(!near){for(const c of crew)c.g.visible=false;return}
  if(!crew.length){for(const[sk,k]of[['nana',0],['salt',1],['squatch',2],['astro',3]]){const r=new Rider(sk),g=new THREE.Group();g.add(r.g);r.g.rotation.y=-1.5708;const b=new Rig(R0.skate().g,1);b.set(0,0,0,0);b.group.scale.setScalar(1.15);g.add(b.group);scene.add(g);crew.push({g,r,b,k,sk,v:0})}
-  for(const[sk,u,v,y,yaw]of[['river',-33.5,8,4.0,-1.57],['plum',-33.5,-3,4.7,-1.57],['river',12,-20.5,3.2,3.14],['plum',20,20.5,3.0,0]]){const r=new Rider(sk),g=r.g;r.p.hip.set(0,.18,0);r.p.fl.set(-.13,-.38,-.42);r.p.fr.set(.13,-.38,-.42);r.p.hl.set(-.3,.1,-.05);r.p.hr.set(.3,.1,-.05);r.p.lean=.15;r.snap();g.position.set(SKC.x+u,W.skateH(SKC.x+u,SKC.z+v),SKC.z+v);g.rotation.y=yaw+3.1416*0;scene.add(g);crew.push({g,r,sit:1,k:u})}}
+  for(const[sk,u,v,y,yaw]of[['river',-36.35,8,0,-1.57],['plum',-36.35,-3,0,-1.57],['river',12,-21.35,0,3.14],['plum',25,21.35,0,0]]){const r=new Rider(sk),g=r.g;r.p.hip.set(0,.18,0);r.p.fl.set(-.13,-.38,-.42);r.p.fr.set(.13,-.38,-.42);r.p.hl.set(-.3,.1,-.05);r.p.hr.set(.3,.1,-.05);r.p.lean=.15;r.snap();g.position.set(SKC.x+u,W.skateH(SKC.x+u,SKC.z+v),SKC.z+v);g.rotation.y=yaw+3.1416*0;scene.add(g);crew.push({g,r,sit:1,k:u})}}
  for(const c of crew){c.g.visible=true;if(c.sit){c.r.p.hy=Math.sin(t*.5+c.k)*.7;if(cheerT>0){c.r.p.hl.set(-.35,1.5+Math.sin(t*20)*.1,-.1);c.r.p.hr.set(.35,1.5-Math.sin(t*20)*.1,-.1)}else{c.r.p.hl.set(-.3,.1,-.05);c.r.p.hr.set(.3,.1,-.05)}c.r.ease(dt,9);continue}
-  c.g.visible=c.sk!==S.skin;const T=t*(.62+.05*c.k)+c.k*1.7,f=q=>{const P=[[Math.sin(q)*28.5,Math.sin(q*2+c.k)*4-9],[Math.sin(q)*29,9.5+Math.cos(q*2)*2],[18+Math.cos(q*1.6)*8.0,-1+Math.sin(q*1.6)*7.6],[-17+Math.cos(q)*13,Math.sin(q)*15.6]][c.k];return P},[u,v]=f(T),[u2,v2]=f(T+.03);let x=SKC.x+u,z=SKC.z+v;const h=W.skateH(x,z);const a=W.skateH(x-.4,z)-W.skateH(x+.4,z),b=W.skateH(x,z-.4)-W.skateH(x,z+.4);pose3(c.g,x,h,z,u2-u,v2-v,a,.8,b,dt);
+  c.g.visible=c.sk!==S.skin;const T=t*(.50+.04*c.k)+c.k*1.7,f=q=>{const P=[[Math.sin(q)*33.5,Math.sin(q*2+c.k)*3-13.5],[Math.sin(q)*33,8.6+Math.cos(q*2)*2],[21+Math.cos(q*1.6)*9.0,-8+Math.sin(q*1.6)*8.8],[-20+Math.cos(q)*13.5,-5+Math.sin(q)*13.6]][c.k];return P},[u,v]=f(T),[u2,v2]=f(T+.03);let x=SKC.x+u,z=SKC.z+v;const h=W.skateH(x,z);const a=W.skateH(x-.4,z)-W.skateH(x+.4,z),b=W.skateH(x,z-.4)-W.skateH(x,z+.4);pose3(c.g,x,h,z,u2-u,v2-v,a,.8,b,dt);
   const p=c.r.p;p.hip.set(0,.80*c.r.big**.6,.05);p.lean=.45;p.fl.set(-.27,.13,0);p.fr.set(.27,.13,0);p.hl.set(-.6,.95+Math.sin(T*3)*.2,-.2);p.hr.set(.6,1.05-Math.sin(T*3)*.2,.05);p.hy=1;c.r.ease(dt)}
  cheerT-=dt}
 let cheerT=0;export const cheer=()=>{cheerT=1.6};
