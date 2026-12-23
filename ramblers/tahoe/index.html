@@ -31,6 +31,7 @@ canvas{display:block}
 .b:active,.b.on{transform:scale(.94);filter:brightness(1.15)}
 #bJump{background:#2f8fe0;width:88px;height:88px}
 #bBoost{background:#e8632c}
+#bCut{background:#8a3fb0}#bCut[hidden]{display:none}
 #bAct{background:#2a9d6a;width:auto;min-width:96px;height:54px;border-radius:27px;padding:0 18px}
 #stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);pointer-events:none;display:none}
 #stick i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.7)}
@@ -49,7 +50,7 @@ canvas{display:block}
 <div id="banner"></div>
 <div id="toast" class="card"></div>
 <div id="help" class="card">Drag left side to move<br>Drag right side to look<br>Tap Jump again in the air to trick</div>
-<div id="btns"><button id="bBoost" class="b">Boost</button><button id="bJump" class="b">Jump</button></div>
+<div id="btns"><button id="bCut" class="b" hidden>Cut<br>away</button><button id="bBoost" class="b">Boost</button><button id="bJump" class="b">Jump</button></div>
 <div id="stick"><i></i></div>
 <button id="vr">Play in VR</button>
 <script>
@@ -105,6 +106,7 @@ window.QuestControls=function(T,parent,o){
 import * as THREE from 'three';
 const $=id=>document.getElementById(id), rand=(a,b)=>a+(b-a)*Math.random();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const nearWall=(x,z)=>WALLS.some(w=>x>w.x0-6&&x<w.x1+6&&z<w.zOut+14&&z>w.zIn-6);
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const std=o=>{const p=Object.assign({flatShading:true},o);delete p.roughness;delete p.metalness;return new THREE.MeshLambertMaterial(p)};
 function smoothMat(color,rough=1){return std({color,flatShading:false,roughness:rough})}
@@ -199,13 +201,13 @@ const CAP={x0:45,x1:118,zIn:-112,zOut:-108.5,h:42,back:-165,name:"Lover's Leap"}
 const EAGLE={x0:172,x1:200,zIn:-52,zOut:-49.5,h:26,back:-74,name:'Eagle Rock'};
 const WALLS=[CAP,EAGLE];
 const BIG={x:176,z:98,r:40,h:22};
-const HUMPS=[[142,56,9,8,3.6],[196,40,11,8,4.2],[150,152,13,10,5],[228,112,10,15,6.5],[132,96,7,7,3]];
+const HUMPS=[[142,56,9,8,3.6],[196,40,11,8,4.2],[150,152,13,10,5],[199,112,10,15,6.5],[132,96,7,7,3]];
 const KICK=[[160,22,0],[214,160,-Math.PI/2]];
 const RAMPS_AT=[[55,12,3.14],[-60,-72,1.57],[-226,70,0],[-60,183,1.57]];
 const rubi=(x,z)=>sm(108,128,x)*sm(-14,8,z);
 const rubicon=(x,z)=>x>118&&z>0;
 const POOL={x:9999,z:9999,r:1,y:-9};const inPool=()=>false;
-const PIPE={R:12,H:11,segs:[{s:'S',a:-170,b:90},{s:'W',a:-130,b:-10},{s:'E',a:-110,b:5}]};
+const PIPE={R:12,H:11,segs:[{s:'S',a:-170,b:90},{s:'W',a:-130,b:-10},{s:'E',a:-110,b:5},{s:'S',a:128,b:198},{s:'E',a:24,b:182}]};
 for(const q of PIPE.segs){q.nx=q.s==='E'?1:q.s==='W'?-1:0;q.nz=q.s==='S'?1:0;q.foot=(q.s==='S'?D:W)-30}
 /* d: how far past the foot of the pipe, w: how much pipe there is here */
 function pipeAt(x,z){for(const q of PIPE.segs){const d=x*q.nx+z*q.nz-q.foot;if(d<-16)continue;const a=q.s==='S'?x:z;if(a<q.a-10||a>q.b+10)continue;return{q,d,a,w:sm(q.a-10,q.a+2,a)*(1-sm(q.b-2,q.b+10,a))}}return null}
@@ -236,7 +238,7 @@ const PATHS=[
   [[55,40],[40,-30],[0,-62],[-70,-72],[-140,-70],[-200,-32],[-228,40],[-212,130],[-135,182],[-30,184],[34,130],[55,40]],
   [[55,40],[88,-22],[70,-80],[30,-98],[-30,-96],[-90,-118],[-120,-138],[-66,-148],[0,-122],[30,-98]],
   [[88,-22],[150,-30],[214,-88],[196,-146],[140,-104],[70,-80]],
-  [[55,40],[120,28],[162,2],[214,32],[224,82],[212,146],[150,180],[108,120],[120,28]]];
+  [[55,40],[120,28],[162,2],[198,32],[202,82],[196,146],[150,178],[108,120],[120,28]]];
 const segD=(px,pz,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t)};
 function pathD(x,z){let d=99;for(const p of PATHS)for(let i=1;i<p.length;i++)d=Math.min(d,segD(x,z,p[i-1],p[i]));return d}
 
@@ -262,7 +264,13 @@ scene.add(sun,sun.target);
 const world=new THREE.Group();            // static scenery, baked into tiles further down
 const ground3d=new THREE.Group();scene.add(ground3d);
 const NT=8,TW=2*W/NT,TD=2*D/NT,tiles=[];
-const landMat=std({vertexColors:true}),shadeSpots=[];
+/* anything that stands between you and the camera after a cliff jump is simply not drawn */
+const cutU={uCutK:{value:0},uCutP:{value:new THREE.Vector3()},uCutD:{value:new THREE.Vector2(0,1)}};
+function cutify(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,cutU);
+  sh.vertexShader='varying vec3 vCut;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vCut=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader='uniform float uCutK;uniform vec3 uCutP;uniform vec2 uCutD;varying vec3 vCut;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n if(uCutK>0.){vec3 r=vCut-uCutP;if(dot(r.xz,uCutD)>-2.5&&abs(r.x*uCutD.y-r.z*uCutD.x)<46.&&vCut.y>max(uCutP.y-6.,7.)&&fract(dot(gl_FragCoord.xy,vec2(.7548,.5698)))<uCutK)discard;}')};
+  return m}
+const landMat=cutify(std({vertexColors:true})),shadeSpots=[];
 const C=h=>new THREE.Color(h),grass=C(0x6f9a45),grass2=C(0x8db255),meadow=C(0xa9bd5c),pine=C(0x4f7a42),sand=C(0xe0cc98),rockA=C(0x9a958c),rockB=C(0xc9c4b8),snow=C(0xf4f7fb),tan=C(0xd9b98a),dirt=C(0xb58a5a),gran=C(0xb8b2a6),gran2=C(0xd2ccbf),bedA=C(0xe6dcae),bedB=C(0x4fc4b4),bedC=C(0x1b6f9e);
 const earthC=C(0x9b7a52),pipeTmp=C(0);
 function groundColor(x,z,h,c){
@@ -427,7 +435,7 @@ const floorAt=(x,z)=>ground(x,z);
 const ARC=null;
 
 /* ================= bake: all still scenery into one mesh per tile ================= */
-const bakeMat=std({vertexColors:true,flatShading:false});
+const bakeMat=std({vertexColors:true,flatShading:false}),sceneryMat=cutify(std({vertexColors:true,flatShading:false}));
 const flatCache=new Map();
 function flatGeo(geo,smooth){const k=geo.uuid+(smooth?'s':'f');let g=flatCache.get(k);if(!g){g=geo.index?geo.toNonIndexed():geo.clone();if(!smooth)g.computeVertexNormals();flatCache.set(k,g)}return g}
 function merge(list){let n=0;for(const e of list)n+=e.g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),Cl=new Float32Array(n*3);let o=0;const v=new THREE.Vector3(),nm=new THREE.Matrix3();
@@ -442,9 +450,9 @@ const tileAt=(x,z)=>clamp((x+W)/TW|0,0,NT-1)+NT*clamp((z+D)/TD|0,0,NT-1);
  world.traverse(m=>{if(!m.isMesh)return;let g=flatGeo(m.geometry,!m.material.flatShading);
    if(m.userData.patch){g=g.clone();const a=g.attributes.position,b=g.attributes.normal,cl=g.attributes.color;for(let i=0;i<a.count;i+=3)if(b.getY(i)<0){for(const at of[a,cl]){const t=[at.getX(i+1),at.getY(i+1),at.getZ(i+1)];at.setXYZ(i+1,at.getX(i+2),at.getY(i+2),at.getZ(i+2));at.setXYZ(i+2,...t)}for(let k=0;k<3;k++)b.setXYZ(i+k,-b.getX(i+k),-b.getY(i+k),-b.getZ(i+k))}}
    const bb=new THREE.Box3().setFromObject(m),c=bb.getCenter(new THREE.Vector3()),i=tileAt(c.x,c.z),e={g,m:m.matrixWorld.clone(),c:tint(m.material)};near[i].push(e);far[i].push(e)});
- for(const p of props){o.position.set(p.x,p.y,p.z);o.rotation.set(p.rx,p.ry,0);o.scale.set(p.sx,p.sy,p.sz);o.updateMatrix();const e={g:flatGeo(p.geo,false),m:o.matrix.clone(),c:col.set(p.color).clone()},i=tileAt(p.x,p.z);
+ for(const p of props){o.position.set(p.x,p.y,p.z);o.rotation.set(p.rx,p.ry,p.rz||0);o.scale.set(p.sx,p.sy,p.sz);o.updateMatrix();const e={g:flatGeo(p.geo,false),m:o.matrix.clone(),c:col.set(p.color).clone()},i=tileAt(p.x,p.z);
    if(p.kind!=='far')near[i].push(e);if(p.kind!=='near')far[i].push(e)}
- tiles.forEach((t,i)=>{for(const[key,l]of[['prop',near[i]],['far',far[i]]])if(l.length){const m=new THREE.Mesh(merge(l),bakeMat);ground3d.add(m);t[key]=m;t.box.union(m.geometry.boundingBox)}})}
+ tiles.forEach((t,i)=>{for(const[key,l]of[['prop',near[i]],['far',far[i]]])if(l.length){const m=new THREE.Mesh(merge(l),sceneryMat);ground3d.add(m);t[key]=m;t.box.union(m.geometry.boundingBox)}})}
 /* soft tree shade painted into the ground, instead of live shadows */
 {const grid=new Map(),key=(x,z)=>(x/8|0)+','+(z/8|0);for(const s of shadeSpots){const k=key(s[0],s[1]);(grid.get(k)||grid.set(k,[]).get(k)).push(s)}
  for(const t of tiles)for(const m of[t.hi]){const p=m.geometry.attributes.position,c=m.geometry.attributes.color;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);let d=1;const gx=x/8|0,gz=z/8|0;
@@ -546,7 +554,7 @@ const GOALS=[
  {id:'y1',zone:'Cliffs',t:"Climb Lover's Leap",make:star,r:5,pts:[[81,-120]]},
  {id:'y2',zone:'Cliffs',t:"Jump off Lover's Leap and glide the rings",mode:'chute',make:ring,r:7.5,air:true,pts:[[84,-92,39],[88,-72,31],[80,-52,23],[68,-34,16],[62,-14,9]]},
  {id:'m2',zone:'Rubicon',t:'Crawl the truck up the granite dome',mode:'truck',make:flag,r:7,pts:[[BIG.x,BIG.z]]},
- {id:'m3',zone:'Rubicon',t:'Collect the five trail gems',make:gem,r:5,pts:[[142,56],[196,40],[228,112],[150,152],[214,166]]}];
+ {id:'m3',zone:'Rubicon',t:'Collect the five trail gems',make:gem,r:5,pts:[[142,56],[190,40],[199,112],[150,152],[196,164]]}];
 let save={};try{save=JSON.parse(localStorage.getItem('ramblerstahoe')||'{}')}catch(e){}
 const store=()=>{try{localStorage.setItem('ramblerstahoe',JSON.stringify(save))}catch(e){}};
 const goalRoot=new THREE.Group();scene.add(goalRoot);
@@ -599,8 +607,9 @@ const TRICKS={bike:[['Backflip!',150,X,1,.52],['Front flip!',170,X,-1,.52],['360
 const CHUTE_STUNTS=['Canopy spin!','Pendulum swing!','Corkscrew!'];let stuntN=0;
 let lastTrick=-1;
 const gravity=()=>S.mode==='truck'?17:S.mode==='hike'&&S.air&&S.high>12?17:24;
-const canPull=()=>S.air&&S.mode==='hike'&&!chute.visible&&S.y-floorAt(S.x,S.z,S.y)>5&&S.high>12;
-function openChute(){chute.visible=true;S.trick=null;S.queued=false;pivot.quaternion.identity();S.vy=Math.max(S.vy,-11);beep(520,.25);puff(S.x,S.y+5,S.z,10);toast('Chute open! Steer, or tap for stunts')}
+const canPull=()=>S.air&&S.mode==='hike'&&!chute.visible&&S.y-floorAt(S.x,S.z,S.y)>5&&(S.high>12||S.cut);
+function cutAway(){chute.visible=false;S.cut=true;S.trick=null;pivot.quaternion.identity();pivot.position.set(0,1.4,0);S.vy=-4;S.high=Math.max(S.high,13);beep(300,.2,.1,'sawtooth');toast('Cut away! Pull the reserve, or it opens low down',3)}
+function openChute(){const spare=S.cut;chute.visible=true;S.trick=null;S.queued=false;pivot.quaternion.identity();S.vy=Math.max(S.vy,-11);beep(520,.25);puff(S.x,S.y+5,S.z,10);toast(spare?'Reserve open!':'Chute open! Steer, or tap for stunts')}
 const airLeft=()=>{const g=gravity(),h=Math.max(0,S.y-(inWater(S.x,S.z)?LAKE.y:ground(S.x,S.z)));return(S.vy+Math.sqrt(S.vy*S.vy+2*g*h))/g};
 function doTrick(){if(S.trick){if(!S.trick.glide)S.queued=true;return}const l=TRICKS[S.mode];let i;do{i=(Math.random()*l.length)|0}while(i===lastTrick);lastTrick=i;const[n,pts,ax,turns,dur,pose]=l[i];S.trick={n,pts,ax:new THREE.Vector3(...ax).normalize(),turns,dur,pose,t:0};beep(520,.18,.08,'sine');beep(780,.18,.08,'sine',.1)}
 function launch(vy){S.high=0;S.combo=0;S.queued=false;S.air=true;S.vy=vy;S.y+=.3;S.airT=0;puff(S.x,S.y,S.z,6)}
@@ -608,12 +617,12 @@ function land(){const k=S.trick;S.trick=null;pivot.quaternion.identity();if(k){i
 
 /* climbing: the stick creeps and shuffles, hammering the button leaps you up */
 function dyno(){const c=S.climb;if(!c||(S.dyno&&S.dyno.t<.16))return;S.dyno={t:0,from:c.c,to:Math.min(c.w.h,c.c+5.5)};beep(360+c.c*9,.12,.12,'square');puff(S.x,S.y+2,S.z+.4,5)}
-function letGo(){if(!S.climb){if(canPull())openChute();else doJump();return}S.z=Math.max(S.z,S.climb.w.zOut)+1.6;S.climb=null;S.dyno=null;S.air=true;S.vy=3;S.cool=1.2;S.yaw=Math.PI}
+function letGo(){if(!S.climb){if(S.air&&chute.visible)cutAway();else if(canPull())openChute();else doJump();return}S.z=Math.max(S.z,S.climb.w.zOut)+1.6;S.climb=null;S.dyno=null;S.air=true;S.vy=3;S.cool=1.2;S.yaw=Math.PI}
 function wallHere(){for(const w of WALLS)if(S.x>w.x0&&S.x<w.x1&&S.z<w.zOut+3&&S.z>w.zIn-1&&S.y<w.h*.6)return w}
 function doJump(){wake();
   if(S.pipe&&!S.air)return;
   if(S.climb){dyno();return}
-  if(!S.air){launch(S.mode==='truck'?(S.boosting?20:15):S.mode==='bike'?12:S.mode==='foil'?11.5:9);beep(S.mode==='truck'?160:330,.18);return}
+  if(!S.air){launch(S.mode==='truck'?(S.boosting?20:15):S.mode==='bike'?12:S.mode==='foil'?11.5:17);beep(S.mode==='truck'?160:330,.18);return}
   if(chute.visible){if(!S.trick){const m=stuntN++%3;S.trick={n:CHUTE_STUNTS[m],pts:60,m,dur:1.1,t:0,glide:true};beep(660,.25,.08,'sine');beep(990,.3,.06,'sine',.15);puff(S.x,S.y+5,S.z,10)}return}
   doTrick()}
 
@@ -633,6 +642,7 @@ el.addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*.02,9,40)},{passi
 let boostHeld=false;
 $('bBoost').addEventListener('pointerdown',e=>{e.preventDefault();wake();if(S.climb){letGo();return}if(canPull()){openChute();return}boostHeld=true});for(const n of['pointerup','pointerleave','pointercancel'])$('bBoost').addEventListener(n,()=>boostHeld=false);
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();doJump()});
+$('bCut').addEventListener('pointerdown',e=>{e.preventDefault();wake();if(chute.visible)cutAway()});
 $('goal').onclick=()=>{const open=GOALS.filter(g=>left(g));if(!open.length)return;pinned=open[(open.indexOf(pinned)+1)%open.length];pickTarget();toast('Now tracking: '+pinned.t)};
 const SPOTS=[['Meadows',55,46,.9,'#b9dd9a'],['Lake',-12,48,1.57,'#9fd8ef'],['Cliffs',86,-82,0,'#d9d4c8'],['Rubicon',128,30,-1.9,'#f0b183']];
 let spotI=0;
@@ -691,7 +701,9 @@ function step(dt){S.t+=dt;
   // walking or riding into the lake puts you on the foil; the foil runs up any low beach
   if(S.mode==='foil'&&!inWater(nx,nz)&&height(nx,nz)>LAKE.y+3.5){nx=S.x;nz=S.z;S.speed*=-.3}
   const floor=(x,z)=>inWater(x,z)?LAKE.y+waveAt(x,z,S.t):floorAt(x,z,S.y);
-  const hn=floor(nx,nz),here=floor(S.x,S.z),run=Math.hypot(nx-S.x,nz-S.z),ox=S.x,oz=S.z;
+  let hn=floor(nx,nz);const here=floor(S.x,S.z);
+  if(S.air&&S.mode==='hike'&&(hn>S.y+1.6||floor(nx+fx*1.1,nz+fz*1.1)>S.y+3.5)){nx=S.x;nz=S.z;hn=here;S.speed*=.5}
+  const run=Math.hypot(nx-S.x,nz-S.z),ox=S.x,oz=S.z;
   // push into a climbing wall and you grab it
   if(S.mode==='hike'&&!S.air&&S.cool<=0&&mag>.3&&fz<-.45){const w=wallHere();if(w&&S.z<w.zOut+1.6){S.climb={w,c:Math.max(0,height(S.x,w.zOut))};S.speed=0;toast('Hammer the button to leap up!',3.5);beep(440,.1);return}}
   if(!S.air){
@@ -704,15 +716,15 @@ function step(dt){S.t+=dt;
       S.lift=lerp(S.lift,-.85+sm(2,9,S.speed)*.8,Math.min(1,dt*3));S.y=h+S.lift;S.vy=0;
       if(S.cool<=0&&S.speed>8&&wh>.65&&S.slope>.05&&slope<=.05){launch(6+Math.min(S.speed,30)*.3+wh*1.2);S.cool=.5;beep(700,.2,.08,'triangle');toast('Big air! Tap for a trick',1.2)}
       S.slope=slope}
-    else if(drop>.9||(S.mode!=='hike'&&S.speed>9&&vg<S.vy-9)){S.air=true;S.airT=0;S.vy=Math.min(S.vy,14)}else{S.vy=clamp(vg,-20,20);S.y=h}
+    else if(drop>.9||(S.mode!=='hike'&&S.speed>9&&vg<S.vy-9)){S.air=true;S.airT=0;S.high=0;S.vy=Math.min(S.vy,14)}else{S.vy=clamp(vg,-20,20);S.y=h}
   }else{S.x=nx;S.z=nz;S.airT+=dt;
-    if(gliding){S.vy=lerp(S.vy,boost?-3.4:-2.6,dt*3)}else S.vy-=gravity()*dt;
+    if(gliding){S.vy=lerp(S.vy,boost?-9:-2.6,dt*3)}else S.vy-=gravity()*dt;
     S.y+=S.vy*dt;const h=floor(S.x,S.z)+(S.mode==='foil'&&inWater(S.x,S.z)?-.3:0);
-    if(S.y<=h&&S.vy<=0){if(S.vy<-14){beep(90,.25,.2,'sine')}if(inPool(S.x,S.z)){puff(S.x,POOL.y+.3,S.z,30);toast('Splashdown!')}S.y=h;S.air=false;S.vy=0;S.bank=0;puff(S.x,S.y+.3,S.z,6);
+    if(S.y<=h&&S.vy<=0){S.cut=false;if(S.vy<-14){beep(90,.25,.2,'sine')}if(inPool(S.x,S.z)){puff(S.x,POOL.y+.3,S.z,30);toast('Splashdown!')}S.y=h;S.air=false;S.vy=0;S.bank=0;puff(S.x,S.y+.3,S.z,6);
       if(chute.visible){chute.visible=false;S.trick=null;pivot.rotation.set(0,0,0);pivot.position.set(0,1.4,0);S.cool=1;award('Stuck the landing!',50)}else land()}
     else if(S.y<h)S.y=h;
     else if(S.mode==='hike'&&!chute.visible){const hg=S.y-h;if(hg>S.high){if(S.high<=12&&hg>12)toast('Free fall! Tap for tricks, pull the chute when you like',2);S.high=hg}
-      if(S.vy<-15)S.vy=-15;if(S.vy<-7&&hg<11&&hg>3&&S.high>12)openChute()}
+      if(S.vy<-15)S.vy=-15;if(S.vy<-7&&hg<(S.cut?17:11)&&hg>3&&S.high>12)openChute()}
   }
   if(!S.air&&!S.climb&&S.mode!=='foil'&&S.pipeT<=0){const p=pipeAt(S.x,S.z);
     if(p&&p.w>.6&&p.d>.8&&p.d<PIPE.R*.8){const q=p.q,vx=-Math.sin(S.yaw)*S.speed,vz=-Math.cos(S.yaw)*S.speed,vn=vx*q.nx+vz*q.nz,vt=vx*-q.nz+vz*q.nx;
@@ -808,6 +820,11 @@ function animate(dt){
       else{it.got=true;it.m.visible=false;(save[g.id]=save[g.id]||[])[i]=1;store();const n=left(g);if(n){beep(660,.15);beep(880,.2,.1,'triangle',.08);toast(`${g.t}: ${g.items.length-n} of ${g.items.length}`)}else{chime();const tot=GOALS.filter(q=>!left(q)).length;banner('Done!',`${g.t} (${tot} of ${GOALS.length})`);pinned=null}pickTarget()}}}
   cloudMesh.position.x=Math.sin(S.t*.015)*60;
   for(const f of fires)f.scale.y=1+Math.sin(S.t*14+f.position.x)*.22;
+  {/* cliff-jump view: stays on until you are down and clear of the wall */
+   if(S.mode==='hike'&&S.air&&S.high>12)S.cliffT=1.2;else if(!(S.mode==='hike'&&nearWall(S.x,S.z)))S.cliffT=Math.max(0,(S.cliffT||0)-dt);
+   if(S.climb||S.mode!=='hike')S.cliffT=0;
+   cutU.uCutK.value=clamp(cutU.uCutK.value+(S.cliffT>0?dt*5:-dt*2),0,1);cutU.uCutP.value.set(S.x,S.y,S.z);
+   const e=XR.on?renderer.xr.getCamera():camera;eyeV.setFromMatrixPosition(e.matrixWorld);const dx=eyeV.x-S.x,dz=eyeV.z-S.z,l=Math.hypot(dx,dz)||1;cutU.uCutD.value.set(dx/l,dz/l)}
   uFocus.value.set(S.x,S.y+(S.mode==='truck'?3:2),S.z);
   wildUpdate(dt);
   {const[A,B]=waveAmp(S.t);lakeU.uT.value=S.t;lakeU.uA.value=A;lakeU.uB.value=B;
@@ -828,14 +845,14 @@ const zoomLabel=()=>$('zoombtn').textContent='Zoom: '+ZOOMS[zoomI][0];
 $('zoombtn').onclick=()=>{zoomI=(zoomI+1)%ZOOMS.length;try{localStorage.setItem('ramblerszoom',zoomI)}catch(e){}zoomLabel()};
 zoomLabel();lens();
 function follow(dt){
-  if(S.speed>3&&!S.pipe&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
+  if(S.speed>3&&!S.pipe&&!(S.mode==='hike'&&(S.air||S.y>14||nearWall(S.x,S.z)))&&!(look||joy&&Math.abs(input.x)>.45)&&(!look||S.t-look.t>1)&&!S.climb)camYaw+=clamp(wrap(S.yaw-camYaw),-1,1)*dt*(chute.visible?1.2:.55);
   if(S.climb)camYaw+=wrap(0-camYaw)*Math.min(1,dt*3);
   const dist=camDist*(S.mode==='truck'?1.35:1)*(chute.visible?1.35:1)*(S.climb?1.15:1)*ZOOMS[zoomI][1];
   const pitch=S.climb?.16:camPitch;
   camT.set(S.x,S.y+(S.mode==='truck'?3:2),S.z);
   camP.set(S.x+Math.sin(camYaw)*Math.cos(pitch)*dist,camT.y+Math.sin(pitch)*dist,S.z+Math.cos(camYaw)*Math.cos(pitch)*dist);
-  camP.y=Math.max(camP.y,height(camP.x,camP.z)+2);
-  if(!S.climb){let y=camP.y;for(let i=2;i<=12;i++){const t=i/12,h=height(lerp(camT.x,camP.x,t),lerp(camT.z,camP.z,t))+1;y=Math.max(y,camT.y+(h-camT.y)/t)}camP.y=Math.min(y,camT.y+dist*1.6)}
+  const offCliff=S.cliffT>0||S.mode==='hike'&&S.y>14;if(!offCliff)camP.y=Math.max(camP.y,height(camP.x,camP.z)+2);
+  if(!S.climb&&!offCliff){let y=camP.y;for(let i=2;i<=12;i++){const t=i/12,h=height(lerp(camT.x,camP.x,t),lerp(camT.z,camP.z,t))+1;y=Math.max(y,camT.y+(h-camT.y)/t)}camP.y=Math.min(y,camT.y+dist*1.6)}
   if(!camInit||camera.position.distanceTo(camP)>60){camera.position.copy(camP);camInit=true}else camera.position.lerp(camP,Math.min(1,dt*7));
   camera.lookAt(camT)}
 function light(x,y,z){sun.position.set(x-60,y+90,z+70);sun.target.position.set(x,y,z)}
@@ -844,6 +861,7 @@ function hud(dt){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;bannerT-=dt;
   if(S.t>12)$('help').style.opacity=0;
   const z=zoneOf(S.x,S.z);if(z!==zone){zone=z;banner(z,TAGS[z]);if(!pinned||pinned.zone!==z){pinned=null}pickTarget()}
   if((hudT-=dt)>0)return;hudT=.12;pickTarget();
+  $('bCut').hidden=!(chute.visible&&S.air);
   $('bJump').textContent=S.climb?'Leap!':S.air?'Trick!':'Jump';
   $('bBoost').textContent=S.climb?'Let go':canPull()?'Chute!':'Boost';if(S.climb)boostHeld=false;
   const done=GOALS.filter(g=>!left(g)).length;
@@ -866,7 +884,7 @@ const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);c.addEventListene
 function drawVR(){if(!vrDirty)return;vrDirty=false;const x=hx;x.clearRect(0,0,768,256);x.fillStyle='rgba(20,32,38,.92)';x.beginPath();x.roundRect(0,0,768,256,28);x.fill();x.textBaseline='top';
   x.fillStyle='#ffd976';x.font='700 30px Outfit,sans-serif';x.fillText($('gz').textContent,28,20);x.fillStyle='#fff';x.font='800 38px Outfit,sans-serif';let line='',y=62;for(const w of $('gt').textContent.split(' ')){if(x.measureText(line+w).width>710){x.fillText(line,28,y);y+=44;line=''}line+=w+' '}x.fillText(line,28,y);
   x.fillStyle='#b8cdd2';x.font='500 30px Outfit,sans-serif';x.fillText($('gs').textContent.replace(' · tap for another',''),28,158);
-  x.fillStyle='#8ff0b0';x.font='700 30px Outfit,sans-serif';x.fillText(toastT>0?$('toast').textContent.slice(0,48):S.climb?'A: leap   B: let go':canPull()?'B: pull the chute':'',28,204);htex.needsUpdate=true}
+  x.fillStyle='#8ff0b0';x.font='700 30px Outfit,sans-serif';x.fillText(toastT>0?$('toast').textContent.slice(0,48):S.climb?'A: leap   B: let go':canPull()?'B: pull the chute':chute.visible?'B: cut away   trigger: dive':'',28,204);htex.needsUpdate=true}
 let travelI=0;
 function controlsXR(dt){const ses=renderer.xr.getSession();if(!ses)return;input.x=input.y=0;input.boost=false;
   for(const c of hands){const s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const h=s.handedness,now=g.buttons.map(b=>b.pressed),was=XR.prev[h]||[],hit=i=>now[i]&&!was[i],ax=g.axes[2]||0,ay=g.axes[3]||0;
