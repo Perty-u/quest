@@ -1259,7 +1259,7 @@ stage.add(tub,hudM,menuM);
 const QC=QuestControls(T3,stage,{width:.54,fix:m=>{m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'ui';return m}});
 let keyWas='';function drawKeys(){const open=!!veil(),k=open?'open':'sea';if(k===keyWas)return;keyWas=k;const t='Choose what you point at',g='Move the table';
  QC.set(open?{left:{trigger:t,upper:'Close',grip:g},right:{trigger:t,grip:g}}
-  :{left:{trigger:'Boost, or choose',stick:'Steer',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Boost, or choose',stick:'Turn and resize table',upper:'SPECIAL WEAPON',lower:'Dock',grip:g}})}rig.add(decal,stage);
+  :{left:{trigger:'Boost, or choose',stick:'Steer',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:'Boost, or choose',stick:'Turn. Up/down: zoom',upper:'SPECIAL WEAPON',lower:'Dock',grip:g}})}rig.add(decal,stage);
 const hands=[0,1].map(i=>{const c=RND.xr.getController(i);const line=new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(),new T3.Vector3(0,0,-1)]),new T3.LineBasicMaterial({color:0xffe2a0,fog:false,depthTest:false,transparent:true,opacity:.8}));line.material.onBeforeCompile=()=>{};line.material.customProgramCacheKey=()=>'uil';line.renderOrder=40;line.scale.z=.12;
  const tip=new T3.Mesh(new T3.SphereGeometry(.012,12,8),uiMat({color:0xffd25e}));c.add(line,tip);c.userData.line=line;rig.add(c);c.addEventListener('connected',e=>c.userData.src=e.data);c.addEventListener('disconnected',()=>c.userData.src=null);return c});
 
@@ -1393,7 +1393,7 @@ function frameRig(){const u=SPAN/XR.R,T=XR.T,c=Math.cos(XR.yaw),s=Math.sin(XR.ya
  CLIP.value.set(cam.x,cam.y,SPAN);
  decal.position.set(T.x,T.y+30/u,T.z);decal.scale.setScalar(XR.R);decal.rotation.y=-XR.yaw;
  stage.position.copy(T);stage.rotation.y=XR.face;tub.scale.set(XR.R,1,XR.R);
- hudM.position.set(-XR.R-.1,.66,-.3);hudM.scale.setScalar(.55);hudM.rotation.set(0,.55,0);placeMenu();QC.panel.position.set(-XR.R-.1,.4,-.3);QC.panel.scale.setScalar(.8);QC.panel.rotation.set(0,.55,0)}
+ hudM.position.set(-XR.R-.4,.66,-.2);hudM.scale.setScalar(.55);hudM.rotation.set(0,.85,0);placeMenu();QC.panel.position.set(-XR.R-.4,.4,-.2);QC.panel.scale.setScalar(.8);QC.panel.rotation.set(0,.85,0)}
 
 let xrLast=0;const noCull=o=>{o.frustumCulled=false};
 function xrFrame(now,frame){const dt=Math.min(.05,Math.max(0,(now-xrLast)/1000)||.014);xrLast=now;if(!XR.placed)place(frame);

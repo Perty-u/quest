@@ -11,7 +11,7 @@ window.QuestControls=function(T,parent,o){
  const NAMES={left:{trigger:'Trigger',stick:'Stick',upper:'Y',lower:'X',menu:'Menu',grip:'Grip'},right:{trigger:'Trigger',stick:'Stick',upper:'B',lower:'A',menu:'Meta',grip:'Grip'}};
  const box=(x,a,b,w,h,r,f,s)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fillStyle=f;x.fill();if(s){x.strokeStyle=s;x.lineWidth=4;x.stroke()}};
  const circ=(x,a,b,r,f,s)=>{x.beginPath();x.arc(a,b,r,0,7);x.fillStyle=f;x.fill();x.strokeStyle=s||'#8fa3ad';x.lineWidth=4;x.stroke()};
- function wrap(x,s,w){const out=[];let l='';for(const q of s.split(' ')){const n=l?l+' '+q:q;if(x.measureText(n).width>w&&l){out.push(l);l=q}else l=n}if(l)out.push(l);return out.slice(0,2)}
+ function wrap(x,s,w){const out=[];let l='';for(const q of s.split(' ')){const n=l?l+' '+q:q;if(x.measureText(n).width>w&&l){out.push(l);l=q}else l=n}if(l)out.push(l);return out.slice(0,3)}
  /* one controller seen from above, centred at cx. side -1 is the left hand */
  function one(x,cx,hand,use){const s=hand==='left'?1:-1,cy=215;
   const P={trigger:[cx-s*52,cy-132],stick:[cx-s*30,cy-52],upper:[cx+s*46,cy-28],lower:[cx+s*26,cy+30],menu:[cx-s*34,cy+38],grip:[cx+s*50,cy+128]};
