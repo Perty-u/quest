@@ -5,7 +5,7 @@
 - `monkey/` Monkey Motorcar
 - `truck/` Monster Valley (moved here from the root). Cartoony arcade monster truck stunt game.
   VR: left stick steer, triggers gas, A jump/trick, B boost (chute off the mountain top), right stick snap turn (click: face truck), X reset, Y steering mode, left grip + right stick table height, X/Y shrink/grow the table.
-- `ship/` Ship Game, Quest version (Rev 13). Kept as it was; Seven Bells is the rebuild.
+- `ship/` Ship Game (Rev 14), one file. Saves under `ship-game-3`; voyages from Rev 13 move to the wider map by themselves (`wider()`). Islands are generated close together, then `spread()` moves each area outwards; put new fixed positions through `mv()`. Raise the Rev on the title and in the Log with every update. Rev 13 is in git history at ab114e1.
 - `bells/` Seven Bells, Ship Game rebuilt from scratch. Plain modules, no build step. Raise `REV` in `js/data.js` with every update.
   `data.js` words and numbers (difficulty, foes, weapons, shipyard, story, side quests), `world.js` the map, height and waves, `shade.js` renderer and shaders, `build.js` ships, creatures and buildings, `isles.js` islands and landmarks, `combat.js` guns, enemy patterns and bosses, `voyage.js` sailing, quests, hazards, docks and the storm run, `view.js` turns state into a picture, `ui.js` menus as data plus the page version, `vr.js` the tabletop and the board that draws the same menus, `main.js` input and loop.
   The wave sum in `world.js` is repeated in `shade.js` from the same table, so change it in `world.js` only.
