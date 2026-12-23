@@ -250,7 +250,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWi
 renderer.shadowMap.enabled=false;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
 renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
-const FOG0=140,FOG1=290;
+const FOG0=170,FOG1=330;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6f5,FOG0,FOG1);
 const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,4000);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -265,7 +265,7 @@ scene.add(sun,sun.target);
 /* ================= ground in tiles, with a coarse copy for the distance ================= */
 const world=new THREE.Group();            // static scenery, baked into tiles further down
 const ground3d=new THREE.Group();scene.add(ground3d);
-const NT=6,TW=2*W/NT,TD=2*D/NT,tiles=[];
+const NT=8,TW=2*W/NT,TD=2*D/NT,tiles=[];
 /* anything that stands between you and the camera after a cliff jump is simply not drawn */
 const cutU={uCutK:{value:0},uCutP:{value:new THREE.Vector3()},uCutD:{value:new THREE.Vector2(0,1)}};
 function cutify(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,cutU);
@@ -404,15 +404,15 @@ const keep=(x,z)=>onPipe(x,z)||pathD(x,z)<6.5||RAMPS.some(r=>Math.hypot(r.x-x,r.
 const props=[];                                     // {geo,color,x,y,z,sx,sy,sz,rx,ry,kind}
 const put=(geo,color,o,kind='both')=>props.push({geo,color,kind,x:o.x,y:o.y,z:o.z,sx:o.sx||o.s||1,sy:o.sy||o.s||1,sz:o.sz||o.s||1,rx:o.rx||0,ry:o.ry||0});
 {const r=mulberry32(91),greens=[0x2f6b45,0x3b7d4a,0x285c40,0x4a8a48],trunkG=new THREE.CylinderGeometry(.2,.3,2,5,1,true),cone=new THREE.ConeGeometry(1.7,2.4,6,1,true),farG=new THREE.ConeGeometry(1.5,5.2,5,1,true);
- const planted=[];let trees=0;for(let i=0;i<30000&&trees<1400;i++){const x=-W+8+r()*(2*W-16),z=-D+8+r()*(2*D-16);if(keep(x,z)||rubicon(x,z)&&r()<.93)continue;
+ const planted=[];let trees=0;for(let i=0;i<30000&&trees<550;i++){const x=-W+8+r()*(2*W-16),z=-D+8+r()*(2*D-16);if(keep(x,z)||rubicon(x,z)&&r()<.93)continue;
    if(noise(x*.03,z*.03)<.47&&r()<.9)continue;const y=height(x,z);if(flatAt(x,z)>.65||y>34)continue;
    const s=.75+r()*.9,c=greens[(r()*4)|0];if(planted.some(([px,pz])=>(px-x)**2+(pz-z)**2<34))continue;planted.push([x,z]);trees++;solid.push([x,z,1.1*s]);shadeSpots.push([x,z,2.2*s]);
    put(trunkG,0x6b4a32,{x,y:y+s,z,s},'near');put(cone,c,{x,y:y+2.6*s,z,s},'near');put(cone,c,{x,y:y+3.9*s,z,sx:s*.76,sy:s*.85,sz:s*.76},'near');put(cone,c,{x,y:y+5*s,z,sx:s*.5,sy:s*.7,sz:s*.5},'near');
    put(farG,c,{x,y:y+3.3*s,z,s},'far')}
  const rockG=new THREE.DodecahedronGeometry(1,0),tuft=new THREE.ConeGeometry(.18,.55,3,1,true),bud=new THREE.OctahedronGeometry(.18);
- let n=0;for(let i=0;i<9000&&n<700;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(keep(x,z))continue;const y=height(x,z),s=.3+r()*r()*(rubicon(x,z)?3:2.2);n++;
+ let n=0;for(let i=0;i<9000&&n<300;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(keep(x,z))continue;const y=height(x,z),s=.3+r()*r()*(rubicon(x,z)?3:2.2);n++;
    put(rockG,r()<.5?0x99958d:0xb4b0a6,{x,y:y+s*.25,z,sx:s,sy:s*.7,sz:s*.9,rx:r()*3,ry:r()*6},s>1?'both':'near');if(s>1.3)solid.push([x,z,s*.8])}
- let g=0,f=0;for(let i=0;i<30000&&g<3200;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(rubicon(x,z)||keep(x,z)||flatAt(x,z)>.4)continue;const y=height(x,z);if(y>18)continue;g++;
+ let g=0,f=0;for(let i=0;i<30000&&g<800;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(rubicon(x,z)||keep(x,z)||flatAt(x,z)>.4)continue;const y=height(x,z);if(y>18)continue;g++;
    put(tuft,r()<.5?0x7fa84a:0xb4c25e,{x,y:y+.22,z,s:.6+r()*.8},'near');if(f<550&&r()<.18){f++;put(bud,[0xffd84a,0xffffff,0x9b6bd6,0xff8a3a][(r()*4)|0],{x:x+.8,y:height(x+.8,z)+.3,z},'near')}}}
 /* the crest: pines and boulders, so the edge reads as hillside */
 {const r=mulberry32(203),cone=new THREE.ConeGeometry(1.7,2.4,6,1,true),farG=new THREE.ConeGeometry(1.5,5.2,5,1,true),rk=new THREE.DodecahedronGeometry(1,0),greens=[0x2f6b45,0x3b7d4a,0x285c40];
@@ -486,11 +486,11 @@ function beast(kind){const g=new THREE.Group(),legs=[],wings=[];const B=(w,h,d,c
   else{B(.45,.4,1.1,0x4a3222,0,0,0);B(.32,.32,.35,0xf4f1e8,0,.1,-.7);B(.12,.1,.2,0xf0b428,0,.05,-.95);B(.5,.08,.45,0xf4f1e8,0,0,.7);for(const sd of[-1,1]){const w=new THREE.Group();B(1.9,.07,.65,0x4a3222,sd*1.05,0,0,w);g.add(w);wings.push(w)}g.scale.setScalar(1.25)}
   g.userData={legs,wings};weld(g);scene.add(g);return g}
 {const r=mulberry32(58),herd=(kind,n,cx,cz,rad,sp)=>{for(let i=0,got=0;i<300&&got<n;i++){const x=cx+(r()-.5)*rad*2,z=cz+(r()-.5)*rad*2;if(lakeD(x,z)<7||pathD(x,z)<4||Math.abs(height(x+2,z)-height(x-2,z))>1.4||height(x,z)>14)continue;const g=beast(kind);g.position.set(x,height(x,z),z);critters.push({kind,g,hx:x,hz:z,x,z,tx:x,tz:z,h:r()*6,wait:r()*4,sp,p:r()*6});got++}};
- herd('deer',4,30,-55,35,3);herd('deer',4,-160,-100,40,3);herd('deer',3,60,150,40,3);herd('bear',2,110,-125,35,2);herd('bear',1,-200,175,30,2);
+ herd('deer',2,30,-55,35,3);herd('deer',2,-160,-100,40,3);herd('deer',1,60,150,40,3);herd('bear',1,110,-125,35,2);herd('bear',1,-200,175,30,2);
  for(let i=0;i<8;i++){const x=LAKE.x+68+r()*24,z=LAKE.z-40+r()*80,g=beast('duck');critters.push({kind:'duck',g,hx:x,hz:z,x,z,tx:x,tz:z,h:r()*6,wait:r()*3,sp:1.6,p:r()*6})}
  for(let i=0;i<4;i++){const g=beast('fish');critters.push({kind:'fish',g,x:LAKE.x-60+r()*120,z:LAKE.z-45+r()*90,p:r()*9})}
- for(const[cx,cz,y,rad]of[[-100,-60,34,30],[80,-90,58,34],[180,100,44,40],[-110,80,30,36]]){const g=beast('eagle');critters.push({kind:'eagle',g,x:cx,z:cz,y,rad,p:r()*6})}}
-function wildUpdate(dt){const t=S.t;for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?140*140:75*75);
+ for(const[cx,cz,y,rad]of[[-100,-60,34,30],[80,-90,58,34]]){const g=beast('eagle');critters.push({kind:'eagle',g,x:cx,z:cz,y,rad,p:r()*6})}}
+function wildUpdate(dt){const t=S.t;for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?200*200:95*95);
   if(far){g.visible=false;continue}g.visible=true;
   if(a.kind==='eagle'){a.p+=dt*9/a.rad;g.position.set(a.x+Math.cos(a.p)*a.rad,a.y+Math.sin(a.p*2)*2,a.z+Math.sin(a.p)*a.rad);g.rotation.set(0,Math.PI-a.p,-.25);const f=Math.sin(t*5+a.p*9)*.35*(Math.sin(t*.5+a.p)>0?1:.15);g.userData.wings[0].rotation.z=-f;g.userData.wings[1].rotation.z=f;continue}
   if(a.kind==='fish'){a.p+=dt;const c=a.p%5,k=c/1.1;g.visible=k<1;if(k<1){g.position.set(a.x+k*3,LAKE.y-.4+Math.sin(k*Math.PI)*2.6,a.z);g.rotation.set(0,-Math.PI/2,0);g.rotateX(Math.cos(k*Math.PI)*1.1)}continue}
@@ -932,15 +932,15 @@ function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(re
   getOutOfTheWay(hudM,.345,.115,dt);
   scene.fog.near=FOG0/U;scene.fog.far=FOG1/U;const far=(FOG1+80)/U;if(Math.abs(camera.far-far)>.2){camera.far=far;camera.updateProjectionMatrix()}}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
-$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(.85);
-  renderer.xr.setFoveation(1);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
+$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
+  renderer.xr.setFoveation(.2);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;lens();renderer.setSize(innerWidth,innerHeight)});
 let last=performance.now();
 const uFocus={value:new THREE.Vector3()},uCut={value:6.5};
-function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<140;
-  for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<85,vis=d<FOG1+30;
-    t.hi.visible=vis&&d<120;t.lo.visible=vis&&d>=120;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near&&d<210}}
+function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<200;
+  for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<125,vis=d<FOG1+30;
+    t.hi.visible=vis&&d<170;t.lo.visible=vis&&d>=170;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
 /* wherever something is in front of you, your shape shows through in warm yellow */
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
  const list=[];for(const root of[rider,bike,foil,truck])root.traverse(o=>{if(o.isMesh)list.push(o)});

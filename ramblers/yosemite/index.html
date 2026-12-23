@@ -302,7 +302,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWi
 renderer.shadowMap.enabled=false;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;
 renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
-const FOG0=150,FOG1=320;
+const FOG0=240,FOG1=520;
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xcfe6f5,FOG0,FOG1);
 const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,4000);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
@@ -317,7 +317,7 @@ scene.add(sun,sun.target);
 /* ================= ground in tiles, with a coarse copy for the distance ================= */
 const world=new THREE.Group();            // static scenery, baked into tiles further down
 const ground3d=new THREE.Group();scene.add(ground3d);
-const NT=6,TW=2*W/NT,TD=2*D/NT,tiles=[];
+const NT=8,TW=2*W/NT,TD=2*D/NT,tiles=[];
 /* anything that stands between you and the camera after a cliff jump is simply not drawn */
 const cutU={uCutK:{value:0},uCutP:{value:new THREE.Vector3()},uCutD:{value:new THREE.Vector2(0,1)}};
 function cutify(m){m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,cutU);
@@ -492,15 +492,15 @@ const put=(geo,color,o,kind='both')=>props.push({geo,color,kind,x:o.x,y:o.y,z:o.
    for(let i=0,m=0;i<500&&m<n;i++){const a=R()*6.28,d=Math.sqrt(R())*rad,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(Math.hypot(x+240,z+60)<9||onPipe(x,z)||keepBig(x,z)||flatAt(x,z)>.5||height(x,z)>30||planted.some(([px,pz])=>(px-x)**2+(pz-z)**2<80))continue;
      planted.push([x,z]);bigTree(x,z,.75+R()*.55,R()<mix);m++}}
  const big=planted.length;
- let trees=0;for(let i=0;i<40000&&trees<1300;i++){const x=-W+10+r()*(2*W-20),z=-D+8+r()*(2*D-16);if(keep(x,z))continue;
+ let trees=0;for(let i=0;i<40000&&trees<450;i++){const x=-W+10+r()*(2*W-20),z=-D+8+r()*(2*D-16);if(keep(x,z))continue;
    const y=height(x,z),rim=Math.abs(z)>92&&y>40;if(!rim&&noise(x*.035,z*.035)<.45&&r()<.88)continue;if(flatAt(x,z)>.6)continue;
    const s=(.75+r()*.9)*(rim?.85:1),c=greens[(r()*4)|0];if(planted.some(([px,pz],k)=>(px-x)**2+(pz-z)**2<(k<big?50:36)))continue;planted.push([x,z]);trees++;solid.push([x,z,1.1*s]);shadeSpots.push([x,z,2.2*s]);
    put(trunkG,0x6b4a32,{x,y:y+s,z,s},'near');put(cone,c,{x,y:y+2.6*s,z,s},'near');put(cone,c,{x,y:y+3.9*s,z,sx:s*.76,sy:s*.85,sz:s*.76},'near');put(cone,c,{x,y:y+5*s,z,sx:s*.5,sy:s*.7,sz:s*.5},'near');
    put(farG,c,{x,y:y+3.3*s,z,s},'far')}
  const rockG=new THREE.DodecahedronGeometry(1,0),tuft=new THREE.ConeGeometry(.18,.55,3,1,true),bud=new THREE.OctahedronGeometry(.18);
- let n=0;for(let i=0;i<14000&&n<650;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(keep(x,z))continue;const foot=Math.abs(z)>76&&Math.abs(z)<94;if(!foot&&r()<.75)continue;const y=height(x,z),s=.3+r()*r()*(foot?2.8:1.4);if(flatAt(x,z)>.9)continue;n++;
+ let n=0;for(let i=0;i<14000&&n<220;i++){const x=-W+14+r()*(2*W-28),z=-D+14+r()*(2*D-28);if(keep(x,z))continue;const foot=Math.abs(z)>76&&Math.abs(z)<94;if(!foot&&r()<.75)continue;const y=height(x,z),s=.3+r()*r()*(foot?2.8:1.4);if(flatAt(x,z)>.9)continue;n++;
    put(rockG,r()<.5?0x9d9a92:0xbfbcb2,{x,y:y+s*.25,z,sx:s,sy:s*.7,sz:s*.9,rx:r()*3,ry:r()*6},s>1?'both':'near');if(s>1.3&&y<20)solid.push([x,z,s*.8])}
- let g=0,f=0;for(let i=0;i<30000&&g<3000;i++){const x=-W+14+r()*(2*W-28),z=-90+r()*180,m=meadowAt(x,z,-1);if(!m&&keep(x,z))continue;const y=height(x,z);if(y>18||flatAt(x,z)>.4)continue;g++;
+ let g=0,f=0;for(let i=0;i<30000&&g<600;i++){const x=-W+14+r()*(2*W-28),z=-90+r()*180,m=meadowAt(x,z,-1);if(!m&&keep(x,z))continue;const y=height(x,z);if(y>18||flatAt(x,z)>.4)continue;g++;
    put(tuft,r()<.5?0x8fae48:0xc6c462,{x,y:y+.22,z,s:.55+r()*.7},'near');if(f<600&&r()<(m?.4:.14)){f++;put(bud,[0xffd84a,0xffffff,0x9b6bd6,0xff8a3a][(r()*4)|0],{x:x+.8,y:height(x+.8,z)+.3,z},'near')}}}
 /* road bridges and rock arches */
 for(const b of BRIDGES){const rock=b.kind==='rock',N=44,pos=[],col=[],idx=[],c=new THREE.Color();
@@ -653,23 +653,23 @@ function beast(kind){const g=new THREE.Group(),legs=[],wings=[];const B=(w,h,d,c
   else{B(.45,.4,1.1,0x4a3222,0,0,0);B(.32,.32,.35,0xf4f1e8,0,.1,-.7);B(.12,.1,.2,0xf0b428,0,.05,-.95);B(.5,.08,.45,0xf4f1e8,0,0,.7);for(const sd of[-1,1]){const w=new THREE.Group();B(1.9,.07,.65,0x4a3222,sd*1.05,0,0,w);g.add(w);wings.push(w)}g.scale.setScalar(kind==='bird'?.34:1.25)}
   g.userData={legs,wings};weld(g);scene.add(g);return g}
 {const r=mulberry32(58),herd=(kind,n,cx,cz,rad,sp)=>{for(let i=0,got=0;i<400&&got<n;i++){const x=cx+(r()-.5)*rad*2,z=cz+(r()-.5)*rad*2;if(lakeD(x,z)<6||roadInfo(x,z).d<6||Math.abs(height(x+2,z)-height(x-2,z))>1.4||height(x,z)>14)continue;const g=beast(kind);g.position.set(x,height(x,z),z);critters.push({kind,g,hx:x,hz:z,x,z,tx:x,tz:z,h:r()*6,wait:r()*4,sp,p:r()*6});got++}};
- herd('deer',5,-8,-28,18,3);herd('deer',4,-132,-30,16,3);herd('deer',4,-75,30,16,3);herd('deer',4,90,68,30,3);herd('deer',3,-230,-55,30,3);herd('deer',3,170,-10,26,3);
- herd('bear',2,-90,-66,30,2);herd('bear',2,60,66,30,2);herd('bear',2,-220,70,30,2);
- herd('coyote',3,-60,-64,50,4.5);herd('coyote',3,150,50,40,4.5);
- herd('squirrel',7,-10,-66,45,5);herd('squirrel',6,-20,62,40,5);herd('squirrel',5,-140,66,40,5);
+ herd('deer',2,-8,-28,18,3);herd('deer',2,-132,-30,16,3);herd('deer',2,-75,30,16,3);herd('deer',2,90,68,30,3);herd('deer',1,-230,-55,30,3);herd('deer',1,170,-10,26,3);
+ herd('bear',1,-90,-66,30,2);herd('bear',1,60,66,30,2);herd('bear',1,-220,70,30,2);
+ herd('coyote',1,-60,-64,50,4.5);herd('coyote',1,150,50,40,4.5);
+ herd('squirrel',3,-10,-66,45,5);herd('squirrel',2,-20,62,40,5);herd('squirrel',2,-140,66,40,5);
  for(let i=0;i<16;i++){const x=i<6?LAKE.x-20+r()*40:-260+r()*380,z=i<6?LAKE.z-20+r()*40:rz(x)+(r()-.5)*16,g=beast('duck');critters.push({kind:'duck',g,hx:x,hz:z,x,z,tx:x,tz:z,h:r()*6,wait:r()*3,sp:1.6,p:r()*6})}
  for(let i=0;i<9;i++){const g=beast('fish'),x=i<3?LAKE.x-20+r()*30:-250+i*55;critters.push({kind:'fish',g,x,z:i<3?LAKE.z-15+r()*30:rz(x),p:r()*9})}
  herd('tourist',2,62,-24,22,1.8);herd('tourist',1,10,-64,26,1.8);herd('tourist',2,45,-72,12,1.5);herd('tourist',2,150,-66,16,1.5);herd('tourist',1,-124,-66,20,1.5);herd('tourist',1,-240,-72,14,1.5);herd('tourist',1,-272,62,10,1.2);herd('tourist',2,-20,66,20,1.8);
- for(const[cx,cz,y,rad]of[[-130,-50,108,34],[-40,20,88,48],[90,-30,96,40],[200,20,120,38],[-220,30,70,30],[10,-60,66,26]]){const g=beast('eagle');critters.push({kind:'eagle',g,x:cx,z:cz,y,rad,p:r()*6})}}
+ for(const[cx,cz,y,rad]of[[-130,-50,108,34],[-40,20,88,48]]){const g=beast('eagle');critters.push({kind:'eagle',g,x:cx,z:cz,y,rad,p:r()*6})}}
 /* flocks of small birds: every one of them in a single draw call */
-const FLOCKS=[[-60,-20,22],[150,-40,26],[-10,-60,40],[200,30,60]];
+const FLOCKS=[[-60,-20,22],[150,-40,26]];
 const flockGeo=new THREE.BufferGeometry();flockGeo.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.5,-1.3,.5,.2,0,0,.2, 0,0,-.5,0,0,.2,1.3,.5,.2],3));
 const flock=new THREE.InstancedMesh(flockGeo,new THREE.MeshBasicMaterial({color:0x23262b,side:THREE.DoubleSide}),FLOCKS.length*5);flock.frustumCulled=false;scene.add(flock);
 const birdO=new THREE.Object3D();
 function birdsUpdate(t){let n=0;for(const[cx,cz,y]of FLOCKS)for(let i=0;i<5;i++,n++){const a=t*.32+cx+i*.17,rad=13+(i*5%7);
   birdO.position.set(cx+Math.cos(a)*rad+(i%3)*1.6,y+Math.sin(a*2.3+i)*2,cz+Math.sin(a)*rad+(i%4)*1.2);birdO.rotation.set(0,-a+Math.PI,0);birdO.scale.set(.8,Math.sin(t*11+i*1.9),.8);birdO.updateMatrix();flock.setMatrixAt(n,birdO.matrix)}
   flock.instanceMatrix.needsUpdate=true}
-function wildUpdate(dt){const t=S.t;birdsUpdate(t);for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?140*140:a.kind==='bird'?100*100:a.kind==='tourist'?60*60:75*75);
+function wildUpdate(dt){const t=S.t;birdsUpdate(t);for(const a of critters){const g=a.g,fx=a.x-S.x,fz=a.z-S.z,far=fx*fx+fz*fz>(a.kind==='eagle'?200*200:a.kind==='bird'?130*130:a.kind==='tourist'?60*60:95*95);
   if(far){g.visible=false;continue}g.visible=true;
   if(a.kind==='eagle'||a.kind==='bird'){a.p+=dt*9/a.rad;g.position.set(a.x+Math.cos(a.p)*a.rad,a.y+Math.sin(a.p*2)*2,a.z+Math.sin(a.p)*a.rad);g.rotation.set(0,Math.PI-a.p,-.25);const f=a.kind==='bird'?Math.sin(t*13+a.p*9)*.7:Math.sin(t*5+a.p*9)*.35*(Math.sin(t*.5+a.p)>0?1:.15);g.userData.wings[0].rotation.z=-f;g.userData.wings[1].rotation.z=f;continue}
   if(a.kind==='fish'){a.p+=dt;const c=a.p%5,k=c/1.1;g.visible=k<1;if(k<1){g.position.set(a.x+k*3,LAKE.y-.4+Math.sin(k*Math.PI)*2.6,a.z);g.rotation.set(0,-Math.PI/2,0);g.rotateX(Math.cos(k*Math.PI)*1.1)}continue}
@@ -1144,15 +1144,15 @@ function frameRig(frame,dt){if(!XR.placed&&frame){const p=frame.getViewerPose(re
   getOutOfTheWay(hudM,.345,.115,dt);
   scene.fog.near=FOG0/U;scene.fog.far=FOG1/U;const far=(FOG1+80)/U;if(Math.abs(camera.far-far)>.2){camera.far=far;camera.updateProjectionMatrix()}}
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('vr').style.display='block'}).catch(()=>{});
-$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(.85);
-  renderer.xr.setFoveation(1);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
+$('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});XR.on=true;XR.placed=false;XR.prev={};rig.add(camera);camera.position.set(0,0,0);camera.quaternion.identity();camera.far=12;camera.updateProjectionMatrix();renderer.xr.setFramebufferScaleFactor(1);
+  renderer.xr.setFoveation(.2);await renderer.xr.setSession(ses);if(ses.updateTargetFrameRate&&ses.supportedFrameRates&&Array.from(ses.supportedFrameRates).includes(72))ses.updateTargetFrameRate(72).catch(()=>{});ses.addEventListener('end',()=>{XR.on=false;scene.add(camera);camera.far=4000;camera.updateProjectionMatrix();scene.fog.near=FOG0;scene.fog.far=FOG1;camInit=false;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(1)})}catch(e){toast('VR could not start')}};
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;lens();renderer.setSize(innerWidth,innerHeight)});
 let last=performance.now();
 const uFocus={value:new THREE.Vector3()},uCut={value:6.5};
-function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<140;for(const o of ledges)o.visible=Math.hypot(o.position.x-S.x,o.position.z-S.z)<110;for(const c of climbers)if(!c.sit)c.g.visible=Math.hypot(c.x-S.x,c.z-S.z)<110;
-  for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<85,vis=d<FOG1+30;
-    t.hi.visible=vis&&d<120;t.lo.visible=vis&&d>=120;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near&&d<210}}
+function lodUpdate(){for(const a of AI)a.m.visible=Math.hypot(a.x-S.x,a.z-S.z)<200;for(const o of ledges)o.visible=Math.hypot(o.position.x-S.x,o.position.z-S.z)<170;for(const c of climbers)if(!c.sit)c.g.visible=Math.hypot(c.x-S.x,c.z-S.z)<170;
+  for(const t of tiles){const d=Math.hypot(t.cx-S.x,t.cz-S.z),near=d<125,vis=d<FOG1+30;
+    t.hi.visible=vis&&d<170;t.lo.visible=vis&&d>=170;if(t.prop)t.prop.visible=near;if(t.far)t.far.visible=vis&&!near}}
 /* wherever something is in front of you, your shape shows through in warm yellow */
 {const ghostMat=new THREE.MeshBasicMaterial({color:0xffe27a,depthFunc:THREE.GreaterDepth,depthWrite:false,fog:false});
  const list=[];for(const root of[rider,bike,foil,bus,rc])root.traverse(o=>{if(o.isMesh)list.push(o)});
@@ -1165,6 +1165,11 @@ function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else 
   if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);drawVR();}else follow(dt);
   stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on);
   light(S.x,S.y,S.z);hud(dt);lodUpdate();renderer.render(scene,camera)}
+/* the ground's maths is costly and asked many times a frame: remember it on a half metre grid */
+{const raw=height,N=2,P=8,w=(2*W+2*P)*N+1,d=(2*D+2*P)*N+1,memo=new Float32Array(w*d).fill(NaN);
+ const at=(i,j)=>{const k=j*w+i;let v=memo[k];if(v!==v)v=memo[k]=raw(i/N-W-P,j/N-D-P);return v};
+ height=(x,z)=>{const u=(x+W+P)*N,v=(z+D+P)*N,i=Math.floor(u),j=Math.floor(v);if(!(i>=0&&j>=0&&i<w-1&&j<d-1))return raw(x,z);const f=u-i,g=v-j;
+   return lerp(lerp(at(i,j),at(i+1,j),f),lerp(at(i,j+1),at(i+1,j+1),f),g)}}
 autoMode();pickTarget();renderer.setAnimationLoop(frame);
 window.G={bus,rc,handler,buster,roadInfo,deckY,rz,FALLS,CAP,BRIDGES,player,QC,hudM,tiles,lodUpdate,LAKE,WV,waveAmp,floorAt,critters,canPull,openChute,uFocus,xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
 </script>
