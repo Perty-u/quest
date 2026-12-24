@@ -5,8 +5,8 @@ import{ghost,Rider,R0,wingGeo,canopyGeo,ferryLights,ferryWindows}from'./models.j
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
 const $=id=>document.getElementById(id),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),rand=(a,b)=>a+(b-a)*Math.random();
 /* ================= renderer ================= */
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:GameShell.power.phone?'default':'high-performance'});
+renderer.setPixelRatio(GameShell.power.sharp(1.75));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.3,3200);
 /* ================= the colours of each place ================= */
 const H=(...a)=>a.map(h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255]);
@@ -543,9 +543,12 @@ $('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession
 /* headset detail: starts lush, and trims itself a step at a time if the frame rate sags */
 const QUAL=[[34,0,640,1,1,.5],[34,0,640,.7,.6,.75],[30,0,560,.45,.3,1]];
 function quality(q){if(XR.q===q)return;XR.q=q;const a=QUAL[q];W.lodCfg.near=a[0];renderer.xr.setFoveation(a[5]);W.lodCfg.far=a[2];W.thin(a[3]);F.crowd.k=a[4];XR.low=0}
-function pace(now){XR.n=(XR.n||0)+1;if(!XR.t0){XR.t0=now;return}if(now-XR.t0<1000)return;XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now;XR.age=(XR.age||0)+1;XR.low=XR.fps<65&&XR.age>4?(XR.low||0)+1:0;if(XR.on){if(XR.low>=3&&XR.q<2){quality(XR.q+1);XR.age=1}}else{FLAT.bad=XR.fps<40&&XR.age>4&&!document.hidden&&S.started?FLAT.bad+1:0;if(FLAT.bad>=4&&FLAT.q<2){FLAT.q++;FLAT.bad=0;XR.age=1;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.75,1.3,1][FLAT.q]));W.thin([1,.7,.5][FLAT.q]);F.crowd.k=[1,.7,.4][FLAT.q]}}
- $('fps').textContent=`${XR.fps} fps${(XR.on?XR.q:FLAT.q)?' · trimmed '+(XR.on?XR.q:FLAT.q):''}\n${S.x|0}, ${S.z|0}`}
-const FLAT={q:0,bad:0};
+function pace(now){XR.n=(XR.n||0)+1;if(!XR.t0){XR.t0=now;return}if(now-XR.t0<1000)return;XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now;XR.age=(XR.age||0)+1;XR.low=XR.fps<65&&XR.age>4?(XR.low||0)+1:0;if(XR.on){if(XR.low>=3&&XR.q<2){quality(XR.q+1);XR.age=1}}else{FLAT.bad=XR.fps<(GameShell.power.rate||60)*.66&&XR.age>4&&!document.hidden&&S.started&&!wait0()?FLAT.bad+1:0;if(FLAT.bad>=4&&FLAT.q<2){trim(FLAT.q+1)}}
+ $('fps').textContent=`${XR.fps} fps${(XR.on?XR.q:FLAT.q)?(XR.on?' · trimmed '+XR.q:GameShell.power.saver?' · saver':FLAT.q>GameShell.power.q?' · trimmed '+FLAT.q:''):''}\n${S.x|0}, ${S.z|0}`}
+const FLAT={q:0,bad:0,far:W.lodCfg.far},wait0=()=>!!document.querySelector('#gs-over:not([hidden]),#map:not([hidden])');
+/* how much to draw on a flat screen: 0 all of it, 1 mobile, 2 battery saver. Starts where shared/shell.js says and steps up if the frame rate can't keep up */
+function trim(q){FLAT.q=q;FLAT.bad=0;XR.age=1;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.75,1.4,1.05][q]));W.thin([1,.7,.5][q]);F.crowd.k=[1,.7,.4][q];W.lodCfg.far=FLAT.far*[1,1,.7][q]}
+trim(GameShell.power.q);GameShell.power.on(q=>{if(!XR.on)trim(q)});
 /* ================= every frame ================= */
 $('mute').onclick=()=>{mute=!mute;try{localStorage.setItem('th2mute',mute?'1':'0')}catch(e){}wake();if(out)out.gain.value=mute?0:.8;$('mute').textContent=mute?'Sound off':'Sound on'};$('mute').textContent=mute?'Sound off':'Sound on';
 addEventListener('resize',()=>{lens();renderer.setSize(innerWidth,innerHeight)});

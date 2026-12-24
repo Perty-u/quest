@@ -30,7 +30,7 @@ canvas{display:block}
 <script src="../shared/pad.js"></script>
 <script>
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),$=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a);
-const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.xr.enabled=true;R.xr.setReferenceSpaceType('local');document.body.prepend(R.domElement);
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(GameShell.power.sharp(2));GameShell.power.on(()=>R.setPixelRatio(GameShell.power.sharp(2)));R.xr.enabled=true;R.xr.setReferenceSpaceType('local');document.body.prepend(R.domElement);
 const S=new T.Scene();S.background=new T.Color(0x12102a);S.fog=new T.Fog(0x12102a,50,158);
 const MK=.6,EYE=1.7*MK,HEAD=new T.Vector3(0,EYE,4);
 const rig=new T.Group();rig.scale.setScalar(MK);S.add(rig);const cam=new T.PerspectiveCamera(75,1,.05,300);rig.add(cam);

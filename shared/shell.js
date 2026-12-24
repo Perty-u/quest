@@ -4,6 +4,25 @@ window.GameShell=(()=>{
  const home=new URL('../',document.currentScript.src).href;
  /* remember the sound engines so the headset menu can hush them */
  window.__audio=[];for(const n of['AudioContext','webkitAudioContext']){const A=window[n];if(A)window[n]=class extends A{constructor(...a){super(...a);window.__audio.push(this)}}}
+ /* Battery. Three levels, q: 0 full (computers), 1 mobile (phones and tablets start here), 2 battery saver (the button on every start and pause screen).
+    Each sets how often a frame is drawn (rate) and how sharp (sharp); games read q for the rest and hear about changes through on(). Never touches the headset. */
+ const power=(()=>{const phone=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-hover:hover)').matches)&&!/Quest|Oculus|Pico|\bVR\b/i.test(navigator.userAgent),told=[];
+  let saver=false;try{saver=localStorage.getItem('gs-saver')==='1'}catch(e){}
+  const P={phone,paused:null,get saver(){return saver},get q(){return saver?2:phone?1:0},sharp:m=>Math.min(window.devicePixelRatio||1,m*[1,.8,.6][P.q]),on:f=>told.push(f),set(v){saver=!!v;try{localStorage.setItem('gs-saver',saver?'1':'0')}catch(e){}told.forEach(f=>f(P.q))},
+   /* frames a second to aim for: fewer behind a menu, very few when paused. top is the rate while playing */
+   get top(){return saver?30:60},get rate(){if(P.paused&&P.paused())return[30,12,6][P.q];if(still)return[60,30,20][P.q];return P.q?P.top:0}};
+  let still=false,looked=-1e9;const look=now=>{if(now-looked<120)return;looked=now;still=!!document.querySelector('#gs-over:not([hidden]),#map:has(#mapC):not([hidden]),#sheet:not([hidden]),#title:not([hidden])')};
+  /* every game draws from requestAnimationFrame, so holding that back holds everything back. Screens run at 60, 90 or 120: draw on every 2nd, 3rd or 4th turn so frames stay evenly spaced */
+  const raf=window.requestAnimationFrame.bind(window);let list=[],id=0,on=false,was=0,ran=-1e9,turn=0,gaps=[],hz=0;
+  const pump=now=>{on=false;const g=now-was;was=now;if(g>2&&g<200){gaps.push(g);if(gaps.length>=24){hz=gaps.sort((a,b)=>a-b)[6];gaps=[]}}
+   look(now);turn++;const r=P.rate;if(r){const gap=1000/r;if(hz&&turn<Math.ceil(gap/hz-.3)&&now-ran<gap*.94){if(list.length)go();return}}
+   turn=0;ran=now;const due=list;list=[];for(const c of due)try{c.f(now)}catch(e){setTimeout(()=>{throw e})}if(list.length)go()};
+  const go=()=>{if(!on){on=true;raf(pump)}};
+  window.requestAnimationFrame=f=>{list.push({id:++id,f});go();return id};window.cancelAnimationFrame=i=>{list=list.filter(c=>c.id!==i)};
+  /* screen off or another tab: stop making sound too */
+  let hushed=[];document.addEventListener('visibilitychange',()=>{if(document.hidden){hushed=window.__audio.filter(c=>c.state==='running');hushed.forEach(c=>c.suspend())}else wake()});
+  const wake=()=>{hushed.forEach(c=>{const p=c.resume();if(p&&p.catch)p.catch(()=>{})});hushed=hushed.filter(c=>c.state!=='running')};addEventListener('pointerdown',()=>{if(hushed.length)wake()},true);
+  return P})();
  /* revision stamps (shared/revs.js) */
  const stamps=[];let revs=false;const stamp=e=>{if(window.Revs)window.Revs.fill(e);else stamps.push(e);if(!revs){revs=true;const s=document.createElement('script');s.src=home+'shared/revs.js';s.onload=()=>stamps.splice(0).forEach(window.Revs.fill);document.head.appendChild(s)}};
  const sessions=[];let onMenu=null;
@@ -33,15 +52,16 @@ window.GameShell=(()=>{
  function tool(label,go){const b=document.createElement('button');b.type='button';b.className='gs-tool';const say=()=>{const t=label();if(b.textContent!==t)b.textContent=t};say();redraw.push(say);b.onclick=e=>{e.stopPropagation();go();say();b.blur()};return b}
  const fullButton=()=>enter?tool(()=>isFull()?'Exit full screen':'Full screen',()=>{const p=isFull()?leave.call(document):enter.call(root);if(p&&p.catch)p.catch(()=>{})}):null;
  function tools(){const d=document.createElement('div');d.className='gs-tools';const f=fullButton();if(f){d.append(f);fulls.push(f)}
-  if(!silent){d.append(tool(soundLabel,toggleSound));const m=own();if(m)new MutationObserver(()=>redraw.forEach(f=>f())).observe(m,{childList:true,characterData:true,subtree:true})}return d}
+  if(!silent){d.append(tool(soundLabel,toggleSound));const m=own();if(m)new MutationObserver(()=>redraw.forEach(f=>f())).observe(m,{childList:true,characterData:true,subtree:true})}
+  d.append(tool(()=>'Battery saver: '+(power.saver?'on':'off'),()=>{power.set(!power.saver);redraw.forEach(f=>f())}));return d}
  const css=document.createElement('style');css.textContent=`
  .gs-row{display:flex;flex-direction:column;gap:10px;width:min(340px,100%);margin:12px auto 0;pointer-events:auto;flex:none}
  .gs-row a,.gs-row button,.gs-play{box-sizing:border-box;display:block;width:100%;margin:0;border-radius:999px;text-align:center;font:900 20px/1.2 system-ui,sans-serif;text-decoration:none;text-shadow:none;cursor:pointer}
  .gs-row .gs-vr{background:#ffd23f;color:#1b1430;border:3px solid #fff;padding:15px;font-size:23px;box-shadow:0 5px 0 rgba(0,0,0,.35)}
  .gs-row .gs-all{background:#1b1430;color:#fff;border:3px solid #fff;padding:11px}
  .gs-row [hidden]{display:none}
- .gs-tools{display:flex;gap:10px}
- .gs-row .gs-tools button,.gs-tool{flex:1;border-radius:999px;border:2px solid #fff;background:#1b1430;color:#fff;padding:9px 6px;font:800 15px/1.2 system-ui,sans-serif;text-shadow:none;cursor:pointer}
+ .gs-tools{display:flex;flex-wrap:wrap;gap:10px}
+ .gs-row .gs-tools button,.gs-tool{flex:1 1 auto;width:auto;white-space:nowrap;border-radius:999px;border:2px solid #fff;background:#1b1430;color:#fff;padding:9px 6px;font:800 15px/1.2 system-ui,sans-serif;text-shadow:none;cursor:pointer}
  .gs-row .gs-vol{grid-column:1/-1}
 .gs-vol{display:grid;grid-template-columns:auto 34px minmax(0,1fr) 34px 40px;gap:6px;align-items:center;box-sizing:border-box;width:100%;padding:2px 10px 2px 14px;border:2px solid #fff;border-radius:999px;background:#1b1430;color:#fff;font:800 15px/1.2 system-ui,sans-serif;text-shadow:none}
  .gs-row .gs-vol button{display:block!important;width:34px!important;min-width:0!important;height:36px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;color:#fff!important;font:900 24px/1 system-ui,sans-serif!important;box-shadow:none!important}
@@ -94,14 +114,14 @@ window.GameShell=(()=>{
   const show=v=>{over.hidden=!v;btn.hidden=v||!!(o.hideButton&&o.hideButton())};
   const open=()=>{if(session||(o.hideButton&&o.hideButton()))return;h.textContent='Paused';play.textContent='Resume';show(true)};
   play.onclick=()=>{show(false);play.blur()};btn.onclick=()=>{btn.blur();open()};
-  document.body.append(over,btn);show(!o.closed);
+  document.body.append(over,btn);show(!o.closed);power.paused=()=>!over.hidden&&h.textContent==='Paused';
   starts.push(()=>show(false));ends.push(open);
   addEventListener('keydown',e=>{if(e.code==='Escape'){if(over.hidden)open();else show(false)}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!(o.hideButton&&o.hideButton()))open()});
   return{open,show,button:btn,
    /* call once per frame; true means hold the game still */
    frozen(){return !over.hidden&&!session&&++n>3}}}
- return{row,menu,fullButton,isHand,pads,readHands,inVR:()=>!!session,onVRExit:f=>ends.push(f),onSession:f=>sessions.push(f),
+ return{power,row,menu,fullButton,isHand,pads,readHands,inVR:()=>!!session,onVRExit:f=>ends.push(f),onSession:f=>sessions.push(f),
   /* what the left menu button does in the headset, where the browser hands it to the page */
   onMenuButton:f=>{if(onMenu!=='vrmenu')onMenu=f},
   /* the shared headset menu (shared/vrmenu.js reads the button itself) */
