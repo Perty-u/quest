@@ -408,7 +408,7 @@ const MAP={open:false,sel:0,c:document.createElement('canvas'),big:null,toggle(v
   STAMPS.forEach(s=>{const a=s.x-L.X0,b=s.z-L.Z0;x.fillStyle=has(s.id)?'#d8432b':'rgba(255,248,230,.95)';x.strokeStyle='#4a2f2a';x.lineWidth=2.5;x.beginPath();for(let k=0;k<10;k++){const r=k%2?5:11,t=k*.628-1.57;x.lineTo(a+Math.cos(t)*r,b+Math.sin(t)*r)}x.closePath();x.fill();x.stroke()});
   this.hit=[];L.SPOTS.forEach((s,i)=>{const o=s.l||[0,0],a=clamp(s.x-L.X0+o[0],90,w-120),b=clamp(s.z-L.Z0+o[1],30,h-160);x.font=f(27);const tw=x.measureText(s.n).width+30,sel=(XR.on||this.pad)&&i===this.sel;let by=b-34;x.fillStyle=sel?'#d8432b':'#fff6e0';x.strokeStyle='#4a2f2a';x.lineWidth=3;x.beginPath();x.roundRect(a-tw/2,by-19,tw,38,9);x.fill();x.stroke();x.beginPath();x.moveTo(a-8,by+18);x.lineTo(a,by+32);x.lineTo(a+8,by+18);x.fill();x.stroke();x.fillRect(a-8,by+14,16,5);x.fillStyle=sel?'#fff6e0':'#4a2f2a';x.textAlign='center';x.textBaseline='middle';x.fillText(s.n,a,by+1);this.hit.push([a-tw/2-8,by-26,tw+16,66,i])});
   const a=S.x-L.X0,b=S.z-L.Z0;x.save();x.translate(a,b);x.rotate(-S.yaw);x.fillStyle='#f0a92b';x.strokeStyle='#2a1f2e';x.lineWidth=4;x.beginPath();x.moveTo(0,-20);x.lineTo(14,14);x.lineTo(0,7);x.lineTo(-14,14);x.closePath();x.stroke();x.fill();x.restore();
-  x.fillStyle='#fbf0d9';x.fillRect(0,780,w,120);x.fillStyle='#d8432b';x.fillRect(0,780,w,6);x.fillStyle='#4a2f2a';x.textAlign='left';x.font=f(46);x.fillText('CASCADIA',30,842);x.font=f(27,500);x.textAlign='right';const s=L.SPOTS[this.sel];x.fillText(XR.on||this.pad?`${s.n}: ${s.s}. A to go, X to close`:`${Object.keys(save.st).length} of ${STAMPS.length} stamps. Tap a sign to go there.`,w-30,842);
+  x.fillStyle='#fbf0d9';x.fillRect(0,780,w,120);x.fillStyle='#d8432b';x.fillRect(0,780,w,6);x.fillStyle='#4a2f2a';x.textAlign='left';x.font=f(46);x.fillText('OREGON',30,842);x.font=f(27,500);x.textAlign='right';const s=L.SPOTS[this.sel];x.fillText(XR.on||this.pad?`${s.n}: ${s.s}. A to go, X to close`:`${Object.keys(save.st).length} of ${STAMPS.length} stamps. Tap a sign to go there.`,w-30,842);
   if(this.tex)this.tex.needsUpdate=true;const v=$('mapC');v.width=w;v.height=h;v.getContext('2d').drawImage(c,0,0)}};
 const MM=MiniMap({base:()=>MAP.big=MAP.big||MAP.base(),x0:L.X0,z0:L.Z0,x1:L.X1,z1:L.Z1,me:()=>S,goal:()=>{const g=goal();return g||null},marks:()=>STAMPS.map(s=>[s.x,s.z,has(s.id)]),span:()=>S.speed>34||S.y>70?210:125,tap:()=>MAP.toggle(true)});$('goal').after(MM.c);
 $('mapB').onclick=()=>MAP.toggle();$('mapX').onclick=()=>MAP.toggle(false);
@@ -448,7 +448,7 @@ GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.t
  {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
  {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
  ...['tod','fit','swap','mute'].filter(on).map(press)]}});
-const GM=GameShell.menu({title:'Ramblers Cascadia',vr:()=>$('vr')});
+const GM=GameShell.menu({title:'Ramblers Oregon',vr:()=>$('vr')});
 let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
