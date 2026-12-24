@@ -239,8 +239,9 @@ const cache={};const base=(k,f)=>cache[k]||(cache[k]=(()=>{const g=f();return g.
 export const rgb=c=>c instanceof THREE.Color?c:COL.setRGB((c>>16&255)/255,(c>>8&255)/255,(c&255)/255).clone();
 /* Geo collects triangles with colours, all in one buffer. part() says which bone the next shapes hang on */
 export class Geo{
- constructor(){this.p=[];this.n=[];this.c=[];this.b=[];this.k=0;this.m=new THREE.Matrix4();this.st=[]}
+ constructor(){this.lo=1;this.p=[];this.n=[];this.c=[];this.b=[];this.k=0;this.m=new THREE.Matrix4();this.st=[]}
  part(k){this.k=k;return this}
+ seg(q){return this.lo<1?Math.max(3,Math.round(q*this.lo)):q}
  push(m){this.st.push(this.m.clone());this.m.multiply(m);return this}
  at(x,y,z,ry=0,rx=0,rz=0,s=1){return this.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),typeof s==='number'?new THREE.Vector3(s,s,s):new THREE.Vector3(...s)))}
  pop(){this.m=this.st.pop();return this}
@@ -248,12 +249,12 @@ export class Geo{
   for(let i=0;i<P.count;i+=3)for(let j=0;j<3;j++){const q=i+(flip?[0,2,1][j]:j);V.fromBufferAttribute(P,q).applyMatrix4(M);this.p.push(V.x,V.y,V.z);V.fromBufferAttribute(Q,q).applyMatrix3(NM).normalize();this.n.push(V.x,V.y,V.z);this.c.push(c.r,c.g,c.b);this.b.push(this.k)}return this}
  _t(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz))}
  box(w,h,d,c,x=0,y=0,z=0,rx=0,ry=0,rz=0){return this.add(base('box',()=>new THREE.BoxGeometry(1,1,1)),c,this._t(x,y,z,w,h,d,rx,ry,rz))}
- ball(r,c,x=0,y=0,z=0,sx=1,sy=1,sz=1,q=10){return this.add(base('s'+q,()=>new THREE.SphereGeometry(1,q,Math.max(6,q*.7|0))),c,this._t(x,y,z,r*sx,r*sy,r*sz))}
- cyl(rt,rb,h,c,x=0,y=0,z=0,rx=0,rz=0,q=8,ry=0){const k=Math.round(rt/Math.max(rb,1e-4)*50)/50;if(rb===0)return this.add(base('cu'+q,()=>new THREE.CylinderGeometry(1,0,1,q)),c,this._t(x,y,z,rt,h,rt,rx,ry,rz));return this.add(base('c'+k+q,()=>new THREE.CylinderGeometry(k,1,1,q)),c,this._t(x,y,z,rb,h,rb,rx,ry,rz))}
+ ball(r,c,x=0,y=0,z=0,sx=1,sy=1,sz=1,q=10){q=this.seg(q);return this.add(base('s'+q,()=>new THREE.SphereGeometry(1,q,Math.max(6,q*.7|0))),c,this._t(x,y,z,r*sx,r*sy,r*sz))}
+ cyl(rt,rb,h,c,x=0,y=0,z=0,rx=0,rz=0,q=8,ry=0){q=this.seg(q);const k=Math.round(rt/Math.max(rb,1e-4)*50)/50;if(rb===0)return this.add(base('cu'+q,()=>new THREE.CylinderGeometry(1,0,1,q)),c,this._t(x,y,z,rt,h,rt,rx,ry,rz));return this.add(base('c'+k+q,()=>new THREE.CylinderGeometry(k,1,1,q)),c,this._t(x,y,z,rb,h,rb,rx,ry,rz))}
  /* a rod between two points, tapering if r2 is given */
- rod(a,b,r,c,r2=r,q=7){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),l=d.length();const k=Math.round(r2/r*50)/50;return this.add(base('r'+k+q,()=>new THREE.CylinderGeometry(k,1,1,q)),c,new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(r,l,r)))}
+ rod(a,b,r,c,r2=r,q=7){q=this.seg(q);const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),l=d.length();const k=Math.round(r2/r*50)/50;return this.add(base('r'+k+q,()=>new THREE.CylinderGeometry(k,1,1,q)),c,new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()),new THREE.Vector3(r,l,r)))}
  cap(a,b,r,c,q=8){this.rod(a,b,r,c,r,q);this.ball(r,c,...a,1,1,1,q);return this.ball(r,c,...b,1,1,1,q)}
- torus(R,r,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,a=6.2832,q=18,s=6){return this.add(base('t'+(r/R).toFixed(3)+a+q+s,()=>new THREE.TorusGeometry(1,r/R,s,q,a)),c,this._t(x,y,z,R,R,R,rx,ry,rz))}
+ torus(R,r,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,a=6.2832,q=18,s=6){q=this.seg(q);s=this.seg(s);return this.add(base('t'+(r/R).toFixed(3)+a+q+s,()=>new THREE.TorusGeometry(1,r/R,s,q,a)),c,this._t(x,y,z,R,R,R,rx,ry,rz))}
  geo(g,c,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,ry=0,rz=0){const t=g.index?g.toNonIndexed():g;if(!t.attributes.normal)t.computeVertexNormals();return this.add(t,c,this._t(x,y,z,sx,sy,sz,rx,ry,rz))}
  tri(a,b,c,col,N){V.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const e=new THREE.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]),n=N?new THREE.Vector3(...N).normalize():V.clone().cross(e).normalize(),C=rgb(col);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([...a,...b,...c],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([n.x,n.y,n.z,n.x,n.y,n.z,n.x,n.y,n.z],3));return this.add(g,C)}
  quad(a,b,c,d,col,N){this.tri(a,b,c,col,N);return this.tri(a,c,d,col,N)}
