@@ -3,6 +3,8 @@
 `index.html` is the game menu. Do not put a game there.
 
 - `monkey/` Monkey Motorcar
+- `gulp/` Gulp!, a slingshot feeding game from a balloon basket: four acts with a giant at the end of each, endless, and a two-player pass-and-play duel. The basket never moves. Nothing is downloaded but three.js: `sculpt.js` blends balls and capsules into skinned animals at load, `cast.js` is the animals, `look.js` the sky, clouds and one shared material, `stage.js` the basket, snacks and islands, `sound.js` the band, `game.js` everything else.
+  VR: trigger or grip near the sling pouch pulls it, anywhere else puts a snack in your hand to throw; hands swat tomatoes and feed small visitors; X menu (recentre is in it).
 - `truck/` Monster Valley (moved here from the root). Cartoony arcade monster truck stunt game.
   VR: left stick steer, triggers gas, A jump/trick, B boost (chute off the mountain top), right stick snap turn (click: face truck), X menu (reset is in it), Y steering mode, left grip + right stick table height, X/Y shrink/grow the table.
 - `ship/` Ship Game (Rev 17), one file. Saves under `ship-game-3`; voyages from Rev 13 move to the wider map by themselves (`wider()`). Islands are generated close together, then `spread()` moves each area outwards; put new fixed positions through `mv()`. Raise the Rev on the title and in the Log with every update. Rev 13 is in git history at ab114e1.
