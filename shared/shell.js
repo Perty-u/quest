@@ -20,7 +20,9 @@ window.GameShell=(()=>{
   const go=()=>{if(!on){on=true;raf(pump)}};
   window.requestAnimationFrame=f=>{list.push({id:++id,f});go();return id};window.cancelAnimationFrame=i=>{list=list.filter(c=>c.id!==i)};
   /* screen off or another tab: stop making sound too */
-  let hushed=[];document.addEventListener('visibilitychange',()=>{if(document.hidden){hushed=window.__audio.filter(c=>c.state==='running');hushed.forEach(c=>c.suspend())}else wake()});
+  let hushed=[];const hush=()=>{const now=window.__audio.filter(c=>c.state==='running');now.forEach(c=>c.suspend());hushed=[...new Set([...hushed,...now])]};document.addEventListener('visibilitychange',()=>{if(document.hidden)hush();else wake()});
+  /* in the headset: 72 frames a second, the smoothest rate it can hold without running hot, and no sound while it is off your head */
+  P.headset=s=>{const f=s.supportedFrameRates&&Array.from(s.supportedFrameRates);if(f&&f.includes(72)&&s.updateTargetFrameRate)s.updateTargetFrameRate(72).catch(()=>{});s.addEventListener('visibilitychange',()=>{if(s.visibilityState==='hidden')hush();else wake()});s.addEventListener('end',wake)};
   const wake=()=>{hushed.forEach(c=>{const p=c.resume();if(p&&p.catch)p.catch(()=>{})});hushed=hushed.filter(c=>c.state!=='running')};addEventListener('pointerdown',()=>{if(hushed.length)wake()},true);
   return P})();
  /* revision stamps (shared/revs.js) */
@@ -96,7 +98,7 @@ window.GameShell=(()=>{
  if(navigator.xr){
   navigator.xr.isSessionSupported('immersive-vr').then(ok=>{canVR=ok;for(const b of vrButtons)b.hidden=!ok}).catch(()=>{});
   const ask=navigator.xr.requestSession.bind(navigator.xr);
-  navigator.xr.requestSession=async(...a)=>{const s=await ask(...a);session=s;
+  navigator.xr.requestSession=async(...a)=>{const s=await ask(...a);session=s;power.headset(s);
    /* The Quest browser normally ends VR itself on the menu button. Where it reports the button to the page instead (slot 7), end it here. */
    const watch=()=>{if(session!==s)return;const down=[...s.inputSources].some(i=>i.handedness==='left'&&i.gamepad&&i.gamepad.buttons[7]&&i.gamepad.buttons[7].pressed);if(onMenu!=='vrmenu'){if(down&&!held){if(onMenu)onMenu();else{s.end();return}}held=down}s.requestAnimationFrame(watch)};
    let held=false;sessions.forEach(f=>f(s));
