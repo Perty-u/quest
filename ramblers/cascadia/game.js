@@ -39,7 +39,7 @@ const rides={};for(const[k,s]of[['ebike',1.12],['skate',1.2],['solar',1],['sled'
 const RIDE_OF={ebike:'ebike',skate:'skate',solar:'solar',sled:'sled',rc:'rc',kite:'kiteboard',wing:'foil',swan:'swan',foot:null};
 const kite=new Rig(kiteGeo(),1,{hull:.03});kite.set(0,0,0,0);scene.add(kite.group);
 const wing=new Rig(wingGeo(),1,{hull:.02});wing.set(0,0,0,0);wing.group.scale.setScalar(1.05);holder.add(wing.group);
-const canopy=new Rig(canopyGeo(),1,{hull:.03});canopy.set(0,0,0,0);canopy.group.position.set(0,6.9,0);holder.add(canopy.group);
+const canopy=new Rig(canopyGeo(),1,{hull:.03});canopy.set(0,0,0,0);canopy.group.position.set(0,1.56,.05);holder.add(canopy.group);
 const barG=(()=>{const g=new Geo();g.rod([-.36,0,0],[.36,0,0],.028,0x2a2834,.028,7);for(const s of[-1,1])g.ball(.05,s<0?0xe5352f:0xf2b134,s*.36,0,0,1,1,1,6);const r=new Rig(g,1);r.set(0,0,0,0);holder.add(r.group);return r.group})();
 const lines=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,3,1,true),new THREE.MeshBasicMaterial({color:0xfbf4e6}));m.frustumCulled=false;scene.add(m);return m});
 /* the person holding the remote */
@@ -116,10 +116,17 @@ function doJump(){wake();if(MAP.open||S.lp){return}
  if(S.air){if(S.glide){if(!S.trick){S.trick={n:['Wingover','Helicopter','Asymmetric spiral'][S.gl=((S.gl||0)+1)%3],pts:140,ax:new THREE.Vector3(...(S.gl===1?Y:Z)),turns:S.gl===2?-1:1,dur:1.1,t:0};sfx.trick()}return}doTrick();return}
  if(S.swim){launch(6);sfx.jump();return}
  const m=M[S.mode];let v=m.j+(S.mode==='kite'?S.speed*.22:S.mode==='wing'?S.speed*.16:0)+(S.boosting?1.6:0);if(S.mode==='skate'&&S.sF>1.1&&S.speed>4){/* pop off the wall */S.vertGo=1}launch(Math.max(v,S.vg*.6+v*.85));sfx.jump();if(WATER(S.mode))burst(7,S.x,S.y-.3,S.z,{s:.32,v:4,c:0xf6fbf8,l:.45})}
+/* ---- the parachute: a weight on long lines. The wing leans into the turn, you swing out wide and take a moment to settle ---- */
+const SW={R:7.16,a:0,b:0,av:0,bv:0,w:0,grow:0,away:0,ly:0,
+ open(){this.a=0;this.av=rand(-.5,.5);this.b=.55;this.bv=1.2;this.w=0;this.grow=0;this.away=0;S.gw=0},
+ step(dt){const n=Math.max(1,Math.ceil(dt/.012)),q=dt/n,hi=S.y-Math.max(floorAt(S.x,S.z,S.y+1),waterY(S.x,S.z)??-99);S.flare=lerp(S.flare||0,hi<7&&!S.boosting?1:0,Math.min(1,dt*3));this.w=S.gw||0;
+  const lv=sm(1,9,hi),ta=clamp(Math.atan(S.speed*this.w/9.8)*.78,-1.0,1.0)*lv,tb=(S.boosting?-.34:0)+(S.flare||0)*.26;for(let i=0;i<n;i++){this.av+=((ta-this.a)*6.2-this.av*1.25)*q;this.a+=this.av*q;this.bv+=((tb-this.b)*5.4-this.bv*1.3)*q;this.b+=this.bv*q}this.a=clamp(this.a,-1.35,1.35);this.b=clamp(this.b,-.8,.8);this.ta=ta},
+ rest(dt){const k=Math.exp(-dt*9);this.a*=k;this.b*=k;this.av=this.bv=0;S.flare=0;S.gw=0},
+ draw(dt){const g=canopy.group;if(S.glide){this.grow=Math.min(1,this.grow+dt*2.1);this.away=.75;const e=1-Math.pow(1-this.grow,3),p=1+.10*Math.sin(this.grow*Math.PI);g.scale.set((.16+.84*e)*p,.55+.45*e,.35+.65*e);/* the wing always gets there a little before you do */g.rotation.set(clamp(-this.bv*.05,-.1,.1)+Math.sin(S.t*2.1)*.012,0,clamp((this.ta-this.a)*.30,-.24,.24))}else if(this.away>0){this.away-=dt;const k=Math.max(0,this.away/.75);g.scale.set(.5+.5*k,Math.max(.02,k*k),.6+.4*k);g.rotation.set((1-k)*.9,0,0)}}};
 const canGlide=()=>S.air&&S.mode==='foot'&&!S.glide&&S.y-floorAt(S.x,S.z,S.y)>7&&S.airT>.25;
 function boostTap(){wake();if(S.climb){const c=S.climb;S.climb=null;S.x-=c.ux*1.6;S.z-=c.uz*1.6;S.yaw=Math.atan2(c.ux,c.uz);launch(3.5);S.speed=6;S.cool=1;return true}
  if(S.glide){S.glide=false;S.trick=null;S.cut=1;S.vy=-3;toast('Cut loose',.8);return true}
- if(canGlide()){S.glide=true;S.trick=null;S.vy=Math.max(S.vy,-7);sfx.chute();toast('Gliding',.9);return true}
+ if(canGlide()){S.glide=true;S.trick=null;S.vy=Math.max(S.vy,-7);SW.open();sfx.chute();toast('Gliding',.9);return true}
  if(S.air&&S.mode==='kite'&&!S.pumped){S.pumped=1;S.loop=.001;S.vy=Math.max(S.vy,2)+8.5;S.speed=Math.min(S.speed+7,34);S.combo.push(['Megaloop',400]);ev('trick',{n:'Megaloop'});toast('Megaloop!',1);sfx.whoosh();return true}
  if(S.air&&S.mode==='wing'&&!S.pumped){S.pumped=1;S.vy+=4.5;S.speed+=3;sfx.whoosh();return true}return false}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.repeat)return;if(e.code==='Space'){e.preventDefault();doJump()}if(e.code==='ShiftLeft'||e.code==='KeyE'){if(!boostTap())boostHeld=true}if(e.code==='KeyM')MAP.toggle();if(e.code==='KeyC')swapSkin()});
@@ -208,16 +215,16 @@ function airStep(dt,mag,dh,top,cfg){S.airT+=dt;const foot=S.mode==='foot';
  if(S.vert){const v=S.vert;v.t+=dt;S.vy-=cfg.g*dt;S.x+=v.tx*v.vt*dt;S.z+=v.tz*v.vt*dt;S.y+=S.vy*dt;const h=floorAt(S.x,S.z,S.y+1);S.high=Math.max(S.high,S.y-v.y0);
   if(S.vy<0)railCheck(S.x,S.z);if(S.grind)return;
   if(S.y<=Math.max(h,v.y0-.6)&&S.vy<0){const sp=Math.hypot(S.vy,v.vt);S.air=false;S.y=Math.min(S.y,floorAt(S.x,S.z,S.y+1));S.y=floorAt(S.x-v.ux*.25,S.z-v.uz*.25,S.y+1);S.x-=v.ux*.25;S.z-=v.uz*.25;S.yaw=Math.atan2(-(-v.ux*-S.vy+v.tx*v.vt),-(-v.uz*-S.vy+v.tz*v.vt));S.speed=sp*.99;S.vg=-8;S.psF=-1;S.stick=undefined;land();sfx.land()}return}
- const rate=S.glide?1.7:foot?2.2:S.mode==='kite'?1.6:1.1;if(mag>.12)S.yaw+=clamp(dh,-rate*dt,rate*dt);const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
+ const rate=foot?2.2:S.mode==='kite'?1.6:1.1;if(S.glide){/* pull a toggle and the turn builds; let go and it winds down */S.gw=lerp(S.gw||0,mag>.12?clamp(dh*1.7,-1.25,1.25):0,1-Math.exp(-dt*2.3));S.yaw+=S.gw*dt}else if(mag>.12)S.yaw+=clamp(dh,-rate*dt,rate*dt);const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw);
  if(S.glide)S.speed=lerp(S.speed,S.boosting?22:14.5,dt*1.6);else if(foot)S.speed=lerp(S.speed,Math.max(S.speed*.7,mag*8),dt*1.2);
  let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;[nx,nz]=W.bump(nx,nz,.6,S.y);if(S.mode==='rc')[nx,nz]=pen(nx,nz,dt);let h=floorAt(nx,nz,S.y+.6);
  S.hop=Math.max(0,(S.hop||0)-dt);if(h>S.y+(S.hop>0?3.6:1.3)){if(foot&&S.cool<=0&&S.airT>.2&&tryClimb(nx,nz,fx,fz,1)){S.glide=false;return}nx=S.x;nz=S.z;h=floorAt(nx,nz,S.y+.6);S.speed*=.55}
  S.x=nx;S.z=nz;edge();
- if(S.glide)S.vy=lerp(S.vy,S.boosting?-7.5:-2.3,dt*2.6);else{S.vy-=cfg.g*(S.mode==='kite'&&S.vy<0?.72:1)*dt;if(foot)S.vy=Math.max(S.vy,-26)}
+ if(S.glide)S.vy=lerp(S.vy,S.boosting?-7.5:-2.2-3.0*Math.abs(SW.a)+(S.flare||0)*.8,dt*2.6);else{S.vy-=cfg.g*(S.mode==='kite'&&S.vy<0?.72:1)*dt;if(foot)S.vy=Math.max(S.vy,-26)}
  if(S.loop>0){S.loop+=dt/1.15;if(S.loop>=1)S.loop=0}
  S.y+=S.vy*dt;const w=waterY(S.x,S.z),wy=w===null?-99:w===0?S.mode==='wing'?1.15:W.waveNow(S.x,S.z,S.t):w,fl=Math.max(h,wy);S.high=Math.max(S.high,S.y-fl);S.fell=Math.max(S.fell||0,S.y);
  if(S.mode==='skate'&&S.vy<2)railCheck(S.x,S.z);if(S.grind)return;
- if(foot&&!S.glide&&S.vy<-9&&S.y-fl<14&&S.high>18&&w===null&&S.y-fl>4){let safe=false;for(let q=1;q<=3;q++)if(waterY(S.x+fx*S.speed*q*.25,S.z+fz*S.speed*q*.25)!==null)safe=true;if(!safe){S.glide=true;S.trick=null;S.vy=-6;sfx.chute();toast('Auto glider',1)}}
+ if(foot&&!S.glide&&S.vy<-9&&S.y-fl<14&&S.high>18&&w===null&&S.y-fl>4){let safe=false;for(let q=1;q<=3;q++)if(waterY(S.x+fx*S.speed*q*.25,S.z+fz*S.speed*q*.25)!==null)safe=true;if(!safe){S.glide=true;S.trick=null;S.vy=-6;SW.open();sfx.chute();toast('Auto glider',1)}}
  if(S.glide)S.gT=(S.gT||0)+dt;else S.gT=0;
  if(S.y<=fl&&S.vy<=.5){const vy=S.vy;S.y=fl;S.fy=fl;S.fv=clamp(vy*.16,-2,0);S.air=false;S.vy=0;S.vg=0;S.psF=0;
   if(S.glide){S.glide=false;S.trick=null;S.combo.push(['Smooth glide',120+Math.round((S.gT||0)*12)]);ev('glide',S.gT);S.gT=0;S.cool=.6}
@@ -296,10 +303,10 @@ function animate(dt){const m=S.mode,cfg=M[m],fx=-Math.sin(S.yaw),fz=-Math.cos(S.
  player.position.set(S.x,S.y,S.z);if(S.vert)player.quaternion.slerp(qB,Math.min(1,dt*18));else player.quaternion.copy(qB);
  if(S.climb){player.position.x-=S.climb.ux*.42;player.position.z-=S.climb.uz*.42;player.position.y-=.6}
  /* spin round the middle of the body */
- const mid=m==='solar'?.7:m==='rc'?.35:m==='sled'?.85:m==='swan'?.9:.95;pivot.position.set(0,mid,0);holder.position.set(0,-mid,0);S.pop=Math.max(0,(S.pop||0)-dt);const pk=1-S.pop/.28*.35;holder.scale.setScalar(pk);
+ const mid=m==='solar'?.7:m==='rc'?.35:m==='sled'?.85:m==='swan'?.9:.95;pivot.position.set(0,mid,0);holder.position.set(0,-mid,0);if(S.glide){/* the whole rig turns about the wing, so he swings under it */pivot.position.y=SW.R;holder.position.y=-SW.R}S.pop=Math.max(0,(S.pop||0)-dt);const pk=1-S.pop/.28*.35;holder.scale.setScalar(pk);
  let bank=S.bank+(m==='kite'?kiteLean(fx,fz):0),pose=null,k=0;qT.identity();
  if(S.trick){const q=S.trick;q.t+=dt;k=clamp(q.t/q.dur,0,1);const ez=k<.5?2*k*k:1-2*(1-k)*(1-k);qT.setFromAxisAngle(q.ax,q.turns*6.2832*lerp(k,ez,.45));pose=q.pose;if(q.t>=q.dur){if(S.glide){S.combo.push([q.n,q.pts]);S.trick=null}else{endTrick(q);S.trick=null;if(S.queue)doTrick()}}}
- pivot.rotation.set(0,0,bank);pivot.quaternion.multiply(qT);if(S.air&&S.mode==='foot'&&!S.glide&&!S.trick&&S.vy<-8){const w=waterY(S.x+fx*3,S.z+fz*3);S.dive=lerp(S.dive,w!==null?1:.35,dt*3)}else S.dive=lerp(S.dive,0,dt*9);if(S.dive>.02){qT.setFromAxisAngle(X3,-S.dive*2.45);pivot.quaternion.multiply(qT)}
+ if(S.glide){SW.step(dt);pivot.rotation.set(SW.b,0,SW.a,'YXZ')}else{SW.rest(dt);pivot.rotation.set(0,0,bank)}pivot.quaternion.multiply(qT);if(S.air&&S.mode==='foot'&&!S.glide&&!S.trick&&S.vy<-8){const w=waterY(S.x+fx*3,S.z+fz*3);S.dive=lerp(S.dive,w!==null?1:.35,dt*3)}else S.dive=lerp(S.dive,0,dt*9);if(S.dive>.02){qT.setFromAxisAngle(X3,-S.dive*2.45);pivot.quaternion.multiply(qT)}
  const env=Math.sin(Math.min(1,k*1.15)*Math.PI);
  /* wheels, bars, boards */
  const steer=clamp(S.turn*.22,-.5,.5);for(const r in rides){const R=rides[r];if(!R.group.visible)continue;R.group.position.set(0,0,0);R.group.rotation.set(0,0,0);R.anim(R,{roll:S.roll,steer,crank:S.crank,lean:S.mode==='rc'||S.mode==='solar'?0:0,pitch:0,whip:0})}
@@ -324,14 +331,14 @@ function animate(dt){const m=S.mode,cfg=M[m],fx=-Math.sin(S.yaw),fz=-Math.cos(S.
  else if(m==='wing'){st(1.0);const lf=0;p.hip.set(0,.86+sq,.05);p.lean=.12;p.fl.set(-.30,.13,0);p.fr.set(.27,.13,0);p.hl.set(-.13,1.66,-.40);p.hr.set(.30,1.60,-.34);if(pose==='method'){p.hl.lerp(v1.set(-.15,.2,.2),env);p.hip.y=lerp(p.hip.y,.6,env)}if(pose==='indy'){p.hr.lerp(v1.set(.05,.2,-.2),env);p.hip.y=lerp(p.hip.y,.6,env)}wing.group.position.set(.30,2.12+(S.air?.12:0),-.06);wing.group.rotation.set(.22+(S.wb=lerp(S.wb||0,S.boosting?.16:0,Math.min(1,dt*3))),-.42,-.30+S.bank*.3,'YXZ')}
  else if(m==='rc'){p.hip.set(0,1.0,0);p.lean=.06;p.hl.set(-.13,1.12,-.36);p.hr.set(.13,1.12,-.36);p.fl.set(-.16,0,0);p.fr.set(.16,0,0);p.hp=.28;const dx=S.x-pilot.position.x,dz=S.z-pilot.position.z,a=Math.atan2(-dx,-dz);pilot.rotation.y+=wrap(a-pilot.rotation.y)*Math.min(1,dt*6);p.roll=clamp(-S.turn*.06,-.2,.2);if(Math.hypot(dx,dz)>34){const q=Math.min(1,dt*1.2);pilot.position.x+=dx*q*.5;pilot.position.z+=dz*q*.5;pilot.position.y=floorAt(pilot.position.x,pilot.position.z);const f=t*9;p.fl.set(-.12,Math.max(0,Math.cos(f))*.2,-Math.sin(f)*.4);p.fr.set(.12,Math.max(0,-Math.cos(f))*.2,Math.sin(f)*.4)}}
  else if(m==='foot'){const a=S.ph*1.05,v=S.speed,r=sm(1,9,v);if(S.climb){p.hip.set(0,.98,.02);p.lean=.18;const g=Math.sin(S.ph*2.0),u=S.climb.up>1?.25:0;p.hl.set(-.28,1.66+g*.26+u,-.40);p.hr.set(.28,1.66-g*.26+u,-.40);p.fl.set(-.26,.30-g*.22,-.34);p.fr.set(.26,.30+g*.22,-.34);p.kl.set(-1,0,-.6);p.kr.set(1,0,-.6);p.hp=-.4}
-  else if(S.glide){p.hip.set(0,1.0,.15);p.lean=-.15;p.fl.set(-.12,.42,-.72);p.fr.set(.12,.42,-.72);p.hl.set(-.42,1.95,-.05);p.hr.set(.42,1.95,-.05)}
+  else if(S.glide){/* sitting in the harness, a hand on each toggle: the inside one comes down, and the legs trail behind the swing */const dn=clamp(SW.w*.55,-1,1),tr=clamp(-SW.av*.35,-.5,.5),fw=clamp(-SW.bv*.4,-.4,.4);p.hip.set(0,.96,.10);p.lean=-.10;p.roll=clamp(-SW.a*.12,-.12,.12);p.fl.set(-.13+tr,.40+Math.abs(tr)*.1,-.62+fw);p.fr.set(.13+tr,.40+Math.abs(tr)*.1,-.62+fw);p.hl.set(-.36,2.02-Math.max(0,dn)*.62-(S.flare||0)*.7,-.06);p.hr.set(.36,2.02-Math.max(0,-dn)*.62-(S.flare||0)*.7,-.06);p.hy=clamp(SW.w*.3,-.5,.5)}
   else if(S.swim){pivot.rotation.x=-1.25;pivot.position.y=.95;const q=S.ph*1.4;p.hip.set(0,.95,0);p.hl.set(-.28,1.0+Math.cos(q)*.75+.3,-.2-Math.sin(q)*.4);p.hr.set(.28,1.0-Math.cos(q)*.75+.3,-.2+Math.sin(q)*.4);p.fl.set(-.10,.05,Math.sin(t*11)*.2);p.fr.set(.10,.05,-Math.sin(t*11)*.2);p.hp=-.9}
   else if(S.air){const fl=Math.sin(t*9)*.12;p.hip.set(0,1.0,0);p.lean=.1;p.hl.set(-.65,1.5+fl,0);p.hr.set(.65,1.5-fl,0);p.fl.set(-.16,.15,.12);p.fr.set(.16,.22,-.2);if(S.dive>.3){p.hl.set(-.07,2.05,-.05);p.hr.set(.07,2.05,-.05);p.fl.set(-.07,.02,.03);p.fr.set(.07,.02,.03);p.lean=0}
    if(pose==='tuck'){p.hip.y=1;p.lean=.9;p.fl.set(-.12,.72,-.40);p.fr.set(.12,.72,-.40);p.hl.set(-.2,.85,-.48);p.hr.set(.2,.85,-.48)}if(pose==='pike'){p.lean=1.7*env;p.fl.set(-.09,.1,-.1);p.fr.set(.09,.1,-.1);p.hl.set(-.1,.3,-.3);p.hr.set(.1,.3,-.3)}if(pose==='swan'){p.lean=-.15;p.hl.set(-.95,1.55,0);p.hr.set(.95,1.55,0);p.fl.set(-.06,.02,.05);p.fr.set(.06,.02,.05)}if(pose==='sailor'){p.hl.set(-.25,.75,0);p.hr.set(.25,.75,0);p.fl.set(-.06,.02,0);p.fr.set(.06,.02,0)}}
   else{const s=Math.sin(a*1.5),c=Math.cos(a*1.5),L1=.18+r*.34;p.hip.set(0,.97-r*.06+Math.abs(c)*.05*r,0);p.lean=.05+r*.28;if(v<.4){p.fl.set(-.13,0,0);p.fr.set(.13,0,0);p.hl.set(-.28,.78,-.04);p.hr.set(.28,.78,-.04);p.hip.y=.985+Math.sin(t*2)*.006}else{p.fl.set(-.10,Math.max(0,c)*(.14+r*.30),-s*L1);p.fr.set(.10,Math.max(0,-c)*(.14+r*.30),s*L1);p.hl.set(-.30,.88+r*.16+Math.max(0,s)*.1,s*(.2+r*.25)-.06);p.hr.set(.30,.88+r*.16+Math.max(0,-s)*.1,-s*(.2+r*.25)-.06);rate=30}}}
  me.ease(dt,rate);
- canopy.group.visible=S.glide;if(S.glide)canopy.group.rotation.z=S.bank*.5;
- if(m==='foot'&&S.glide)S.bank=lerp(S.bank,clamp(wrap((S.stick===undefined?S.yaw:S.stick+S.ref)-S.yaw),-1,1)*.5,dt*3);else if(m==='foot')S.bank=0;
+ canopy.group.visible=S.glide||SW.away>0;SW.draw(dt);
+ if(m==='foot')S.bank=0;
  if(m==='kite'){const u=S.air?1.75:.95;kU=lerp(kU,u,dt*3);player.updateWorldMatrix(true,true);v2.set(0,1.3,-.1).applyMatrix4(holder.matrixWorld);kF[0]=lerp(kF[0],fx,dt*3);kF[1]=lerp(kF[1],fz,dt*3);F.kitePlace(kite.group,v2.x,v2.y,v2.z,kF[0],kF[1],kU,S.loop);kite.group.updateWorldMatrix(true,false);lines.forEach((l,i)=>{const s=i<2?-1:1,tip=i%2;v2.set(0,0,s*(tip?.36:.05)).applyMatrix4(barM());v3.set(s*(tip?2.35:1.3),tip?-1.7:-.4,tip?.1:-.6).applyMatrix4(kite.group.matrixWorld);v1.copy(v3).sub(v2);const L_=v1.length();l.position.copy(v2).add(v3).multiplyScalar(.5);l.quaternion.setFromUnitVectors(up3,v1.normalize());l.scale.set(.018,L_,.018)})}
  /* the pup's seat */
  const B=F.pup;if(m==='sled'){player.updateWorldMatrix(true,true);B.seat=B.seat||V();B.sq=B.sq||new THREE.Quaternion();v2.set(0,.86,1.95);B.seat.copy(v2).applyMatrix4(holder.matrixWorld);holder.getWorldQuaternion(B.sq)}else B.seat=null;
@@ -469,4 +476,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   {if(p.rx){look0=S.t;camYaw-=p.rx*2*p.dt}if(p.ry)zoomF=Math.max(.5,Math.min(5,zoomF*(1+p.ry*1.5*p.dt)))}
   if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)){swapSkin();}
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
-window.G={S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};
+window.G={SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};

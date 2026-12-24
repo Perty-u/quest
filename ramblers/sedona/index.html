@@ -888,8 +888,11 @@ function makeFoil(){const g=new THREE.Group();const P=(w,h,d,c,x,y,z)=>{const m=
   P(.16,.03,1.1,0x1f6fb2,0,.77,-.85);for(const s of[-1,1]){const n=cyl(.2,.24,.5,10,0x55585c,{metalness:.5});n.rotation.x=Math.PI/2;n.position.set(s*.38,.45,1.85);g.add(n)}
   g.add(tube([-.6,.7,1.3],[-.6,1.9,1.5],.025,0x222222));P(.5,.3,.03,0xffc53d,-.34,1.72,1.48);g.scale.setScalar(1.15);g.traverse(o=>o.castShadow=true);return g}
 const foil=makeFoil();scene.add(foil);
-const chute=new THREE.Group();{const cols=[0xe5373a,0xf28a2a,0xf6d33a,0x4cbf5a,0x2f9be0,0x4b55c9,0x9a45c4],lm=new THREE.LineBasicMaterial({color:0x222222});const pts=[];
-  cols.forEach((c,i)=>{const a=(i-3)*.19,b=box(.82,.12,1.6,c,Math.sin(a)*4.2,Math.cos(a)*4.2,0);b.rotation.z=-a;chute.add(b);pts.push(new THREE.Vector3(0,1.6,0),new THREE.Vector3(Math.sin(a)*4.2,Math.cos(a)*4.2,-.5),new THREE.Vector3(0,1.6,0),new THREE.Vector3(Math.sin(a)*4.2,Math.cos(a)*4.2,.5))});
+/* the parachute. Its origin is where it clips to your harness, so however it swings the lines stay on you */
+const LINES=5.7,chute=new THREE.Group();{const cols=[0xe5373a,0xf28a2a,0xf6d33a,0x4cbf5a,0x2f9be0,0x4b55c9,0x9a45c4],lm=new THREE.LineBasicMaterial({color:0x222222});const pts=[];
+  cols.forEach((c,i)=>{const a=(i-3)*.19,x=Math.sin(a)*4.6,y=LINES+Math.cos(a)*4.6-4.6,q=i===3?0:Math.sign(a),b=box(.92,.14,1.75-Math.abs(i-3)*.12,c,x,y,0),l=box(.90,.26,.42,c,x*1.02,y+.07,-.62+Math.abs(i-3)*.05);b.rotation.z=l.rotation.z=-a;chute.add(b,l);
+   for(const h of q?[q]:[-1,1])for(const z of[-.55,.5])pts.push(new THREE.Vector3(h*.44,.62,0),new THREE.Vector3(x,y-.05,z))});
+  /* wide straps from the shoulders up past the helmet to the lines */for(const h of[-1,1]){chute.add(tube([h*.27,-.04,0],[h*.44,.62,0],.035,0xf6d33a));const k=box(.10,.10,.10,0x2a2f35,h*.44,.62,0);chute.add(k)}
   chute.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),lm))}
 chute.visible=false;inner.add(chute);
 inner.add(bike,foil);bike.visible=foil.visible=false;
@@ -997,9 +1000,14 @@ const TRICKS={...TRICKS0,rc:TRICKS0.truck,bus:[['Sidecar wheelie roll!',220,Z,1,
 const CHUTE_STUNTS=['Canopy spin!','Pendulum swing!','Corkscrew!'];let stuntN=0;
 let lastTrick=-1;
 const gravity=()=>S.mode==='bus'?22:S.mode==='rc'?17:flyer(S.mode)&&S.air&&S.high>12?17:24;
+/* a weight on long lines: the wing leans into the turn, you swing out wide and take a moment to settle */
+const SW={R:6.8,a:0,b:0,av:0,bv:0,w:0,ta:0,fl:0,
+ open(){this.a=0;this.av=(Math.random()-.5);this.b=.55;this.bv=1.2;this.w=0;this.fl=0},
+ step(dt,boost){const n=Math.max(1,Math.ceil(dt/.012)),q=dt/n,hi=S.y-(inWater(S.x,S.z)?wl(S.x):floorAt(S.x,S.z,S.y));this.fl=lerp(this.fl,hi<7&&!boost?1:0,Math.min(1,dt*3));
+  const lv=sm(1,9,hi),ta=clamp(Math.atan(S.speed*this.w/9.8)*.78,-1,1)*lv,tb=(boost?-.34:0)+this.fl*.26;for(let i=0;i<n;i++){this.av+=((ta-this.a)*6.2-this.av*1.25)*q;this.a+=this.av*q;this.bv+=((tb-this.b)*5.4-this.bv*1.3)*q;this.b+=this.bv*q}this.a=clamp(this.a,-1.35,1.35);this.b=clamp(this.b,-.8,.8);this.ta=ta}};
 const canPull=()=>S.air&&flyer(S.mode)&&!chute.visible&&S.y-floorAt(S.x,S.z,S.y)>5&&(S.high>12||S.cut);
 function cutAway(){chute.visible=false;S.cut=true;S.trick=null;pivot.quaternion.identity();pivot.position.set(0,1.4,0);S.vy=-4;S.high=Math.max(S.high,13);beep(300,.2,.1,'sawtooth');toast('Cut away! Pull the reserve, or it opens low down',3)}
-function openChute(){const spare=S.cut;chute.visible=true;S.trick=null;S.queued=false;pivot.quaternion.identity();S.vy=Math.max(S.vy,-11);beep(520,.25);puff(S.x,S.y+5,S.z,10);toast(spare?'Reserve open!':'Chute open! Steer, or tap for stunts')}
+function openChute(){const spare=S.cut;chute.visible=true;SW.open();S.trick=null;S.queued=false;pivot.quaternion.identity();S.vy=Math.max(S.vy,-11);beep(520,.25);puff(S.x,S.y+5,S.z,10);toast(spare?'Reserve open!':'Chute open! Steer, or tap for stunts')}
 const airLeft=()=>{const g=gravity(),h=Math.max(0,S.y-(inWater(S.x,S.z)?wl(S.x):ground(S.x,S.z)));return(S.vy+Math.sqrt(S.vy*S.vy+2*g*h))/g};
 function doTrick(){if(S.trick){if(!S.trick.glide)S.queued=true;return}const l=TRICKS[S.mode];let i;do{i=(Math.random()*l.length)|0}while(i===lastTrick);lastTrick=i;const[n,pts,ax,turns,dur,pose]=l[i];S.trick={n,pts,ax:new THREE.Vector3(...ax).normalize(),turns,dur,pose,t:0};beep(520,.18,.08,'sine');beep(780,.18,.08,'sine',.1)}
 function launch(vy){S.high=0;S.combo=0;S.queued=false;S.air=true;S.vy=vy;S.y+=.3;S.airT=0;puff(S.x,S.y,S.z,6)}
@@ -1088,7 +1096,8 @@ function step(dt){S.t+=dt;
   if(carve){let tr=0;if(mag>.12){const d=wrap(Math.atan2(-ix,-iy)+S.ref-S.yaw),mx=S.mode==='foil'?2.3:2.8;tr=clamp(d*2.6,-mx,mx);want=S.mode==='foil'?Math.max(.65,mag):mag}
     S.turn=lerp(S.turn,tr,Math.min(1,dt*(S.mode==='foil'?3.5:6)));S.yaw+=S.turn*dt;
     const lean=clamp(S.turn*(S.mode==='foil'?.31:.24),-.68,.68)*Math.min(1,S.speed/8);S.bank=lerp(S.bank,lean,Math.min(1,dt*7))}
-  else if(mag>.12){S.turn=0;const ang=Math.atan2(-ix,-iy)+S.ref,d=wrap(ang-S.yaw),rate=gliding?2.4:S.mode==='hike'?12:S.mode==='rc'?2.8:3.6;
+  else if(gliding){/* pull a toggle and the turn builds; let go and it winds down */S.turn=0;S.bank=lerp(S.bank,0,dt*8);const d=mag>.12?wrap(Math.atan2(-ix,-iy)+S.ref-S.yaw):0;SW.w=lerp(SW.w,clamp(d*1.7,-1.3,1.3),1-Math.exp(-dt*2.3));S.yaw+=SW.w*dt;want=mag}
+  else if(mag>.12){S.turn=0;const ang=Math.atan2(-ix,-iy)+S.ref,d=wrap(ang-S.yaw),rate=S.mode==='hike'?12:S.mode==='rc'?2.8:3.6;
     S.yaw+=clamp(d,-rate*dt,rate*dt);want=mag*(S.mode==='rc'&&Math.abs(d)>2.3?.5:1);S.bank=lerp(S.bank,clamp(d,-1,1)*.45,dt*4)}else S.bank=lerp(S.bank,0,dt*4);
   S.boosting=!!(boost||S.boostT>0);
   let max=(S.mode==='bike'&&S.moto?27:SPD[S.mode])*(S.boosting?(isCar(S.mode)?1.85:1.55):1);
@@ -1124,7 +1133,7 @@ function step(dt){S.t+=dt;
       S.slope=slope}
     else if(drop>.9||(S.mode!=='hike'&&S.speed>9&&vg<S.vy-9)){S.air=true;S.airT=0;S.high=0;S.vy=Math.min(S.vy,14)}else{S.vy=clamp(vg,-20,20);S.y=h}
   }else{S.x=nx;S.z=nz;S.airT+=dt;
-    if(gliding){S.vy=lerp(S.vy,boost?-9:-2.6,dt*3)}else S.vy-=gravity()*dt;
+    if(gliding){S.vy=lerp(S.vy,boost?-9:-2.4-3.4*Math.abs(SW.a)+SW.fl*.9,dt*3)}else S.vy-=gravity()*dt;
     S.y+=S.vy*dt;const h=floor(S.x,S.z)+(S.mode==='foil'&&inWater(S.x,S.z)?-.3:0);
     if(S.y<=h&&S.vy<=0){S.cut=false;if(S.vy<-14){beep(90,.25,.2,'sine')}if(inPool(S.x,S.z)||Math.hypot(S.x-ROCK.x,S.z-ROCK.z)<45&&lakeD(S.x,S.z)<0){puff(S.x,S.y+.6,S.z,30);toast('Splashdown!')}S.y=h;S.air=false;S.vy=0;S.bank=0;puff(S.x,S.y+.3,S.z,6);
       if(chute.visible){chute.visible=false;S.trick=null;pivot.rotation.set(0,0,0);pivot.position.set(0,1.4,0);S.cool=1;award('Stuck the landing!',50)}else land()}
@@ -1156,20 +1165,21 @@ function animate(dt){
   bikeH.rotation.set(0,0,0);foilH.rotation.set(0,0,0);R.torso.rotation.x=0;
   if(S.mode==='bike'){rider.position.set(0,.62,.2);rider.rotation.set(-.18,0,0)}else if(S.mode==='hike')rider.rotation.set(0,0,0),rider.position.set(0,0,0);else if(S.mode==='foil')rider.position.set(0,1.08,.1),rider.rotation.set(0,-1.2,0);
   if(S.climb){R.armL.rotation.set(2.7+Math.sin(S.phase)*.45,0,-.3);R.armR.rotation.set(2.7-Math.sin(S.phase)*.45,0,.3);R.legL.rotation.x=.7+Math.sin(S.phase)*.6;R.legR.rotation.x=.7-Math.sin(S.phase)*.6;R.legL.userData.knee.rotation.x=R.legR.userData.knee.rotation.x=-1}
-  else if(chute.visible){R.armL.rotation.set(2.8,0,-.35);R.armR.rotation.set(2.8,0,.35);R.legL.rotation.x=.3+Math.sin(S.t*2)*.15;R.legR.rotation.x=.3-Math.sin(S.t*2)*.15;R.legL.userData.knee.rotation.x=R.legR.userData.knee.rotation.x=-.4}
+  else if(chute.visible){/* a hand on each toggle: the inside one comes down, and the legs trail behind the swing */const dn=clamp(SW.w*.6,-1,1),tr=clamp(-SW.av*.35,-.5,.5),fw=clamp(-SW.bv*.35,-.4,.4),L=Math.max(0,dn)+SW.fl*.7,Q=Math.max(0,-dn)+SW.fl*.7;R.armL.rotation.set(2.85-L*.9,0,-.32-L*.25);R.armR.rotation.set(2.85-Q*.9,0,.32+Q*.25);R.legL.rotation.x=.55+fw+Math.sin(S.t*2)*.06;R.legR.rotation.x=.55+fw-Math.sin(S.t*2)*.06;R.legL.rotation.z=R.legR.rotation.z=tr;R.legL.userData.knee.rotation.x=R.legR.userData.knee.rotation.x=-.4}
   else if(S.mode==='bike'){R.armL.rotation.set(1.1,0,-.1);R.armR.rotation.set(1.1,0,.1);R.legL.rotation.x=1+(S.moto?0:Math.sin(S.phase*1.4)*.4);R.legR.rotation.x=1-(S.moto?0:Math.sin(S.phase*1.4)*.4);R.legL.userData.knee.rotation.x=R.legR.userData.knee.rotation.x=-1.4;for(const w of bike.userData.wheels)w.rotation.x-=S.speed*dt*2}
   else if(S.mode==='foil'){const c=Math.abs(S.bank),a=Math.sin(S.t*2.2)*.06;R.armL.rotation.set(.25+S.bank*.5,0,-1.05+a-S.bank*.6);R.armR.rotation.set(.25-S.bank*.5,0,1.05+a-S.bank*.6);R.legL.rotation.x=R.legR.rotation.x=.35+c*.5;R.legL.userData.knee.rotation.x=R.legR.userData.knee.rotation.x=-.6-c*.9;R.torso.rotation.x=-.08-c*.25;rider.position.y=1.08-c*.16}
   else{R.armL.rotation.set(-sw*.8,0,-.08);R.armR.rotation.set(sw*.8,0,.08);R.legL.rotation.x=S.air?.6:sw;R.legR.rotation.x=S.air?-.2:-sw;R.legL.userData.knee.rotation.x=-Math.max(0,sw)*.8;R.legR.userData.knee.rotation.x=-Math.max(0,-sw)*.8}
-  if(chute.visible){chute.rotation.z=S.bank*.5;chute.position.y=1.2;chute.scale.setScalar(Math.min(1,chute.scale.x+dt*3.5))}else{chute.scale.setScalar(.05);if(S.air&&S.mode==='hike'&&S.airT>.25){R.armL.rotation.set(0,0,-1.45);R.armR.rotation.set(0,0,1.45);R.legL.rotation.set(.1,0,-.35);R.legR.rotation.set(.1,0,.35)}}
-  if(!(S.air&&S.mode==='hike'&&!chute.visible))R.legL.rotation.z=R.legR.rotation.z=0;
+  if(chute.visible){SW.step(dt,S.boosting);/* the wing always gets there a little before you do */chute.rotation.set(clamp(-SW.bv*.05,-.1,.1)+Math.sin(S.t*2.1)*.012,0,clamp((SW.ta-SW.a)*.3,-.24,.24));chute.position.set(rider.position.x,rider.position.y+1.16,rider.position.z);const k=Math.min(1,chute.scale.y+dt*2.1),e=1-Math.pow(1-k,3);chute.scale.set(.16+.84*e,k,.35+.65*e)}else{chute.scale.setScalar(.05);if(S.air&&S.mode==='hike'&&S.airT>.25){R.armL.rotation.set(0,0,-1.45);R.armR.rotation.set(0,0,1.45);R.legL.rotation.set(.1,0,-.35);R.legR.rotation.set(.1,0,.35)}}
+  if(!(S.air&&S.mode==='hike'||chute.visible))R.legL.rotation.z=R.legR.rotation.z=0;
   if(S.dyno){R.armL.rotation.set(3,0,-.2);R.armR.rotation.set(3,0,.2);R.legL.rotation.x=R.legR.rotation.x=.15}
-  const spin=carNow().userData.spin;for(const c of[bus,rc])c.userData.spin.quaternion.identity();pivot.quaternion.identity();pivot.position.set(0,1.4,0);
+  const spin=carNow().userData.spin;for(const c of[bus,rc])c.userData.spin.quaternion.identity();pivot.quaternion.identity();pivot.position.set(0,1.4,0);inner.position.y=-1.4;
+  /* the whole rig turns about the wing, so he swings under it */if(chute.visible){pivot.position.y=SW.R;inner.position.y=-SW.R;pivot.rotation.set(SW.b,0,SW.a,'YXZ')}
   if(S.trick){const k=S.trick;k.t+=dt;const q=Math.min(1,k.t/k.dur),e=q*q*(3-2*q);
     if(k.glide){const sy=k.m===0?e*Math.PI*4:k.m===2?e*Math.PI*2:0,sz=k.m===1?Math.sin(q*Math.PI*2)*1.05:k.m===2?Math.sin(q*Math.PI)*.75:0;
       /* swing from the canopy, like a real pendulum */
-      pivot.rotation.set(k.m===2?Math.sin(q*Math.PI*2)*.3:0,sy,sz,'YXZ');pivot.position.set(Math.sin(sz)*3.6,1.4+(1-Math.cos(sz))*3.6,0);
+      pivot.rotation.set(SW.b+(k.m===2?Math.sin(q*Math.PI*2)*.3:0),sy,SW.a+sz,'YXZ');
       R.legL.rotation.x=.9*Math.sin(q*Math.PI);R.legR.rotation.x=.5*Math.sin(q*Math.PI);
-      if(q>=1){S.trick=null;pivot.rotation.set(0,0,0);pivot.position.set(0,1.4,0);award(k.n,k.pts)}}
+      if(q>=1){S.trick=null;award(k.n,k.pts)}}
     else{(isCar(S.mode)?spin:pivot).quaternion.setFromAxisAngle(k.ax,q<1?e*Math.PI*2*k.turns:0);
       if(q>=1&&S.air){S.trick=null;const n=++S.combo;award(n>1?`${k.n} x${n} combo`:k.n,k.pts*Math.min(n,4));if(S.queued){S.queued=false;if(airLeft()>TRICKS[S.mode][0][4]*.95)doTrick()}}
       if(!isCar(S.mode)&&q<1){const a=Math.sin(q*Math.PI),w=Math.min(1,a*1.7),P=k.pose,board=S.mode==='foil'?foilH:bikeH,L=R.legL,Rl=R.legR,kn=v=>{L.userData.knee.rotation.x=Rl.userData.knee.rotation.x=v},legs=v=>{L.rotation.x=Rl.rotation.x=v};
@@ -1190,7 +1200,7 @@ function animate(dt){
   if(S.mode==='bike'){/* match the ground, and in the air line up with whatever you are about to land on */
     const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),slopes=(x,z,from)=>[Math.atan((floorAt(x+fx*1.2,z+fz*1.2,from)-floorAt(x-fx*1.2,z-fz*1.2,from))/2.4),Math.atan((floorAt(x-fz,z+fx,from)-floorAt(x+fz,z-fx,from))/2)];
     let tp,tr;if(!S.air)[tp,tr]=slopes(S.x,S.z,S.y);else{const t=Math.max(0,airLeft()),lx=S.x+fx*S.speed*t,lz=S.z+fz*S.speed*t,[lp,lr]=slopes(lx,lz,floorAt(lx,lz,S.y)+1),w=clamp(1.25-t/.7,0,1);tp=lerp(clamp(S.vy*.025,-.4,.4),lp,w);tr=lr*w}
-    S.tp=lerp(S.tp,clamp(tp,-1.15,1.15),Math.min(1,dt*11));S.tr=lerp(S.tr,clamp(tr,-1.1,1.1),Math.min(1,dt*11));player.rotation.x=S.tp;player.rotation.z=S.tr+S.bank}
+    S.tp=lerp(S.tp,clamp(tp,-1.15,1.15),Math.min(1,dt*11));S.tr=lerp(S.tr,clamp(tr,-1.1,1.1),Math.min(1,dt*11));if(chute.visible)S.tp=S.tr=0;player.rotation.x=S.tp;player.rotation.z=S.tr+S.bank}
   if(S.mode==='foil')player.rotation.z=S.bank;
   /* trucks: each wheel finds the rock under it */
   const poseTruck=(t,x,y,z,yaw,speed,air,mine)=>{const c=Math.cos(yaw),s=Math.sin(yaw),sc=t.scale.x,u=t.userData,hs=u.wheels.map(w=>{const lx=w.x*.92*sc,lz=w.z*.92*sc;return floorAt(x+lx*c+lz*s,z-lx*s+lz*c,mine?S.y:y)});
@@ -1390,7 +1400,7 @@ function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else 
  height=(x,z)=>{const u=(x+W+P)*N,v=(z+D+P)*N,i=Math.floor(u),j=Math.floor(v);if(!(i>=0&&j>=0&&i<w-1&&j<d-1))return raw(x,z);const f=u-i,g=v-j;
    return lerp(lerp(at(i,j),at(i+1,j),f),lerp(at(i,j+1),at(i+1,j+1),f),g)}}
 autoMode();pickTarget();renderer.setAnimationLoop(frame);
-window.G={bus,rc,handler,pup,roadInfo,deckY,rz,FALLS,CAP,BRIDGES,player,QC,hudM,tiles,lodUpdate,LAKE,WV,waveAmp,floorAt,critters,canPull,openChute,uFocus,xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
+window.G={SW,pivot,bus,rc,handler,pup,roadInfo,deckY,rz,FALLS,CAP,BRIDGES,player,QC,hudM,tiles,lodUpdate,LAKE,WV,waveAmp,floorAt,critters,canPull,openChute,uFocus,xrFollow,recentre,cam:()=>camYaw,doTrick,waveAt,trail,S,input,step,animate,follow,hud,renderer,scene,camera,height,ground,travel,doJump,letGo,GOALS,RAMPS,BERMS,PADS,save,XR,frame,chute,setCam:(y,p,d)=>{camYaw=y;camPitch=p;if(d)camDist=d;camInit=false}};
 </script>
 </body>
 </html>

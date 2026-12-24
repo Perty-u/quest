@@ -183,7 +183,14 @@ export const R0={
   for(let s of[-1,1])for(let i=0;i<4;i++){const f=t=>[s*t*.62,-.95-.10*t*t,-.14+.16*t*t,.16*(1-t*.62)],a=f(i/4),b=f((i+1)/4),q=[[a[0],a[1]+.012,a[2]-a[3]/2],[b[0],b[1]+.012,b[2]-b[3]/2],[b[0],b[1],b[2]+b[3]/2],[a[0],a[1],a[2]+a[3]/2]];g.quad(...(s>0?q:[...q].reverse()),St);g.quad(...(s>0?[...q].reverse():q),0xb8432f)}g.box(.44,.014,.08,0x2a2834,0,-.95,.58);return{g,bones:1,anim(R){R.set(0,0,0,0)}}},
 };
 /* the big soft wings */
-export function canopyGeo(){const g=new Geo();g.part(0);const n=16,f=t=>{const a=(t-.5)*1.9;return{x:Math.sin(a)*4.6,y:Math.cos(a)*4.6-4.6,ch:2.0*(1-Math.pow(Math.abs(t-.5)*2,3)*.55)}},cs=[0xe5574a,0xf2b134,0xfbeee0,0x3f9c95,0x355f8c];for(let i=0;i<n;i++){const a=f(i/n),b=f((i+1)/n),C=cs[(i>>1)%5],A1=[a.x,a.y,-a.ch*.5],B1=[b.x,b.y,-b.ch*.5],A2=[a.x,a.y-.16,a.ch*.5],B2=[b.x,b.y-.16,b.ch*.5],A3=[a.x,a.y+.22,-a.ch*.1],B3=[b.x,b.y+.22,-b.ch*.1];g.quad(A1,A3,B3,B1,C);g.quad(A3,A2,B2,B3,C);g.quad(B1,B2,A2,A1,0xd9d2c6)}for(const s of[-1,1])for(let i=0;i<4;i++){const q=f(.5+s*(.08+i*.13));g.rod([q.x,q.y,-.3],[s*.35,-5.2,0],.014,0x4a4456,.014,3);g.rod([q.x,q.y-.1,.5],[s*.35,-5.2,0],.014,0x4a4456,.014,3)}return g}
+/* the parachute. The origin is where it clips to your harness, so however it swings the lines stay on you */
+export const LINES=5.6;
+export function canopyGeo(){const g=new Geo();g.part(0);const n=18,H=LINES,f=t=>{const a=(t-.5)*1.72;return{x:Math.sin(a)*4.9,y:H+Math.cos(a)*4.9-4.9,a,ch:2.15*(1-Math.pow(Math.abs(t-.5)*2,3)*.5)}},cs=[0xe5574a,0xf2b134,0xfbeee0,0x1f8f8a,0x355f8c];
+ for(let i=0;i<n;i++){const a=f(i/n),b=f((i+1)/n),C=cs[(i>>1)%5],m=f((i+.5)/n);/* cells puff up between the ribs */const P=(q,u,k)=>[q.x+Math.sin(q.a)*k,q.y+Math.cos(q.a)*k,u*q.ch];
+  const T=[[-.5,.02],[-.42,.30],[-.12,.40],[.22,.26],[.5,.03]];for(let k=0;k<4;k++){const[u0,h0]=T[k],[u1,h1]=T[k+1],A0=P(a,u0,h0),A1=P(a,u1,h1),B0=P(b,u0,h0),B1=P(b,u1,h1),M0=P(m,u0,h0+(k?.09:0)),M1=P(m,u1,h1+(k<3?.09:0));g.quad(A0,A1,M1,M0,C);g.quad(M0,M1,B1,B0,C)}
+  g.quad(P(b,-.5,.02),P(b,.5,.03),P(a,.5,.03),P(a,-.5,.02),0xd9d2c6);g.quad(P(a,-.5,.02),P(a,-.42,.30),P(b,-.42,.30),P(b,-.5,.02),0x3a3444)}
+ for(const s of[-1,1]){const R_=[s*.30,.42,0];for(let i=0;i<4;i++){const q=f(.5+s*(.07+i*.135)),u=[s*.30,.42,-.05],w=[s*.30,.42,.09],e=(z)=>[q.x,q.y+.02,z*q.ch];g.rod(e(-.34),u,.013,0x4a4456,.013,3);g.rod(e(.05),u,.013,0x4a4456,.013,3);g.rod(e(.42),w,.013,0x4a4456,.013,3)}
+  /* wide straps from the shoulders up to the lines */g.rod([s*.20,-.06,0],[s*.30,.42,0],.032,0xf2b134,.026,5);g.ball(.05,0x2a2834,s*.30,.42,0,1,1,1,6)}return g}
 /* ================= animals ================= */
 const AN={};
 /* four legs: o.l body length, o.h leg length, o.w girth */
