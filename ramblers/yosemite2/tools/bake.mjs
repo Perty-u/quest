@@ -1,5 +1,5 @@
 /* Builds world.bin and map.png from layout.js.  node tools/bake.mjs   (needs: npm i pngjs) */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';import * as L from '../layout.js';
+import fs from 'fs';import path from 'path';import {createRequire} from 'module';import * as L from '../layout.js';import{settle,plug}from'../../tools/settle.mjs';
 const require=createRequire(process.env.NODE_LIBS?process.env.NODE_LIBS+'/':import.meta.url);const{PNG}=require('pngjs');
 const{X0,Z0,CELL,NX,NZ,X1,Z1,SUN,clamp,lerp,sm,noise,fbm,rng,lineD,segD}=L;
 const out=path.dirname(new URL(import.meta.url).pathname)+'/..';
@@ -44,11 +44,13 @@ function height(x,z){
  return y}
 each((i,x,z)=>h[i]=height(x,z));
 /* rain carves the high ground a little so the rim is not flat */
+const h0=h.slice();
 {const r=rng(5);for(let n=0;n<26000;n++){let x=r()*(NX-3)+1,z=r()*(NZ-3)+1;if(h[((z|0)*W)+(x|0)]<40)continue;
   let dx=0,dz=0,v=1;for(let k=0;k<26;k++){const i=x|0,j=z|0,f=x-i,q=z-j,a=j*W+i,A=h[a],B=h[a+1],C=h[a+W],D=h[a+W+1];
    const gx=(B-A)*(1-q)+(D-C)*q,gz=(C-A)*(1-f)+(D-B)*f;dx=dx*.3-gx;dz=dz*.3-gz;const l=Math.hypot(dx,dz);if(l<1e-4)break;dx/=l;dz/=l;const nx=x+dx,nz=z+dz;if(nx<1||nz<1||nx>NX-2||nz>NZ-2)break;
    const X=X0+x*CELL,Z=Z0+z*CELL,sheer=(X>L.ELCAP.x0-6&&X<L.ELCAP.x1+6&&Z<-90)||Math.hypot(X-L.HALF.x,Z-L.HALF.z)<L.HALF.r+6||(X>L.GLACIER.x0-6&&X<L.GLACIER.x1+6&&Z>96);
    if(!sheer&&A>40){const take=.16*v*(1-k/26);h[a]-=take*(1-f)*(1-q);h[a+1]-=take*f*(1-q);h[a+W]-=take*(1-f)*q;h[a+W+1]-=take*f*q}x=nx;z=nz;v=Math.min(v+.1,2)}}}
+settle(h,h0,W);
 const at=(x,z)=>{const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.001),i=u|0,j=v|0,f=u-i,g=v-j,a=j*W+i;return f+g<1?h[a]+(h[a+1]-h[a])*f+(h[a+W]-h[a])*g:h[a+W+1]+(h[a+W]-h[a+W+1])*(1-f)+(h[a+1]-h[a+W+1])*(1-g)};
 /* roads are graded; trails smoothed underfoot; bridge feet level */
 const roadD=new Float32Array(N).fill(99);
@@ -57,6 +59,8 @@ for(const r of L.ROADS){for(let k=1;k<r.p.length;k++){const a=r.p[k-1],b=r.p[k],
 each((i,x,z)=>{if(roadD[i]<10&&h[i]>.3&&h[i]<12)h[i]=lerp(FLOOR,h[i],sm(4.6,10,roadD[i]))});
 for(let k=0;k<3;k++){const c=h.slice();each((i,x,z)=>{if(x<X0+6||x>X1-6||z<Z0+6||z>Z1-6)return;const d=L.trailD(x,z);if(d<4.5&&h[i]>.3&&h[i]<30&&L.waveD(x,z)>2&&L.humpD(x,z)>1){const a=(c[i-1]+c[i+1]+c[i-W]+c[i+W]+c[i]*2)/6;h[i]=lerp(a,h[i],sm(2,4.5,d))}})}
 each((i,x,z)=>{for(const d of L.DECKS)for(const e of[d.a,d.b]){const q=Math.hypot(x-e[0],z-e[1]);if(q<9&&h[i]>.3)h[i]=lerp(FLOOR,h[i],sm(5,9,q))}});
+/* holes too narrow to be anything but a mistake */
+plug(h,W,i=>L.waterSd(px(i),pz(i))<6||h[i]<3.4,1500,1.2);
 /* ---------- light: sun shadows and soft occlusion ---------- */
 const slope=(x,z)=>Math.hypot(at(x+1.3,z)-at(x-1.3,z),at(x,z+1.3)-at(x,z-1.3))/2.6;
 const ao=new Float32Array(N);each((i,x,z)=>{let o=0;for(let a=0;a<12;a++){let m=0;for(const r of[4,9,18,34])m=Math.max(m,(at(x+Math.cos(a*.5236)*r,z+Math.sin(a*.5236)*r)-h[i])/r);o+=Math.atan(m)/1.571}ao[i]=1-o/12});

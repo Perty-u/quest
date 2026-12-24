@@ -1,5 +1,5 @@
 /* Builds world.bin and map.png from layout.js.  node tools/bake.mjs   (needs: npm i pngjs) */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';import * as L from '../layout.js';
+import fs from 'fs';import path from 'path';import {createRequire} from 'module';import * as L from '../layout.js';import{settle,plug}from'../../tools/settle.mjs';
 const require=createRequire(process.env.NODE_LIBS?process.env.NODE_LIBS+'/':import.meta.url);const{PNG}=require('pngjs');
 const{X0,Z0,CELL,NX,NZ,X1,Z1,SUN,FLOOR,clamp,lerp,sm,noise,fbm,rng,segD}=L;
 const out=path.dirname(new URL(import.meta.url).pathname)+'/..';
@@ -17,9 +17,11 @@ function dry(X,Z){const x=X+(noise(X*.017+3,Z*.017)-.5)*34+(noise(X*.05,Z*.05+9)
  let y=FLOOR+(fbm(x*.02,z*.02)-.45)*4.2;y=Math.max(y,1.7);
  const e=Math.min(X-X0,X1-X,Z1-Z,(X<-318||X>436)?Z-Z0:999);
  /* the high granite country in the west, climbed to by way of Glen Alpine */
- const kd=sm(-196,-368,x+(noise(z*.02,3)-.5)*30)*sm(-138,-98,z+(noise(x*.025,9)-.5)*20);y=lerp(y,37+(fbm(x*.028,z*.028)-.5)*13+4*sm(.52,.72,noise(x*.05,z*.05+3)),kd);
+ const kd=sm(-196,-368,x+(noise(z*.02,3)-.5)*30)*sm(-138,-98,z+(noise(x*.025,9)-.5)*20+96*sm(-540,-580,x));y=lerp(y,37+(fbm(x*.028,z*.028)-.5)*13+4*sm(.52,.72,noise(x*.05,z*.05+3)),kd);
  /* the hills behind the Rubicon and above the bay */
  {const k=sm(-352,-372,x)*sm(-258,-268,z);y=lerp(y,8+(fbm(x*.03,z*.03)-.5)*6,k)}
+ /* the shoulder between the head of the bay and the Rubicon */
+ {const k=sm(-450,-474,x)*sm(-168,-188,z);y=Math.max(y,lerp(y,23+(fbm(x*.04,z*.04)-.5)*4,k))}
  {const b=L.baySd(X,Z);if(b<70&&b>0)y=Math.max(y,lerp(2,33,sm(3,30,b+(noise(x*.05,z*.05)-.5)*8))*sm(70,40,b)*sm(-256,-300,x)*(z<-206?.72:1))}
  /* Corral: one long tilted hillside, high in the south east */
  {const u=(x-240)*.52+(z+24)*.85,k=sm(228,268,x)*sm(-58,-24,z)*sm(210,176,z);if(k>0)y=lerp(y,Math.max(5,5+u*.275)+(fbm(x*.03,z*.03)-.5)*7,k)}
@@ -42,14 +44,18 @@ function height(x,z){/* the last stretch before the edge takes its height from j
  const FT=L.RIM.foot,lk=x>-318&&x<436,qx=clamp(x,X0+FT,X1-FT),qz=clamp(z,lk?-1e9:Z0+FT,Z1-FT),far=Math.max(Math.abs(x-qx),Math.abs(z-qz));let y=dry(qx,qz);if(far<1)y=dry(x,z);
  const ws=L.waterSd(x,z);
  /* the Rubicon */
- {const d=L.rubD(x,z);if(d<12){const k=sm(12,-6,d);let q=8+(fbm(x*.04,z*.04)-.5)*5.5;
-   for(const[cx,cz,a,l,w,fh]of L.FINS){const dx=x-cx,dz=z-cz,u=(dx*Math.cos(a)+dz*Math.sin(a))/l,v=(-dx*Math.sin(a)+dz*Math.cos(a))/w,e=u*u*u*u+v*v;if(e<1)q=Math.max(q,7+fh*Math.pow(1-e,.6))}
+ {const d=L.rubD(x,z);if(d<12){const k=sm(12,-6,d),B=L.rubBase(x,z),up=B-8;let q=B+(fbm(x*.04,z*.04)-.5)*5.5;
+   /* on the hill the granite breaks into ledges along the contours */
+   {const t=sm(.44,.56,noise(x*.024+11,z*.024))*sm(6,16,up);if(t>0){const st=2.6,f=q/st,g=Math.floor(f);q=lerp(q,(g+sm(.42,1,f-g))*st,t*.85)}}
+   for(const[cx,cz,a,l,w,fh]of L.FINS){const dx=x-cx,dz=z-cz,u=(dx*Math.cos(a)+dz*Math.sin(a))/l,v=(-dx*Math.sin(a)+dz*Math.cos(a))/w,e=u*u*u*u+v*v;if(e<1)q=Math.max(q,B-1+fh*Math.pow(1-e,.6))}
    for(const[rx,rz,s,rh]of L.RUBROCKS){const e=((x-rx)**2+(z-rz)**2)/(s*s);if(e<1)q=Math.max(q,q+rh*Math.pow(1-e,.45))}
-   /* Little Sluice: a slot full of boulders between two shoulders, climbing all the way */
-   {const G=L.SLUICE,u=(x-G.x)/G.L+.5,v=z-G.z;if(u>-.1&&u<1.3&&Math.abs(v)<15){const rise=G.H*sm(0,.95,u)*(1-sm(1.0,1.3,u)),side=Math.min(Math.abs(v),8)*.8*sm(-.1,.15,u)*(1-sm(.85,1.05,u)),bump=1.1*sm(.45,.75,noise(x*.33,z*.33))*sm(6,3,Math.abs(v))*sm(0,.1,u)*sm(1,.9,u);q=lerp(q,Math.max(7,7+rise+side+bump),1-sm(9,15,Math.abs(v)))}}
-   /* Cadillac Hill: six ledges */
-   {const G=L.STEPS,u=(x-G.x)/G.L+.5,v=z-G.z;if(u>0&&u<1.6&&Math.abs(v)<11){const s=clamp(u,0,1)*6,st=(Math.floor(s)+sm(.55,1,s%1))/6;q=Math.max(q,6.5+G.H*st*(1-sm(1.05,1.6,u))*(1-sm(6.5,11,Math.abs(v))))}}
-   {const G=L.BOWL4,e=Math.hypot(x-G.x,z-G.z)/G.r;if(e<1.7)q=e<1?lerp(5,12,sm(.3,1,e)):Math.max(q,12-5*sm(1,1.7,e))}
+   /* Little Sluice: a slot full of boulders between two shoulders */
+   {const G=L.SLUICE,u=(G.x-x)/G.L+.5,v=z-G.z;if(u>-.1&&u<1.3&&Math.abs(v)<15){const rise=G.H*.55*sm(0,.95,u)*(1-sm(1.0,1.3,u)),side=Math.min(Math.abs(v),8)*.8*sm(-.1,.15,u)*(1-sm(.85,1.05,u)),bump=1.1*sm(.45,.75,noise(x*.33,z*.33))*sm(6,3,Math.abs(v))*sm(0,.1,u)*sm(1,.9,u);q=lerp(q,B-1+rise+side+bump,(1-sm(9,15,Math.abs(v)))*sm(-.1,.05,u)*sm(1.3,1.1,u))}}
+   /* six big steps in a row */
+   {const G=L.STEPS,b0=L.rubBase(G.x+G.L*.5,G.z)-1.5,u=(G.x-x)/G.L+.5,v=z-G.z;if(u>0&&u<1.6&&Math.abs(v)<11){const s=clamp(u,0,1)*6,st=(Math.floor(s)+sm(.55,1,s%1))/6;q=Math.max(q,b0+(G.H+3)*st*(1-sm(1.05,1.6,u))*(1-sm(6.5,11,Math.abs(v))))}}
+   {const G=L.BOWL4,b0=L.rubBase(G.x,G.z),e=Math.hypot(x-G.x,z-G.z)/G.r;if(e<1.7)q=e<1?lerp(b0-3,b0+4,sm(.3,1,e)):Math.max(q,b0+4-5*sm(1,1.7,e))}
+   /* the lookout on top is flat enough to park on */
+   {const G=L.CAD,e=Math.hypot(x-G.x,z-G.z);if(e<22)q=lerp(8+22*sm(-396,-548,G.x)+G.h,q,sm(9,22,e))}
    y=lerp(y,q,k)}}
  for(const[bx,bz,R,D,fl,gate,sn,gate2]of L.BOWLS){const d=Math.hypot(x-bx,z-bz);if(d>R+24)continue;const lip=fl+D;
   if(d<R)y=fl+D*prof(clamp((d-R*.34)/(R*.66),0,1));else{const rim=lerp(lip,Math.min(y,lip),sm(3,22,d-R));y=y>lip?lerp(lip,y,sm(2,14,d-R)):rim}
@@ -63,9 +69,11 @@ function height(x,z){/* the last stretch before the edge takes its height from j
 each((i,x,z)=>h[i]=height(x,z));
 const calm=(x,z)=>L.bowlD(x,z)<6||L.waveD(x,z)<4||L.rubD(x,z)<2||L.rimAt(x,z)[0]<40||Math.hypot(x-L.LEDGE.x,z-L.LEDGE.z)<26;
 /* rain and ice carve the high ground */
+const h0=h.slice();
 {const r=rng(5);for(let n=0;n<42000;n++){let x=r()*(NX-3)+1,z=r()*(NZ-3)+1;if(h[((z|0)*W)+(x|0)]<26)continue;let dx=0,dz=0,v=1;for(let k=0;k<30;k++){const i=x|0,j=z|0,f=x-i,q=z-j,a=j*W+i,A=h[a],B=h[a+1],C=h[a+W],D=h[a+W+1];
    const gx=(B-A)*(1-q)+(D-C)*q,gz=(C-A)*(1-f)+(D-B)*f;dx=dx*.3-gx;dz=dz*.3-gz;const l=Math.hypot(dx,dz);if(l<1e-4)break;dx/=l;dz/=l;const nx=x+dx,nz=z+dz;if(nx<1||nz<1||nx>NX-2||nz>NZ-2)break;
    if(!calm(X0+x*CELL,Z0+z*CELL)&&A>26){const take=.15*v*(1-k/30);h[a]-=take*(1-f)*(1-q);h[a+1]-=take*f*(1-q);h[a+W]-=take*(1-f)*q;h[a+W+1]-=take*f*q}x=nx;z=nz;v=Math.min(v+.1,2)}}}
+settle(h,h0,W);
 const at=(x,z)=>{const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.001),i=u|0,j=v|0,f=u-i,g=v-j,a=j*W+i;return f+g<1?h[a]+(h[a+1]-h[a])*f+(h[a+W]-h[a])*g:h[a+W+1]+(h[a+W]-h[a+W+1])*(1-f)+(h[a+1]-h[a+W+1])*(1-g)};
 /* roads are graded to the height each one wants */
 const roadD=new Float32Array(N).fill(99);
@@ -92,6 +100,13 @@ const trD=new Float32Array(N).fill(99);
  for(const[a,b,ha,hb,bend]of stamp){const R=8.5,i0=clamp(((Math.min(a[0],b[0])-R-X0)/CELL)|0,0,NX),i1=clamp(((Math.max(a[0],b[0])+R-X0)/CELL)|0,0,NX),j0=clamp(((Math.min(a[1],b[1])-R-Z0)/CELL)|0,0,NZ),j1=clamp(((Math.max(a[1],b[1])+R-Z0)/CELL)|0,0,NZ),dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const q=j*W+i,x=X0+i*CELL-a[0],z=Z0+j*CELL-a[1],t=clamp((x*dx+z*dz)/(l*l),0,1),ex=x-dx*t,ez=z-dz*t,d=Math.hypot(ex,ez);if(d<acc[q]){acc[q]=d;val[q]=lerp(ha,hb,t);const side=(dx*ez-dz*ex)/l;/* outside of the bend */brm[q]=side*bend<0?Math.abs(bend)*Math.min(1.8,Math.max(0,d-.6)*.62):0}}}
  each((i,x,z)=>{trD[i]=acc[i];if(acc[i]>=8.4||wat[i]<3.5||Math.abs(x-L.LEDGE.x)<12&&z<L.LEDGE.z+10&&z>L.LEDGE.z-6||L.waveD(x,z)<2||L.bowlD(x,z)<1.5||roadD[i]<6||L.rimAt(x,z)[0]<L.RIM.foot&&!(z<-150&&x>-318&&x<436))return;const D=Math.abs(h[i]-val[i]);const k=sm(2.6,4+Math.min(4.4,D*.9),acc[i]);h[i]=lerp(val[i]+brm[i],h[i]+brm[i]*(1-sm(4.5,7.5,acc[i])),k)})}
+/* the crawl: a smoothed line up the hill, with a ledge every few truck lengths */
+const crD=new Float32Array(N).fill(99);
+{const acc=new Float32Array(N).fill(99),val=new Float32Array(N);for(const p of L.CRAWL){const n=p.length;let P=p.map(q=>at(q[0],q[1]));for(let k=0;k<22;k++){const c=P.slice();for(let i=1;i<n-1;i++)P[i]=(c[i-1]+c[i]*2+c[i+1])/4}
+  let run=0;const S=P.map((v,i)=>{if(i)run+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return run});
+  each((i,x,z)=>{if(L.rubD(x,z)>4)return;for(let k=1;k<n;k++){const a=p[k-1],b=p[k];if(Math.abs(x-a[0])>12||Math.abs(z-a[1])>12)continue;const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);if(d<acc[i]){acc[i]=d;const u=lerp(S[k-1],S[k],t),slot=Math.abs(z-L.SLUICE.z)<9&&Math.abs(x-L.SLUICE.x)<30;let v=lerp(P[k-1],P[k],t);
+    /* saw-tooth ledges: up quick, then a short rest */if(!slot&&L.rubBase(x,z)>16){const w=u/15%1;v+=1.15*(sm(.30,.48,w)-w)*sm(.42,.55,noise(u*.02,4))}val[i]=v}}});}
+ each((i,x,z)=>{crD[i]=acc[i];if(acc[i]>9||Math.abs(z-L.SLUICE.z)<9&&Math.abs(x-L.SLUICE.x)<30)return;const D=Math.abs(h[i]-val[i]);h[i]=lerp(val[i],h[i],sm(3.2,5+Math.min(4,D),acc[i]))})}
 /* rocks that curl like a wave, and humps */
 each((i,x,z)=>{let y=h[i];for(const[qx,qz,R,Hh]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d>R+7)continue;const fl=wfl(qx,qz,R);y=lerp(y,Math.min(y,fl),sm(R+7,R,d));if(d<R){const u=clamp((R-d)/(R*.72),0,1);y=Math.max(y,fl)*0+fl+Hh*prof(u)+sm(R*.3,0,d)*.6}}
  for(const[qx,qz,R,Hh]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/R;if(d<1)y+=Hh*Math.pow(1-d*d,1.5)}
@@ -103,6 +118,7 @@ each((i,x,z)=>{for(const d of L.DECKS)for(const e of d.k==='pier'?[d.a]:[d.a,d.b
 /* cabins sit on level ground */
 for(const[cx,cz,w,d]of[...L.CABINS,...L.TOWERS]){const f=at(cx,cz);each2(cx,cz,Math.max(w,d)*.5+7,(i,x,z)=>{const q=Math.max(Math.abs(x-cx)-w/2,Math.abs(z-cz)-d/2);if(q<6&&roadD[i]>6&&wat[i]>1)h[i]=lerp(f,h[i],sm(1.5,6,q))})}
 function each2(cx,cz,R,f){for(let j=clamp(((cz-R-Z0)/CELL)|0,0,NZ);j<=clamp(((cz+R-Z0)/CELL)|0,0,NZ);j++)for(let i=clamp(((cx-R-X0)/CELL)|0,0,NX);i<=clamp(((cx+R-X0)/CELL)|0,0,NX);i++)f(j*W+i,X0+i*CELL,Z0+j*CELL)}
+plug(h,W,i=>wat[i]<5||L.bowlD(px(i),pz(i))<4||L.kivaD(px(i),pz(i))<4||Math.hypot(px(i)-L.BOWL4.x,pz(i)-L.BOWL4.z)<L.BOWL4.r+3,110,1.5);
 /* nothing may dip under the lake's level where it is meant to be dry */
 each((i,x,z)=>{if(wat[i]>1.5&&h[i]<.45)h[i]=.45});
 /* ---------- light: sun shadows and soft occlusion ---------- */
@@ -118,7 +134,7 @@ const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r
 const meadow=(x,z)=>{const d=L.truckeeSd(x,z),n=noise(x*.03,z*.03);let m=sm(44,24,d+(n-.5)*22);m=Math.max(m,sm(50,30,Math.hypot((x-108)*.8,z-46)+(n-.5)*18));m=Math.max(m,sm(12,-4,Math.max(104-x,x-222,-112-z,z+58)));m=Math.max(m,L.hopeK(x,z)*sm(210,232,z)*.9);m=Math.max(m,sm(20,6,L.taylorSd(x,z)+(n-.5)*10));m=Math.max(m,sm(8,-6,Math.max(L.KIVA.x0-x,x-L.KIVA.x1,-100-z,z-L.KIVA.z1)));return m};
 const burn=(x,z)=>sm(-36,-24,x)*sm(34,18,x)*sm(68,84,z)*sm(236,216,z);
 {const st=4.7;for(let a=X0+7;a<X1-7;a+=st)for(let b=Z0+7;b<Z1-7;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R(),w=wat[ix(x,z)];if(y<1.05||w<2)continue;const s=slope(x,z);if(s>1.25||clear(x,z,3.1))continue;const n=fbm(x*.026+4,z*.026),ra=R(),sc=.72+R()*.62;
-  if(L.rubD(x,z)<4){if(q<.035)put(ra<.6?'pine':'fir',x,z,.6+R()*.5,R());else if(q<.09)put('manz',x,z,.7+R()*.7,R());continue}
+  if(L.rubD(x,z)<4){if(crD[ix(x,z)]<5.5)continue;if(q<.035)put(ra<.6?'pine':'fir',x,z,.6+R()*.5,R());else if(q<.09)put('manz',x,z,.7+R()*.7,R());continue}
   const m=meadow(x,z),hp=L.hopeK(x,z),des=sm(-330,-372,x)*sm(-120,-100,z),bu=burn(x,z);
   if(m>.4){/* meadows: aspens at the edges, willows by the water */if(w<14&&q<.12)put('willow',x,z,.7+R()*.7,R(),(R()*3)|0);else if(m<.85&&q<(hp>.5?.34:.22))put('aspen',x,z,.75+R()*.5,R(),(R()*3)|0);else if(q<.012)put('pine',x,z,sc,R());continue}
   if(y>92)continue;const line=1-sm(62,92,y+(n-.5)*30);let f=lerp(.36,1.1,sm(.38,.58,n))*line;if(des>0)f*=lerp(1,.45,des);if(hp>.4)f*=.42;if(bu>.3)f*=.20;if(s>1.05)f*=.5;
@@ -145,13 +161,14 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  {const d=wat[i],hi=lev[i]>0,l=lev[i];if(d<9&&y-l<3&&s<.9){const rocky=(x<-240||hi)&&!(hp>.4);c=mix(c,rocky?mix(K.gran,K.warm,n2):y-l<.42?K.wetsand:mix(K.sand,K.sand2,n2*.6),1-sm(3,9,d));g*=sm(3,9,d);if(!rocky)t=1}
   if(!hi&&z<-84&&L.bigSd(x,z)<30&&L.bigSd(x,z)>0&&y<4&&z>-215){const b=1-sm(12,28,L.bigSd(x,z)+(n-.5)*8);c=mix(c,y<.42?K.wetsand:mix(K.sand,K.sand2,n2*.5),b);g*=1-b;if(b>.5)t=1}
   if(d<0){/* clear water: pale sand near the beaches, stones off the rocky shores */const dd=l-y;c=mix(mix(K.sand,K.wetsand,.3),K.bed,sm(.6,3.4,dd));if(x<-240||x>400||hi)c=mix(c,K.bedr,.5*sm(.4,.6,noise(x*.2,z*.2))+.2);g=0;t=1}}
+ if(crD[i]<5){c=mix(c,mix(K.mud,K.rust,.35+.4*n2),sm(4.6,2.2,crD[i]+(n2-.5)*2)*.62)}
  if(L.rubD(x,z)<0&&s<.9){const e=Math.hypot(x-L.BOWL4.x,z-L.BOWL4.z);if(e<L.BOWL4.r)c=mix(K.mud,c,sm(L.BOWL4.r*.5,L.BOWL4.r,e));t=8}
  for(const[qx,qz,Rr]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d<Rr){const q=mix(K.gran,mix(K.gran3,K.rust,.25),sm(0,.6,Math.sin(y*1.9+noise(x*.12,z*.12)*3)));c=mix(c,q,sm(Rr,Rr-2.5,d));g*=sm(Rr-3,Rr,d);if(d<Rr-1.2)t=7}}
  for(const b of L.BOWLS){const d=Math.hypot(x-b[0],z-b[1])-b[2];if(d<3&&!b[6]){c=mix(c,mix(K.gran,K.gran3,n2),sm(3,-1,d));g*=sm(-1,3,d);t=7}}
  for(const[qx,qz,Rr]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/Rr;if(d<1.05&&L.rubD(x,z)>0){c=mix(c,mix(K.duff,K.warm,.4),sm(1.05,.75,d)*.8);c=mix(c,mix(K.gran3,K.gran,sm(.45,.65,n)),sm(.62,.38,d+(n2-.5)*.3)*.9);g*=sm(.7,1.05,d)}}
  {const q=edgeIn(x,z),Rm=L.RIM;if(q<Rm.foot-4&&q>Rm.lip-4&&wat[i]>10){const k=sm(Rm.foot-4,Rm.foot-12,q)*sm(Rm.lip-4,Rm.lip-1,q);c=mix(c,mix(K.gran,K.warm,n2),k*.5);g*=1-k*.6;if(k>.6)t=7}}
  /* Hope Valley keeps its snow all year. So do a few high bowls */
- {const v=hp*sm(.30,.55,hp)*(1-sm(1.5,2.2,s))*sm(-1,1.2,wat[i]);ps=Math.max(ps,v);const cr=sm(74,96,y+(noise(x*.05,z*.05)-.5)*34)*(1-sm(.9,1.35,s))*.95;ps=Math.max(ps,cr>.55?cr:0);if(L.iceD(x,z)<1){c=mix(K.ice,K.ice2,sm(.4,.65,n));t=9;ps=0;g=0}}
+ {const v=hp*sm(.30,.55,hp)*(1-sm(1.5,2.2,s))*sm(-1,1.2,wat[i]);ps=Math.max(ps,v);const cr=L.rubD(x,z)<8?0:sm(74,96,y+(noise(x*.05,z*.05)-.5)*34)*(1-sm(.9,1.35,s))*.95;ps=Math.max(ps,cr>.55?cr:0);if(L.iceD(x,z)<1){c=mix(K.ice,K.ice2,sm(.4,.65,n));t=9;ps=0;g=0}}
  const shade=.60+.40*Math.pow(ao[i],1.4);c=c.map((v,k)=>v*lerp(shade,1,.14-.05*k)*(.965+n2*.07));
  for(let k=0;k<3;k++)col[i*3+k]=clamp(Math.round(c[k]*255),0,255);typ[i]=t;lk[i]=ps>.05?101+Math.round(clamp(ps,0,1)*100):Math.round(clamp(g,0,1)*100)});
 /* ---------- the map texture: R sun shadow, G road distance, B dashes on roads, trails elsewhere ---------- */
@@ -166,6 +183,7 @@ for(const d of L.DECKS){const Ld=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]),f=d.y0?
 function stroke(p,R,fn){for(let k=1,acc=0;k<p.length;k++){const a=p[k-1],b=p[k],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-3,x0=Math.max(0,Math.floor((Math.min(a[0],b[0])-R-X0)/MU)),x1=Math.min(MW-1,Math.ceil((Math.max(a[0],b[0])+R-X0)/MU)),z0=Math.max(0,Math.floor((Math.min(a[1],b[1])-R-Z0)/MU)),z1=Math.min(MH-1,Math.ceil((Math.max(a[1],b[1])+R-Z0)/MU));
  for(let j=z0;j<=z1;j++)for(let i=x0;i<=x1;i++){const x=X0+(i+.5)*MU,z=Z0+(j+.5)*MU,t=clamp(((x-a[0])*(b[0]-a[0])+(z-a[1])*(b[1]-a[1]))/(l*l),0,1),d=Math.hypot(x-a[0]-(b[0]-a[0])*t,z-a[1]-(b[1]-a[1])*t);if(d<R)fn(j*MW+i,d,acc+t*l)}acc+=l}}
 for(const r of L.ROADS)stroke(r.p,10,(k,d,u)=>{const v=Math.round((1-d/10)*255);if(v>=G[k]){G[k]=v;if(d<4.7)B[k]=u%9<4.5?255:128}});
+for(const p of L.CRAWL)stroke(p,5,(k,d)=>{const v=Math.round((1-d/4)*200);if(v>B[k])B[k]=v});
 for(const t of L.TRAILS)stroke(t.p,5,(k,d)=>{if(G[k]<130){const v=Math.round((1-d/(t.flow?5:4.2))*255);if(v>B[k])B[k]=v}});
 const png=new PNG({width:MW,height:MH,colorType:2,inputHasAlpha:true});for(let i=0;i<MW*MH;i++){png.data[i*4]=Math.round(sh[i]*255);png.data[i*4+1]=G[i];png.data[i*4+2]=B[i];png.data[i*4+3]=255}
 fs.writeFileSync(out+'/map.png',PNG.sync.write(png,{colorType:2,inputHasAlpha:true,deflateLevel:9}));

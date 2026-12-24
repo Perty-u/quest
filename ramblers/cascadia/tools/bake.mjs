@@ -1,5 +1,5 @@
 /* Builds world.bin and map.png from layout.js.  node tools/bake.mjs   (needs: npm i pngjs) */
-import fs from 'fs';import path from 'path';import {createRequire} from 'module';import * as L from '../layout.js';
+import fs from 'fs';import path from 'path';import {createRequire} from 'module';import * as L from '../layout.js';import{plug}from'../../tools/settle.mjs';
 const require=createRequire(process.env.NODE_LIBS?process.env.NODE_LIBS+'/':import.meta.url);const{PNG}=require('pngjs');
 const{X0,Z0,CELL,NX,NZ,X1,Z1,SUN,clamp,lerp,sm,noise,fbm,rng,lineD,segD,HOOD}=L;
 const out=path.dirname(new URL(import.meta.url).pathname)+'/..';
@@ -118,6 +118,8 @@ each((i,x,z)=>{if(L.inSkate(x,z,-3))h[i]=1.2;else if(L.inSkate(x,z,1.5))h[i]=L.C
  if(x<X0+8||x>X1-8||z>Z1-8||z<Z0+8){/* edges */}});
 /* a lodge terrace */
 {const y=at(250,112);each((i,x,z)=>{const d=Math.hypot((x-250)/1.4,z-108);if(d<18)h[i]=lerp(y,h[i],sm(9,18,d))})}
+/* holes too narrow to be anything but a mistake */
+plug(h,W,i=>Math.hypot(px(i)-320,pz(i)-312)>130&&(h[i]<10||px(i)>50&&px(i)<270&&pz(i)>-200&&pz(i)<-95),260,1.5);
 /* ---------- 6. light: sun shadows and soft occlusion ---------- */
 const slope=(x,z)=>Math.hypot(at(x+1.3,z)-at(x-1.3,z),at(x,z+1.3)-at(x,z-1.3))/2.6;
 const ao=new Float32Array(N);each((i,x,z)=>{let o=0;for(let a=0;a<12;a++){let m=0;for(const r of[4,9,18,34])m=Math.max(m,(at(x+Math.cos(a*.5236)*r,z+Math.sin(a*.5236)*r)-h[i])/r);o+=Math.atan(m)/1.571}ao[i]=1-o/12});

@@ -2,7 +2,8 @@
    +x is east, -z is north, one unit is about a metre. The real south shore, squeezed: Emerald Bay and the Rubicon in the north west,
    Tallac and Fallen Leaf below them, Angora Ridge and Tahoe Mountain in the middle, the Upper Truckee winding up from Christmas Valley,
    Corral on the hill to the east, Hope Valley and its snow in the south east. */
-export const X0=-560,Z0=-390,CELL=2.6,NX=430,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
+/* the west edge sits past the Sierra crest, to make room for the whole Rubicon */
+export const X0=-690,Z0=-390,CELL=2.6,NX=480,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;
 export const SUN=(()=>{const v=[.50,.76,.44],l=Math.hypot(...v);return v.map(a=>a/l)})();
 export const FLOOR=3;
@@ -47,7 +48,8 @@ const ell=(x,z,o,w=1)=>(Math.hypot((x-o.x)/o.rx,(z-o.z)/o.rz)/w-1)*Math.min(o.rx
 /* lakes that sit above the big one: height of the water, size */
 export const TARNS=[
  {n:'Cascade Lake',x:-262,z:-76,rx:30,rz:18,y:12},{n:'Eagle Lake',x:-522,z:-146,rx:18,rz:14,y:30},{n:'Lower Angora Lake',x:-40,z:258,rx:15,rz:11,y:34},{n:'Upper Angora Lake',x:-52,z:300,rx:21,rz:17,y:37},
- {n:'Lake Aloha',x:-458,z:150,rx:60,rz:40,y:36},{n:'Red Lake',x:298,z:290,rx:22,rz:17,y:HOPE.y-2}];
+ {n:'Lake Aloha',x:-458,z:150,rx:60,rz:40,y:36},{n:'Red Lake',x:298,z:290,rx:22,rz:17,y:HOPE.y-2},
+ {n:'Rockbound Lake',x:-582,z:28,rx:24,rz:17,y:38}];
 const wob=(x,z,o)=>{const a=Math.atan2(z-o.z,x-o.x);return 1+.07*Math.sin(a*3+o.x)+.05*Math.sin(a*5+o.z)};
 export const tarnSd=(x,z,t)=>{if(Math.abs(x-t.x)>t.rx*1.3+24||Math.abs(z-t.z)>t.rz*1.3+24)return 1e9;return ell(x,z,t,wob(x,z,t))};
 export const fallenSd=(x,z)=>{const o=FALLEN;if(Math.abs(x-o.x)>o.rx+60||Math.abs(z-o.z)>o.rz+60)return 1e9;const cx=o.x-(z-o.z)*.05,a=Math.atan2((z-o.z)/o.rz,(x-cx)/o.rx),w=1+.05*Math.sin(a*3+1)+.04*Math.sin(a*5+.4);return(Math.hypot((x-cx)/o.rx,(z-o.z)/o.rz)/w-1)*o.rx};
@@ -67,14 +69,25 @@ export const swellK=(x,z)=>1-sm(.62,.96,Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)
 export const KIVA={x0:-116,x1:24,z1:-62,shelf:9};
 export const kivaD=(x,z)=>Math.max(KIVA.x0-x,x-KIVA.x1,z-KIVA.z1,-(z+121+KIVA.shelf)-(noise(x*.03,2)-.5)*0);
 /* big trucks: granite, ledges and boulders */
-export const RUB={x0:-552,x1:-368,z0:-384,z1:-274};
-export const rubD=(x,z)=>{const a=Math.max(RUB.x0-x,x-RUB.x1),b=Math.max(RUB.z0-z,z-RUB.z1);return a>0&&b>0?Math.hypot(a,b):Math.max(a,b)};
+export const RUB={x0:-690,x1:-368,z0:-390,z1:-264,wx1:-500,wz1:-190};
+const boxD=(x,z,x0,x1,z0,z1)=>{const a=Math.max(x0-x,x-x1),b=Math.max(z0-z,z-z1);return a>0&&b>0?Math.hypot(a,b):Math.max(a,b)};
+export const rubD=(x,z)=>x>RUB.x1+60||z>RUB.wz1+60?99:Math.min(boxD(x,z,RUB.x0-60,RUB.x1,RUB.z0-60,RUB.z1),boxD(x,z,RUB.x0-60,RUB.wx1,RUB.z0-60,RUB.wz1));
+/* the lie of the land: lake level at the gate, a long bench of granite, then Cadillac Hill */
+export const CAD={x:-612,z:-288,r:122,h:58};
+export const rubBase=(x,z)=>8+22*sm(-396,-548,x)+CAD.h*Math.pow(sm(CAD.r,10,Math.hypot(x-CAD.x,(z-CAD.z)*1.12)),.92);
+/* the way up: gate, Little Sluice, the bench, one full turn round Cadillac Hill, the top. And the way down the back */
+export const CRAWL=[
+ curve([[-352,-320],[-380,-326],[-404,-322],[-434,-322],[-462,-320],[-488,-324],[-514,-338],[-546,-356],[-584,-363],[-622,-360],[-652,-340],[-664,-306],[-658,-268],[-636,-240],[-604,-232],[-576,-246],[-562,-274],[-570,-304],[-594,-322],[-620,-318],[-632,-298],[-624,-282],[-612,-288]],3),
+ curve([[-612,-288],[-598,-272],[-596,-250],[-588,-226],[-564,-208],[-536,-208],[-520,-226],[-516,-254],[-500,-272],[-486,-288],[-470,-302],[-462,-320]],3)];
+export const crawlD=(x,z)=>x>-340||z>-180?99:Math.min(near(x,z,CRAWL[0],40),near(x,z,CRAWL[1],40));
 /* whalebacks of polished rock to drive over: centre, heading, half length, half width, height */
-export const FINS=[[-520,-352,.5,21,8,7],[-486,-338,.35,24,8,8],[-452,-360,-.2,22,8,7],[-410,-350,.6,20,8,8],[-392,-314,1.3,17,7,6],[-530,-306,1.2,17,8,7],[-470,-300,.1,19,7,6]];
+export const FINS=[[-520,-352,.5,21,8,7],[-486,-338,.35,24,8,8],[-452,-360,-.2,22,8,7],[-410,-350,.6,20,8,8],[-392,-314,1.3,17,7,6],[-530,-306,1.2,17,8,7],[-470,-300,.1,19,7,6],
+ /* up on the hill, bigger */[-560,-330,.5,26,9,9],[-640,-374,.1,28,9,9],[-676,-250,1.5,26,9,9],[-548,-232,.9,26,9,9],[-640,-212,.2,30,10,10],[-590,-344,-.5,20,8,7],[-584,-290,1.1,20,8,7],[-646,-300,1.4,22,7,7],[-526,-280,1.4,20,8,8]];
 export const SLUICE={x:-434,z:-322,L:46,H:12},STEPS={x:-500,z:-286,L:36,H:11},BOWL4={x:-420,z:-288,r:12};
-export const RUBROCKS=(()=>{const r=rng(91),o=[];for(let k=0;k<900&&o.length<64;k++){const x=lerp(RUB.x0+12,RUB.x1-12,r()),z=lerp(RUB.z0+16,RUB.z1-8,r()),s=3.4+r()*3.4;if(noise(x*.03+4,z*.03)<.42||Math.abs(z-SLUICE.z)<9&&Math.abs(x-SLUICE.x)<34||Math.abs(z-STEPS.z)<8&&Math.abs(x-STEPS.x)<24||Math.hypot(x-BOWL4.x,z-BOWL4.z)<18||o.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+s+1.5))continue;o.push([x,z,s,1.3+r()*1.7])}return o})();
+export const RUBROCKS=(()=>{const r=rng(91),o=[];for(let k=0;k<4200&&o.length<190;k++){const x=lerp(RUB.x0+18,RUB.x1-12,r()),z=lerp(RUB.z0+16,RUB.wz1-8,r()),s=3.2+r()*3.8;if(rubD(x,z)>-7||noise(x*.03+4,z*.03)<.40||crawlD(x,z)<s+4.2||Math.abs(z-SLUICE.z)<9&&Math.abs(x-SLUICE.x)<34||Math.abs(z-STEPS.z)<8&&Math.abs(x-STEPS.x)<24||Math.hypot(x-BOWL4.x,z-BOWL4.z)<18||Math.hypot(x-CAD.x,z-CAD.z)<17||o.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+s+1.5))continue;o.push([x,z,s,1.3+r()*2])}return o})();
 /* mountains: x, z, radius, height, how craggy */
-export const PEAKS=[[-272,66,112,134,1],[-318,150,70,86,.9],[-222,8,54,62,.8],[-72,352,78,112,1],[-168,330,84,92,.9],[-262,300,90,84,.8],[506,112,100,156,1],[426,182,62,80,.7],[548,-60,120,122,.8],[214,262,56,70,.7],[184,206,36,40,.6],[232,296,46,58,.7],[-540,-70,80,82,.9],[-520,272,96,104,1],[-398,330,90,96,.9],[-380,-96,46,58,.7],[10,300,44,58,.7],[548,-300,96,84,.6],[-352,54,60,72,.8]];
+export const PEAKS=[[-272,66,112,134,1],[-318,150,70,86,.9],[-222,8,54,62,.8],[-72,352,78,112,1],[-168,330,84,92,.9],[-262,300,90,84,.8],[506,112,100,156,1],[426,182,62,80,.7],[548,-60,120,122,.8],[214,262,56,70,.7],[184,206,36,40,.6],[232,296,46,58,.7],[-540,-70,80,82,.9],[-520,272,96,104,1],[-398,330,90,96,.9],[-380,-96,46,58,.7],[10,300,44,58,.7],[548,-300,96,84,.6],[-352,54,60,72,.8],
+ /* the Crystal Range, along the new west edge */[-640,-60,78,98,.9],[-642,96,78,88,1],[-630,232,88,104,.9],[-616,352,66,66,.7]];
 export const TMTN={x:-16,z:8,r:52,h:36};                                                   /* Tahoe Mountain, with home on top */
 export const HOME={x:-16,z:10,y:36};
 export const ANGORA=curve([[-34,64],[-40,100],[-37,140],[-42,182],[-40,222]],6);              /* the crest of Angora Ridge */
@@ -147,6 +160,7 @@ export const TRAILS=[
  {n:'hope1',p:curve([[276,336],[262,310],[270,270],[300,250],[330,226],[372,222],[420,232],[420,284],[404,312],[390,344]],3)},
  {n:'hope2',p:curve([[420,232],[456,228],[500,224],[530,240],[540,290],[528,330],[506,348]],3)},
  {n:'freel',p:curve([[456,228],[452,204],[474,190],[500,186],[522,170],[508,150]],3)},
+ {n:'rockbound',p:curve([[-462,-36],[-496,-26],[-530,-8],[-548,20],[-550,56],[-572,74],[-590,96],[-586,130],[-560,148],[-530,150]],3)},
  {n:'eagle',p:curve([[-462,-156],[-470,-172],[-452,-176],[-440,-172]],3)},
 ];
 export const trailD=(x,z)=>{let d=99;for(const t of TRAILS)d=Math.min(d,near(x,z,t.p,40));return d};
@@ -183,13 +197,14 @@ export const SPOTS=[
  {n:'Kiva Beach',l:[-26,4],s:'RC car versus the pup',x:-22,z:-92,yaw:We,k:'kiva'},
  {n:'Paddle Wheeler',l:[34,-4],s:'Camp Richardson pier',x:46,z:-130,yaw:0,k:'pier'},
  {n:'Emerald Bay',l:[0,-2],s:'Foil round the island',x:-346,z:-212,yaw:We,k:'bay'},
- {n:'The Rubicon',l:[36,0],s:'Big trucks, bigger rocks',x:-392,z:-330,yaw:We,k:'rub'},
+ {n:'The Rubicon',l:[36,0],s:'The gate. It climbs 80 metres from here',x:-392,z:-324,yaw:We,k:'rub'},
+ {n:'Cadillac Hill',l:[-4,-2],s:'The top of the Rubicon',x:-612,z:-288,yaw:-2.2,k:'rub'},
  {n:'Fallen Leaf Lake',l:[-6,76],s:'Glass, with Tallac over it',x:-128,z:44,yaw:3.14,k:'leaf'},
- {n:'Angora Ridge',l:[40,16],s:'The crest, and down either side',x:-33,z:112,yaw:3.1,k:'ridge'},
+ {n:'Angora Ridge',l:[74,22],s:'The crest, and down either side',x:-33,z:112,yaw:3.1,k:'ridge'},
  {n:'Angora Lakes',l:[-86,6],s:'Leap off the granite',x:-34,z:326,yaw:We,k:'ang'},
  {n:'Mount Tallac',l:[-60,-30],s:'Climb it, then fly',x:-226,z:116,yaw:.72,k:'tallac'},
  {n:'Lake Aloha',l:[-24,40],s:'A maze of stone and water',x:-404,z:166,yaw:We,k:'aloha'},
- {n:'Upper Truckee',l:[34,14],s:'Every bend of the river',x:88,z:334,yaw:.1,k:'river'},
+ {n:'Upper Truckee',l:[-2,14],s:'Every bend of the river',x:88,z:334,yaw:.1,k:'river'},
  {n:'Corral Trail',l:[-6,-6],s:'Berms and jumps to the bottom',x:352,z:151,yaw:.55,k:'corral'},
  {n:'Hope Valley',l:[0,38],s:'Snowmobiles all year',x:318,z:324,yaw:-.6,k:'hope'},
  {n:'Big Water',l:[0,0],s:'Swells and cross waves',x:120,z:-262,yaw:.6,k:'big'},
