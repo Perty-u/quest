@@ -20,6 +20,15 @@ window.GameShell=(()=>{
  #gs-over[hidden],#gs-btn[hidden]{display:none}
  #gs-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:150;border:2px solid #fff;border-radius:999px;padding:8px 18px;background:rgba(27,20,48,.85);color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer}`;
  document.head.appendChild(css);
+ /* The Quest can report bare hands as well as, or instead of, the controllers, in any order, and swaps them
+    when a controller is put down or dozes off. Games only want the real controllers: one left, one right,
+    looked up again every frame. */
+ const isHand=s=>!!s.hand||[...(s.profiles||[])].some(p=>/hand/i.test(p));
+ const pads=ses=>{const o={left:null,right:null};if(ses)for(const s of ses.inputSources)if(o[s.handedness]===null&&!isHand(s)&&s.gamepad)o[s.handedness]=s;return o};
+ const place=(obj,space,frame,ref)=>{const p=space&&ref&&frame.getPose(space,ref);obj.visible=!!p;if(p){obj.matrix.fromArray(p.transform.matrix);obj.matrix.decompose(obj.position,obj.quaternion,obj.scale);obj.matrixWorldNeedsUpdate=true}};
+ /* rays[0] is always the left controller and rays[1] the right, whatever order the headset lists them in */
+ function readHands(renderer,rays,frame,grips){const now=pads(renderer.xr.getSession()),ref=frame&&renderer.xr.getReferenceSpace();
+  rays.forEach((c,i)=>{const s=now[i?'right':'left'];c.userData.src=s;c.userData.side=s?s.handedness:null;if(!s){c.visible=false;if(grips)grips[i].visible=false}else if(frame){place(c,s.targetRaySpace,frame,ref);if(grips)place(grips[i],s.gripSpace||s.targetRaySpace,frame,ref)}})}
  let canVR=false,session=null;const vrButtons=[],starts=[],ends=[];
  if(navigator.xr){
   navigator.xr.isSessionSupported('immersive-vr').then(ok=>{canVR=ok;for(const b of vrButtons)b.hidden=!ok}).catch(()=>{});
@@ -48,7 +57,7 @@ window.GameShell=(()=>{
   return{open,show,button:btn,
    /* call once per frame; true means hold the game still */
    frozen(){return !over.hidden&&!session&&++n>3}}}
- return{row,menu,inVR:()=>!!session,onVRExit:f=>ends.push(f),onSession:f=>sessions.push(f),
+ return{row,menu,isHand,pads,readHands,inVR:()=>!!session,onVRExit:f=>ends.push(f),onSession:f=>sessions.push(f),
   /* what the left menu button does in the headset, where the browser hands it to the page */
   onMenuButton:f=>{if(onMenu!=='vrmenu')onMenu=f},
   /* the shared headset menu (shared/vrmenu.js reads the button itself) */

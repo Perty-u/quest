@@ -63,8 +63,8 @@ canvas{display:block}
 <div id="btns"><button id="bCut" class="b" hidden>Cut<br>away</button><button id="bBoost" class="b">Boost</button><button id="bJump" class="b">Jump</button></div>
 <div id="stick"><i></i></div>
 <button id="vr">Play in VR</button>
-<script src="../../shared/shell.js"></script>
-<script src="../../shared/vrmenu.js"></script>
+<script src="../../shared/shell.js?v=2"></script>
+<script src="../../shared/vrmenu.js?v=2"></script>
 <script src="../../shared/minimap.js"></script>
 <script src="../../shared/comfort.js"></script>
 <script src="../../shared/pad.js"></script>
@@ -1324,14 +1324,14 @@ const hudM=new THREE.Mesh(new THREE.PlaneGeometry(.6,.2),new THREE.MeshBasicMate
 const stage=new THREE.Group();rig.add(stage);stage.add(hudM);MM.card(THREE,hudM,.26);
 const QC=window.QuestControls?QuestControls(THREE,stage,{width:.7}):null;
 if(QC)for(const m of[QC.panel,QC.cards.left.mesh,QC.cards.right.mesh])m.material.map.colorSpace=THREE.SRGBColorSpace;
-if(QC)QC.set({left:{menu:'Pause',stick:'Move',trigger:'Boost',upper:'Next goal',lower:'Menu'},right:{stick:'Turn. Up/down: zoom. Click: behind me',trigger:'Boost',upper:'Chute or let go',lower:'Jump, trick or leap'}});
+if(QC)QC.set({left:{stick:'Move',trigger:'Boost',upper:'Next goal',lower:'Menu'},right:{stick:'Turn. Up/down: zoom. Click: behind me',trigger:'Boost',upper:'Chute or let go',lower:'Jump, trick or leap'}});
 const hands=[0,1].map(i=>{const c=renderer.xr.getController(i);c.addEventListener('connected',e=>c.userData.src=e.data);const d=new THREE.Mesh(new THREE.SphereGeometry(.014,10,8),new THREE.MeshBasicMaterial({color:0xffd23a,fog:false}));c.add(d);rig.add(c);return c});
 function drawVR(){if(!vrDirty)return;vrDirty=false;const x=hx;x.clearRect(0,0,768,256);x.fillStyle='rgba(20,32,38,.92)';x.beginPath();x.roundRect(0,0,768,256,28);x.fill();x.textBaseline='top';
   x.fillStyle='#ffd976';x.font='700 30px Outfit,sans-serif';x.fillText($('gz').textContent,28,20);x.fillStyle='#fff';x.font='800 38px Outfit,sans-serif';let line='',y=62;for(const w of $('gt').textContent.split(' ')){if(x.measureText(line+w).width>710){x.fillText(line,28,y);y+=44;line=''}line+=w+' '}x.fillText(line,28,y);
   x.fillStyle='#b8cdd2';x.font='500 30px Outfit,sans-serif';x.fillText($('gs').textContent.replace(' · tap for another',''),28,158);
   x.fillStyle='#8ff0b0';x.font='700 30px Outfit,sans-serif';x.fillText(toastT>0?$('toast').textContent.slice(0,48):S.climb?'A: leap   B: let go':canPull()?'B: pull the chute':chute.visible?'B: cut away   trigger: dive':'',28,204);htex.needsUpdate=true}
 let travelI=0;
-function controlsXR(dt){const ses=renderer.xr.getSession();if(!ses)return;input.x=input.y=0;input.boost=false;
+function controlsXR(dt,fr){const ses=renderer.xr.getSession();if(!ses)return;GameShell.readHands(renderer,hands,fr);for(const h of['left','right'])if(!hands.some(c=>c.userData.side===h))XR.prev[h]=null;input.x=input.y=0;input.boost=false;
   for(const c of hands){const s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const h=s.handedness,now=g.buttons.map(b=>b.pressed),was=XR.prev[h]||[],hit=i=>now[i]&&!was[i],ax=g.axes[2]||0,ay=g.axes[3]||0;
     if(now[0])input.boost=true;
     if(h==='left'){if(Math.hypot(ax,ay)>.15){input.x=ax;input.y=ay}if(hit(4))window.__vrm?.toggle();if(hit(5))$('goal').onclick()}
@@ -1390,9 +1390,9 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump · RT 
   if(p.hit(0))doJump();if(p.hit(1))letGo();if(p.hit(3))$('goal').onclick();if(p.hit(8))$('mapbtn').onclick();if(p.hit(11))camYaw=S.yaw;
   if(p.hit(7)||p.hit(2))boost(true);else if(!p.held(7)&&!p.held(2))boost(false)}});}
 function frame(now,xrFrame){if(XR.on){XR.n=(XR.n||0)+1;if(!XR.t0)XR.t0=now;else if(now-XR.t0>1000){XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now}}const dt=clamp((now-last)/1000,0,.05);last=now;if(GM.frozen())return;
-  if(XR.on)controlsXR(dt);step(dt);animate(dt);
+  if(XR.on)controlsXR(dt,xrFrame);step(dt);animate(dt);
   if(XR.on){xrFollow(dt);frameRig(xrFrame,dt);dim(dt);drawVR();}else follow(dt);
-  stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on);
+  stage.visible=XR.on;hands.forEach(h=>h.visible=XR.on&&!!h.userData.src&&h.visible);
   light(S.x,S.y,S.z);hud(dt);lodUpdate();renderer.render(scene,camera)}
 /* the ground's maths is costly and asked many times a frame: remember it on a half metre grid */
 {const raw=height,N=2,P=8,w=(2*W+2*P)*N+1,d=(2*D+2*P)*N+1,memo=new Float32Array(w*d).fill(NaN);
