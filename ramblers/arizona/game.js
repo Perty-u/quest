@@ -102,7 +102,9 @@ const M={
 };
 const NAME={ebike:'eMTB',car:'Roadster',truck:'Jeep',moto:'E-moto',rc:'RC car',foil:'eFoil',raft:'River raft',jet:'RC jet boat',sled:'Snowmobile',ski:'Skis',rover:'Moon buggy',heli:'Helicopter',balloon:'Hot air balloon',foot:'On foot'};
 const segNear=(x,z)=>{let best=99,dx=1,dz=0,st=0,br=null,bi=0;for(const r of L.ROADS){const p=r.p;if(r.bb===undefined){r.bb=[1e9,-1e9,1e9,-1e9];for(const q of p){r.bb[0]=Math.min(r.bb[0],q[0]);r.bb[1]=Math.max(r.bb[1],q[0]);r.bb[2]=Math.min(r.bb[2],q[1]);r.bb[3]=Math.max(r.bb[3],q[1])}}if(x<r.bb[0]-12||x>r.bb[1]+12||z<r.bb[2]-12||z>r.bb[3]+12)continue;for(let i=1;i<p.length;i++){const d=L.segD(x,z,p[i-1],p[i]);if(d<best){best=d;br=r;bi=i;const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);dx=(p[i][0]-p[i-1][0])/l;dz=(p[i][1]-p[i-1][1])/l;st=r.st||0}}}return{d:best,dx,dz,st,r:br,i:bi}};
-const deckHere=()=>{for(const d of L.DECKS){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-2.4&&d.y(u)>ground(S.x,S.z)+.6)return d}return null};
+/* the platforms come first, so stepping off the road onto one counts */
+const DECKS_=[...L.DECKS].sort((a,b)=>(b.k==='dive')-(a.k==='dive'));
+const deckHere=()=>{for(const d of DECKS_){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-2.4&&d.y(u)>ground(S.x,S.z)+.6)return d}return null};
 /* the ground decides what you ride */
 /* on or beside a wave rock */
 const inPipe=(x,z,m=0)=>L.pipeD(x,z)<m;
@@ -112,10 +114,14 @@ const snowAt=(x,z)=>L.peakD(x,z)<L.PEAKS.r+4&&(W.kindAt(x,z)===9||SNOW(S.mode)&&
 /* some country has its own ride */
 function zoneRide(x,z){const m=S.mode;if(L.jeepD(x,z)<(m==='truck'?4:-2))return'truck';if(L.cratD(x,z)<(m==='rover'?13:5))return'rover';if(L.paintD(x,z)<(m==='moto'?7:-4))return'moto';if(L.gobD(x,z)<(m==='rc'?2.5:-2))return'rc';return'ebike'}
 const nearCamp=(x,z,m=0)=>Math.hypot(x-L.CAMP.x,z-L.CAMP.z+3)<11+m;
-function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='car'?'car':S.mode==='moto'||S.mode==='truck'?S.mode:'ebike';
+/* the edge of a drop into water: you are on your feet, ready to dive. A little wider once you are, so it does not flicker */
+function ledge(x,z,y){if(y<7||W.slopeAt(x,z)>1.3)return false;for(const r of S.mode==='foot'?[4,7,10]:[4,7])for(let a=0;a<8;a++){const w=waterY(x+Math.sin(a*.7854)*r,z+Math.cos(a*.7854)*r);if(w!==null&&y-w>6.5)return true}return false}
+function pick(x,z,y){const dk=deckHere();/* stone arches and diving platforms are for walking out on and jumping off; road bridges are for driving */if(dk)return dk.k!=='road'?'foot':S.mode==='foot'?'car':S.mode==='car'||S.mode==='moto'||S.mode==='truck'?S.mode:'ebike';
  /* on the tarmac you stay in the car, however steep it gets */
  if(S.mode==='car'&&segNear(x,z).d<6.5&&W.waterY(x,z)===null)return'car';
  const w=waterY(x,z);if(w!==null&&y<w+(WATER(S.mode)?4:1.2))return wmode(x,z);
+ /* the granite round Watson Lake is all walking, climbing and diving */
+ if(L.dellD(x,z)<(S.mode==='foot'?11:9)&&(L.dellD(x,z)<0||L.lakeSd(x,z)<30)&&segNear(x,z).d>5.5||ledge(x,z,y))return'foot';
  const sl=W.slopeAt(x,z);if(snowAt(x,z))return sl>(S.mode==='foot'?1.3:2.5)?'foot':S.snow;
  if(W.topAt(x,z)&&(y>38||zoneRide(x,z)!=='truck'))return'foot';
  if(L.gobR(x,z)<(S.mode==='rc'?30:-3))return'rc';if(L.paintP(x,z)<(S.mode==='moto'?6:-2)&&!(S.mode==='car'&&segNear(x,z).d<8))return'moto';
@@ -190,7 +196,7 @@ $('bBoost').addEventListener('pointerdown',e=>{e.preventDefault();if(!boostTap()
 $('bDown').addEventListener('pointerdown',e=>{e.preventDefault();wake();downHeld=true});for(const n of['pointerup','pointerleave','pointercancel'])$('bDown').addEventListener(n,()=>downHeld=false);$('swap').onclick=swapSnow;
 /* ================= movement ================= */
 /* the road reads itself to you: of every road here, take the one that goes where the stick points and does not run out, aim down it, and brake for what is coming */
-const DR={};function roadAhead(head,v){let best=null,bs=1e9;for(const R of L.ROADS){const P=R.p||R,N=P.length;let bi=-1,bd=10,bt=0;for(let i=0;i<N-1;i++){const ax=P[i][0],az=P[i][1],ux=P[i+1][0]-ax,uz=P[i+1][1]-az,l2=ux*ux+uz*uz||1;if(Math.abs(ax-S.x)>30||Math.abs(az-S.z)>30)continue;const t=clamp(((S.x-ax)*ux+(S.z-az)*uz)/l2,0,1),d=Math.hypot(ax+ux*t-S.x,az+uz*t-S.z);if(d<bd){bd=d;bi=i;bt=t}}
+const DR={};function roadAhead(head,v){/* turn in at a diving platform and the car lets you go there */for(const d of L.DECKS)if(d.k==='dive'){const[u,q]=L.deckU(d,S.x,S.z);if(u>-11&&u<3&&Math.abs(q)<5&&S.y>d.H-3&&Math.cos(head-d.yaw)>.6)return null}let best=null,bs=1e9;for(const R of L.ROADS){const P=R.p||R,N=P.length;let bi=-1,bd=10,bt=0;for(let i=0;i<N-1;i++){const ax=P[i][0],az=P[i][1],ux=P[i+1][0]-ax,uz=P[i+1][1]-az,l2=ux*ux+uz*uz||1;if(Math.abs(ax-S.x)>30||Math.abs(az-S.z)>30)continue;const t=clamp(((S.x-ax)*ux+(S.z-az)*uz)/l2,0,1),d=Math.hypot(ax+ux*t-S.x,az+uz*t-S.z);if(d<bd){bd=d;bi=i;bt=t}}
   if(bi<0)continue;const loop=Math.hypot(P[0][0]-P[N-1][0],P[0][1]-P[N-1][1])<4;
   for(const k of[1,-1]){let i=k>0?bi+1:bi,left=6+v*.34,px=P[bi][0]+(P[bi+1][0]-P[bi][0])*bt,pz=P[bi][1]+(P[bi+1][1]-P[bi][1])*bt,run=0,aim=null,dir=null,cap=99;const far=16+v*v/44,hist=[];
    for(let n=0;n<80&&run<far;n++){if(loop)i=(i+N)%N;const q=P[i];if(!q)break;const l=Math.hypot(q[0]-px,q[1]-pz);if(l>.05){const a=Math.atan2(-(q[0]-px),-(q[1]-pz));run+=l;if(!aim&&run>=left){const f=(run-left)/l;aim=[q[0]-(q[0]-px)*f,q[1]-(q[1]-pz)*f]}hist.push([run,a]);while(hist.length>2&&run-hist[0][0]>13)hist.shift();const w=Math.max(9,run-hist[0][0]),th=Math.abs(wrap(a-hist[0][1]));if(th>.12)cap=Math.min(cap,Math.sqrt(Math.max(70,38*w/th)+2*20*Math.max(0,run-w-3)));px=q[0];pz=q[1]}i+=k}
@@ -278,7 +284,7 @@ function unjam(dt,mag,head,px,pz,run,hit){const mv=Math.hypot(S.x-px,S.z-pz);if(
 const edge=()=>{S.x=clamp(S.x,L.X0+10,L.X1-10);S.z=clamp(S.z,L.Z0+10,L.Z1-10)};
 function auto(){if(S.air||S.climb||S.grind||FLY(S.mode))return;
  for(const p of W.PADS){const d=Math.hypot(p.x-S.x,p.z-S.z);if(S.padOut===p){if(d>8)S.padOut=null}else if(d<(p.k==='heli'?3.8:4.2)&&Math.abs(S.y-p.y)<2&&S.mode!=='rc'&&!WATER(S.mode)){board(p);return}}
- const m=pick(S.x,S.z,S.y);if(m!==S.mode){if(WATER(m))S.fy=S.wv=S.lwy=undefined;setMode(m)}}
+ const m=pick(S.x,S.z,S.y);if(m!==S.mode){if(WATER(m))S.fy=S.wv=S.lwy=undefined;setMode(m);if(m==='foot'&&deckHere()?.k==='dive')S.speed=Math.min(S.speed,5)}}
 /* ---- the rivers. The current carries you; the stick only leans on it ---- */
 const flowOf=(q,m)=>m==='raft'?5.6+24*Math.max(0,q.sl)+1.8*q.a:1.1+7*Math.max(0,q.sl);
 function boatStep(dt,mag,dh,head,cfg){const raft=S.mode==='raft',q=W.riverInfo(S.x,S.z);if(!q){auto();return}
@@ -373,7 +379,7 @@ const STAMPS=[
  {id:'jeep',t:'Jeep: five Broken Arrow classics',h:"Circle, Submarine Rock, Chicken Point, the Slide, Devil's Staircase",need:'truck',kind:'gem',r:5.5,pts:[[L.CIRCLE.x,L.CIRCLE.z],[L.SUB.x+4,L.SUB.z],[L.CHICK.x,L.CHICK.z],[L.SLIDE.x,L.SLIDE.z+12],[L.STAIR.x+16,L.STAIR.z]]},
  {id:'schneb',t:'Drive Schnebly Hill to the rim',h:'The old wagon road, straight up the red wall',x:214,z:-138},
  {id:'white',t:'Ride the White Line',h:'A pale ledge halfway up a sheer wall',x:L.TWIN.x-14,z:L.TWIN.z+12},
- {id:'devil',t:"Cross Devil's Bridge",h:'The biggest stone arch in Sedona, and you can ride it',x:-109,z:-65},
+ {id:'devil',t:"Cross Devil's Bridge",h:'Walk out along the top. Leap off the middle if you dare',x:-109,z:-65},
  {id:'vortex',t:'Feel all four vortexes',h:'Walk or bike into the spiral',kind:'gem',r:3.6,pts:L.VORTEX.map(v=>[v.x,v.z])},
  {id:'dance',t:'Join the ecstatic dance',h:'Shoes off, on foot, no plan',x:L.DANCE.x,z:L.DANCE.z},
  {id:'creek',t:'Jet boat Oak Creek',h:'From the upper falls down past Cathedral Rock',need:'jet',kind:'gem',r:6,pts:[.10,.26,.44,.60,.80].map(u=>onRiv(L.OAK,L.OAK.L*u))},
@@ -384,7 +390,7 @@ const STAMPS=[
  {id:'ruins',t:'Find the cliff dwellings',h:'Homes in the alcoves, eight hundred years old',kind:'gem',r:5.5,pts:W.RUINAT.map(q=>[q[3],q[4]])},
  {id:'bowl',t:"Land a trick in Devil's Kitchen",h:'The big sinkhole. Straight up, over the lip, back in',x:-46,z:-74},
  {id:'rock',t:'Land a trick off a curling rock',h:'Ride straight up the stripes, from any side',x:L.WAVES[0][0],z:L.WAVES[0][1]},
- {id:'bridge',t:'BASE jump Midgley Bridge',h:'Over the rail, down into Oak Creek Canyon',x:12,z:-150},
+ {id:'bridge',t:'BASE jump Midgley Bridge',h:'Walk out on the red-tipped platform and leap, then Chute',x:0,z:-150},
  {id:'bright',t:'Walk the Bright Angel Trail',h:'Rim to river, on the zigzags',x:-212,z:-236},
  {id:'summit',t:'Snowmobile to the top of Arizona',h:'Humphreys Peak, straight up the bowl',x:L.HUMPH.x,z:L.HUMPH.z},
  {id:'ski',t:'Ski it, summit to lodge',h:'Tap Skis up top and point them down',x:L.HUMPH.x,z:L.HUMPH.z},
@@ -439,7 +445,7 @@ function checks(dt){S.gone=(S.gone||0)+Math.min(30,S.speed||0)*dt;S.pipeT=Math.m
   if(near(L.BELL.x,L.BELL.z,8)&&S.y>L.BELL.h*.8)stamp('bell');if(m==='foot'&&F.dance.d<9){S.dT=(S.dT||0)+dt;if(S.dT>3)stamp('dance')}else S.dT=0;
   if(near(L.HUMPH.x,L.HUMPH.z,13)&&S.y>138){if(m==='sled')stamp('summit');S.runK=S.t}if(m!=='ski'&&S.t-(S.runK||-99)>14)S.runK=null;if(m==='ski'&&S.y>132)S.runK=S.runK??S.t;if(m==='ski'&&S.runK!=null&&Math.hypot(S.x-L.LODGE.x,S.z-L.LODGE.z)<34)stamp('ski');if(m!=='ski'&&m!=='sled')S.runK=null;
   if(m==='foot'&&near(-216,-230,22)&&S.y>48)S.rimT=1;if(S.rimT&&L.rivSd(L.GC,S.x,S.z,60)<9&&S.y<24){stamp('bright');S.rimT=0}if(m==='car'&&near(440,262,24)&&S.y>74)stamp('lemmon');if(m==='foot'&&near(350,284,10)&&S.gone>20)stamp('falls')}
- else if(S.air&&deckHere()&&L.DECKS.indexOf(deckHere())===0)S.baseB=S.t;
+ else if(S.air&&deckHere()&&deckHere().of===L.DECKS[0])S.baseB=S.t;
  if(S.glide&&S.x>-48&&S.x<50&&Math.abs(S.z+150)<30&&S.y<54&&!S.from)S.baseB=S.t;
  if(FLY(m)&&S.y>=200&&m==='balloon')stamp('loon');
  if(m==='rc'&&F.jav.chasing)S.chaseT=(S.chaseT||0)+dt;else S.chaseT=Math.max(0,(S.chaseT||0)-dt*.5);if(S.chaseT>15){S.chaseT=0;stamp('herd');score(150);banner('Faster than a javelina','+150')}
@@ -581,7 +587,7 @@ function hud(dt){if((toastT-=dt)<=0)$('toast').style.opacity=0;if((bannerT-=dt)<
 /* ================= the map ================= */
 const MAP={open:false,sel:0,c:document.createElement('canvas'),big:null,toggle(v){this.open=v??!this.open;$('map').hidden=!this.open||XR.on;if(this.open){this.draw();sfx.swap();const m=$('map');m.scrollLeft=(S.x-L.X0)/1118*m.scrollWidth-m.clientWidth/2}vrDirty=true},
  base(){const w=1118,h=Math.round(1118*(L.Z1-L.Z0)/(L.X1-L.X0)),k=(L.X1-L.X0)/1118,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),R=W.colorAt,s=L.SUN;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=L.X0+i*k,Z=L.Z0+j*k,y=W.land(X,Z),o=(j*w+i)*4;let r,g,b;const wy=waterY(X,Z);if(wy!==null){const d=clamp((wy-y)/3,0,1);const q=Math.floor(d*3)/3;r=95-52*q;g=176-62*q;b=178-34*q}else{const c=R(X,Z),dx=W.land(X-2,Z)-W.land(X+2,Z),dz=W.land(X,Z-2)-W.land(X,Z+2),l=Math.hypot(dx,4,dz),n=(dx*s[0]+4*s[1]+dz*s[2])/l,k=n<.18?.62:n<.60?.92:1.12;r=c[0]*k;g=c[1]*k;b=c[2]*k}im.data[o]=r;im.data[o+1]=g;im.data[o+2]=b;im.data[o+3]=255}x.putImageData(im,0,0);
-  x.lineCap=x.lineJoin='round';const path=(p,wd,co)=>{x.strokeStyle=co;x.lineWidth=wd;x.beginPath();p.forEach((q,i)=>x[i?'lineTo':'moveTo']((q[0]-L.X0)/k,(q[1]-L.Z0)/k));x.stroke()};for(const r of L.ROADS)path(r.p,8,'#4a4256');for(const r of L.ROADS)path(r.p,4,'#ffd98a');for(const d of L.DECKS)path([d.a,d.b],5,'#4a4256'),path([d.a,d.b],2.4,'#fff3d6');
+  x.lineCap=x.lineJoin='round';const path=(p,wd,co)=>{x.strokeStyle=co;x.lineWidth=wd;x.beginPath();p.forEach((q,i)=>x[i?'lineTo':'moveTo']((q[0]-L.X0)/k,(q[1]-L.Z0)/k));x.stroke()};for(const r of L.ROADS)path(r.p,8,'#4a4256');for(const r of L.ROADS)path(r.p,4,'#ffd98a');for(const d of L.DECKS.filter(d=>d.k!=='dive'))path([d.a,d.b],5,'#4a4256'),path([d.a,d.b],2.4,'#fff3d6');
   for(let i=0;i<620;i++){const q=(i*37)%W.tiles.length,t=W.tiles[q],pr=t.props[(i*13)%Math.max(1,t.props.length)];if(!pr)continue;const kn=W.kindName(pr.k);if(kn==='rock'||kn==='sage')continue;x.fillStyle=kn==='saguaro'?'#4f8a4a':kn==='pine'||kn==='snowfir'?'#3f6a4a':'#6f8a52';const a=(pr.x-L.X0)/k,b=(pr.z-L.Z0)/k;x.beginPath();x.moveTo(a,b-9);x.lineTo(a+4,b+2);x.lineTo(a-4,b+2);x.fill()}return c},
  draw(){this.big=this.big||this.base();const c=this.c,w=c.width=1118,h=c.height=this.big.height+120,x=c.getContext('2d'),H0=this.big.height,k=(L.X1-L.X0)/1118,px=X=>(X-L.X0)/k,pz=Z=>(Z-L.Z0)/k;x.fillStyle='#fbf0d9';x.fillRect(0,0,w,h);x.drawImage(this.big,0,0);const f=(s,wt=800)=>`${wt} ${s}px "National Park",Arial,sans-serif`;
   STAMPS.forEach(s=>{const a=px(s.x),b=pz(s.z);x.fillStyle=has(s.id)?'#d8432b':'rgba(255,248,230,.95)';x.strokeStyle='#4a2f2a';x.lineWidth=2.5;x.beginPath();for(let k=0;k<10;k++){const r=k%2?5:11,t=k*.628-1.57;x.lineTo(a+Math.cos(t)*r,b+Math.sin(t)*r)}x.closePath();x.fill();x.stroke()});

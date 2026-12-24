@@ -90,7 +90,9 @@ const M={
 };
 const NAME={ebike:'eMTB',car:'T-top',truck:'Rock crawler',moto:'E-moto',racer:'Salt racer',dino:'Allosaurus',rc:'RC car',foil:'eFoil',foot:'On foot'};
 const segNear=(x,z)=>{let best=99,dx=1,dz=0,st=0,br=null,bi=0;for(const r of L.ROADS){const p=r.p;if(r.bb===undefined){r.bb=[1e9,-1e9,1e9,-1e9];for(const q of p){r.bb[0]=Math.min(r.bb[0],q[0]);r.bb[1]=Math.max(r.bb[1],q[0]);r.bb[2]=Math.min(r.bb[2],q[1]);r.bb[3]=Math.max(r.bb[3],q[1])}}if(x<r.bb[0]-12||x>r.bb[1]+12||z<r.bb[2]-12||z>r.bb[3]+12)continue;for(let i=1;i<p.length;i++){const d=L.segD(x,z,p[i-1],p[i]);if(d<best){best=d;br=r;bi=i;const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);dx=(p[i][0]-p[i-1][0])/l;dz=(p[i][1]-p[i-1][1])/l;st=r.st||0}}}return{d:best,dx,dz,st,r:br,i:bi}};
-const deckHere=()=>{for(const d of L.DECKS){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-2.4&&d.y(u)>ground(S.x,S.z)+.6)return d}return null};
+/* the platforms come first, so stepping off the road onto one counts */
+const DECKS_=[...L.DECKS].sort((a,b)=>(b.k==='dive')-(a.k==='dive'));
+const deckHere=()=>{for(const d of DECKS_){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-2.4&&d.y(u)>ground(S.x,S.z)+.6)return d}return null};
 /* the ground decides what you ride */
 /* on or beside a wave rock */
 const inPipe=(x,z,m=0)=>L.pipeD(x,z)<m;
@@ -101,11 +103,14 @@ const woke=()=>!!save.st.bones;
 /* some country has its own ride */
 function zoneRide(x,z){const m=S.mode;if(L.saltD(x,z)<(m==='racer'?3:-3))return'racer';if(L.slickD(x,z)<(m==='truck'?5:-3))return'truck';if(L.factD(x,z)<(m==='moto'?7:-5))return'moto';if(woke()&&L.dinoD(x,z)<(m==='dino'?8:-8))return'dino';if(L.gobD(x,z)<(m==='rc'?2.5:-2))return'rc';return'ebike'}
 const nearCamp=(x,z,m=0)=>Math.hypot(x-L.CAMP.x,z-L.CAMP.z+3)<12+m;
-function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='car'?'car':S.mode==='moto'||S.mode==='truck'?S.mode:'ebike';
+/* the edge of a drop into water: you are on your feet, ready to dive. A little wider once you are, so it does not flicker */
+function ledge(x,z,y){if(y<7||W.slopeAt(x,z)>1.3)return false;for(const r of S.mode==='foot'?[4,7,10]:[4,7])for(let a=0;a<8;a++){const w=waterY(x+Math.sin(a*.7854)*r,z+Math.cos(a*.7854)*r);if(w!==null&&y-w>6.5)return true}return false}
+function pick(x,z,y){const dk=deckHere();/* stone arches and diving platforms are for walking out on and jumping off; road bridges are for driving */if(dk)return dk.k!=='road'?'foot':S.mode==='foot'?'car':S.mode==='car'||S.mode==='moto'||S.mode==='truck'?S.mode:'ebike';
  /* on the tarmac you stay in the car, however steep it gets */
  if(S.mode==='car'&&segNear(x,z).d<6.5&&W.waterY(x,z)===null)return'car';
  if(L.nearSlot(x,z)&&y<8)return'foot';
  const w=waterY(x,z);if(w!==null&&y<w+(S.mode==='foil'?4:1.2))return'foil';
+ if(ledge(x,z,y))return'foot';
  if(onCurl(x,z))return'ebike';if(W.topAt(x,z)){const q=zoneRide(x,z);if(q==='truck'?y>30:q!=='moto'||y>24)return'foot'}if(L.gobR(x,z)<(S.mode==='rc'?30:-3))return'rc';if(L.dinoP(x,z)<(S.mode==='ebike'||S.mode==='dino'?7:-1)&&!(S.mode==='car'&&segNear(x,z).d<8))return woke()?'dino':'ebike';
  const zr=zoneRide(x,z);if(inPipe(x,z,3))return zr==='rc'||zr==='racer'?'ebike':zr;
  const sl=W.slopeAt(x,z);if(zr==='truck')return y<30?(S.mode==='foot'?sl<1.6:sl<4)?'truck':'foot':'foot';if(zr==='moto')return y<(S.mode==='foot'?34:42)&&sl<(S.mode==='foot'?1.2:2.4)?'moto':'foot';if(zr==='racer')return'racer';
@@ -173,7 +178,7 @@ $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();doJump()});
 $('bBoost').addEventListener('pointerdown',e=>{e.preventDefault();if(!boostTap())boostHeld=true});for(const n of['pointerup','pointerleave','pointercancel'])$('bBoost').addEventListener(n,()=>boostHeld=false);
 /* ================= movement ================= */
 /* the road reads itself to you: of every road here, take the one that goes where the stick points and does not run out, aim down it, and brake for what is coming */
-const DR={};function roadAhead(head,v){let best=null,bs=1e9;for(const R of L.ROADS){const P=R.p||R,N=P.length;let bi=-1,bd=10,bt=0;for(let i=0;i<N-1;i++){const ax=P[i][0],az=P[i][1],ux=P[i+1][0]-ax,uz=P[i+1][1]-az,l2=ux*ux+uz*uz||1;if(Math.abs(ax-S.x)>30||Math.abs(az-S.z)>30)continue;const t=clamp(((S.x-ax)*ux+(S.z-az)*uz)/l2,0,1),d=Math.hypot(ax+ux*t-S.x,az+uz*t-S.z);if(d<bd){bd=d;bi=i;bt=t}}
+const DR={};function roadAhead(head,v){/* turn in at a diving platform and the car lets you go there */for(const d of L.DECKS)if(d.k==='dive'){const[u,q]=L.deckU(d,S.x,S.z);if(u>-11&&u<3&&Math.abs(q)<5&&S.y>d.H-3&&Math.cos(head-d.yaw)>.6)return null}let best=null,bs=1e9;for(const R of L.ROADS){const P=R.p||R,N=P.length;let bi=-1,bd=10,bt=0;for(let i=0;i<N-1;i++){const ax=P[i][0],az=P[i][1],ux=P[i+1][0]-ax,uz=P[i+1][1]-az,l2=ux*ux+uz*uz||1;if(Math.abs(ax-S.x)>30||Math.abs(az-S.z)>30)continue;const t=clamp(((S.x-ax)*ux+(S.z-az)*uz)/l2,0,1),d=Math.hypot(ax+ux*t-S.x,az+uz*t-S.z);if(d<bd){bd=d;bi=i;bt=t}}
   if(bi<0)continue;const loop=Math.hypot(P[0][0]-P[N-1][0],P[0][1]-P[N-1][1])<4;
   for(const k of[1,-1]){let i=k>0?bi+1:bi,left=6+v*.34,px=P[bi][0]+(P[bi+1][0]-P[bi][0])*bt,pz=P[bi][1]+(P[bi+1][1]-P[bi][1])*bt,run=0,aim=null,dir=null,cap=99;const far=16+v*v/44,hist=[];
    for(let n=0;n<80&&run<far;n++){if(loop)i=(i+N)%N;const q=P[i];if(!q)break;const l=Math.hypot(q[0]-px,q[1]-pz);if(l>.05){const a=Math.atan2(-(q[0]-px),-(q[1]-pz));run+=l;if(!aim&&run>=left){const f=(run-left)/l;aim=[q[0]-(q[0]-px)*f,q[1]-(q[1]-pz)*f]}hist.push([run,a]);while(hist.length>2&&run-hist[0][0]>13)hist.shift();const w=Math.max(9,run-hist[0][0]),th=Math.abs(wrap(a-hist[0][1]));if(th>.12)cap=Math.min(cap,Math.sqrt(Math.max(70,38*w/th)+2*20*Math.max(0,run-w-3)));px=q[0];pz=q[1]}i+=k}
@@ -257,7 +262,7 @@ function unjam(dt,mag,head,px,pz,run,hit){const mv=Math.hypot(S.x-px,S.z-pz);if(
  if(hit&&rise<1.2){const tx=-hit[1],tz=hit[0],k=tx*hx+tz*hz>=0?1:-1;S.yaw=Math.atan2(-tx*k,-tz*k);S.speed=Math.max(S.speed,6);S.slide=[tx*k,tz*k,.45];return true}
  S.yaw=head;S.speed=Math.max(S.speed,7);launch(9.5+Math.min(4,rise*1.4));S.hop=.8;S.cool=.25;sfx.jump();return true}
 const edge=()=>{S.x=clamp(S.x,L.X0+10,L.X1-10);S.z=clamp(S.z,L.Z0+10,L.Z1-10)};
-function auto(){if(S.air||S.climb||S.grind)return;const m=pick(S.x,S.z,S.y);if(m!==S.mode){if(m==='foil')S.fy=S.wv=undefined;setMode(m)}}
+function auto(){if(S.air||S.climb||S.grind)return;const m=pick(S.x,S.z,S.y);if(m!==S.mode){if(m==='foil')S.fy=S.wv=undefined;setMode(m);if(m==='foot'&&deckHere()?.k==='dive')S.speed=Math.min(S.speed,5)}}
 function airStep(dt,mag,dh,top,cfg){S.airT+=dt;const foot=S.mode==='foot';
  if(S.vert){const v=S.vert;v.t+=dt;S.vy-=cfg.g*dt;if(v.c){const q=v.sg||1,dx=(v.c[0]-S.x)*q,dz=(v.c[1]-S.z)*q,d=Math.hypot(dx,dz)||1;v.ux=dx/d;v.uz=dz/d;v.tx=-v.uz;v.tz=v.ux}S.x+=v.tx*v.vt*dt;S.z+=v.tz*v.vt*dt;if(v.c){const dx=S.x-v.c[0],dz=S.z-v.c[1],d=Math.hypot(dx,dz)||1;S.x=v.c[0]+dx/d*v.r;S.z=v.c[1]+dz/d*v.r}if(v.wide){const P=L.SPIPE;if(S.z<P.z0+2&&v.vt*v.tz<0||S.z>P.z1-2&&v.vt*v.tz>0)v.vt*=-.5}S.y+=S.vy*dt;const h=floorAt(S.x,S.z,S.y+1);S.high=Math.max(S.high,S.y-v.y0);
     if(S.y<=(v.free?h:Math.max(h,v.y0-.6))&&S.vy<0){const sp=Math.hypot(S.vy,v.vt);S.air=false;S.y=Math.min(S.y,floorAt(S.x,S.z,S.y+1));S.y=floorAt(S.x-v.ux*.25,S.z-v.uz*.25,S.y+1);S.x-=v.ux*.25;S.z-=v.uz*.25;S.yaw=Math.atan2(-(-v.ux*-S.vy+v.tx*v.vt),-(-v.uz*-S.vy+v.tz*v.vt));S.speed=sp*.99;S.vg=-S.speed*.97;S.psF=-1;S.stick=undefined;land();sfx.land()}return}
@@ -307,7 +312,7 @@ const onColo=u=>{const p=L.COLO[Math.round(u*(L.COLO.length-1))];return[p[0],p[1
 const STAMPS=[
  {id:'rig',t:'4x4: crawl five slickrock classics',h:"Hell's Gate, the Escalator, the Hot Tub, Lion's Back, the big dome",need:'truck',kind:'gem',r:5.5,pts:[[L.GATE4.x+14,L.GATE4.z],[L.STAIR.x+14,L.STAIR.z],[L.TUB.x,L.TUB.z],[392,18],[372,104]]},
  {id:'delicate',t:'Ride under Delicate Arch',h:'It stands on the rim of its own stone bowl',x:166,z:-203},
- {id:'landscape',t:'Cross the top of Landscape Arch',h:'Thin as a ribbon and you can ride it',x:292,z:-206},
+ {id:'landscape',t:'Cross the top of Landscape Arch',h:'Thin as a ribbon. Walk it, or jump off the middle',x:292,z:-206},
  {id:'river',t:'eFoil the Colorado',h:'From Dewey Bridge down to the lake',need:'foil',kind:'gem',r:6.5,pts:[.20,.36,.52,.68,.84].map(onColo)},
  {id:'dive',t:'Cliff dive into the Colorado',h:'Run off the red ledge, no chute',x:L.JUMP.x,z:L.JUMP.z},
  {id:'bones',t:'Dig up six fossils',h:'Put the allosaurus back together',kind:'bone',r:4.5,pts:L.BONES.map(b=>[b[0],b[1]])},
@@ -479,7 +484,7 @@ function hud(dt){if((toastT-=dt)<=0)$('toast').style.opacity=0;if((bannerT-=dt)<
 /* ================= the map ================= */
 const MAP={open:false,sel:0,c:document.createElement('canvas'),big:null,toggle(v){this.open=v??!this.open;$('map').hidden=!this.open||XR.on;if(this.open){this.draw();sfx.swap();const m=$('map');m.scrollLeft=(S.x-L.X0)/1118*m.scrollWidth-m.clientWidth/2}vrDirty=true},
  base(){const w=1118,h=Math.round(1118*(L.Z1-L.Z0)/(L.X1-L.X0)),k=(L.X1-L.X0)/1118,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),R=W.colorAt,s=L.SUN;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=L.X0+i*k,Z=L.Z0+j*k,y=W.land(X,Z),o=(j*w+i)*4;let r,g,b;const wy=waterY(X,Z);if(wy!==null||y<0){const d=clamp((-y)/3,0,1);const q=Math.floor(d*3)/3;r=95-52*q;g=176-62*q;b=178-34*q}else{const c=R(X,Z),dx=W.land(X-2,Z)-W.land(X+2,Z),dz=W.land(X,Z-2)-W.land(X,Z+2),l=Math.hypot(dx,4,dz),n=(dx*s[0]+4*s[1]+dz*s[2])/l,k=n<.18?.62:n<.60?.92:1.12;r=c[0]*k;g=c[1]*k;b=c[2]*k}im.data[o]=r;im.data[o+1]=g;im.data[o+2]=b;im.data[o+3]=255}x.putImageData(im,0,0);
-  x.lineCap=x.lineJoin='round';const path=(p,wd,co)=>{x.strokeStyle=co;x.lineWidth=wd;x.beginPath();p.forEach((q,i)=>x[i?'lineTo':'moveTo']((q[0]-L.X0)/k,(q[1]-L.Z0)/k));x.stroke()};for(const r of L.ROADS)path(r.p,8,'#4a4256');for(const r of L.ROADS)path(r.p,4,'#ffd98a');for(const d of L.DECKS)path([d.a,d.b],5,'#4a4256'),path([d.a,d.b],2.4,'#fff3d6');
+  x.lineCap=x.lineJoin='round';const path=(p,wd,co)=>{x.strokeStyle=co;x.lineWidth=wd;x.beginPath();p.forEach((q,i)=>x[i?'lineTo':'moveTo']((q[0]-L.X0)/k,(q[1]-L.Z0)/k));x.stroke()};for(const r of L.ROADS)path(r.p,8,'#4a4256');for(const r of L.ROADS)path(r.p,4,'#ffd98a');for(const d of L.DECKS.filter(d=>d.k!=='dive'))path([d.a,d.b],5,'#4a4256'),path([d.a,d.b],2.4,'#fff3d6');
   for(let i=0;i<620;i++){const q=(i*37)%W.tiles.length,t=W.tiles[q],pr=t.props[(i*13)%Math.max(1,t.props.length)];if(!pr)continue;x.fillStyle=['hoodoo','goblin'].includes(W.kindName(pr.k))?'#b9532f':'#4f7a52';const a=(pr.x-L.X0)/k,b=(pr.z-L.Z0)/k;x.beginPath();x.moveTo(a,b-9);x.lineTo(a+4,b+2);x.lineTo(a-4,b+2);x.fill()}return c},
  draw(){this.big=this.big||this.base();const c=this.c,w=c.width=1118,h=c.height=this.big.height+120,x=c.getContext('2d'),H0=this.big.height,k=(L.X1-L.X0)/1118,px=X=>(X-L.X0)/k,pz=Z=>(Z-L.Z0)/k;x.fillStyle='#fbf0d9';x.fillRect(0,0,w,h);x.drawImage(this.big,0,0);const f=(s,wt=800)=>`${wt} ${s}px "National Park",Arial,sans-serif`;
   STAMPS.forEach(s=>{const a=px(s.x),b=pz(s.z);x.fillStyle=has(s.id)?'#d8432b':'rgba(255,248,230,.95)';x.strokeStyle='#4a2f2a';x.lineWidth=2.5;x.beginPath();for(let k=0;k<10;k++){const r=k%2?5:11,t=k*.628-1.57;x.lineTo(a+Math.cos(t)*r,b+Math.sin(t)*r)}x.closePath();x.fill();x.stroke()});

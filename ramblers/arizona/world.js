@@ -34,6 +34,8 @@ const lid=(x,z,y)=>{for(const t of TUN){if(Math.abs(x-t.x)>46||Math.abs(z-t.z)>4
 /* bridges */
 for(const d of L.DECKS){d.L=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);d.ya=land(...d.a);d.ye=land(...d.b);
  d.y=u=>{const b=lerp(d.ya,d.ye,clamp(u/d.L,0,1));return b+(d.H-b)*Math.min(sm(0,d.ramp,u),sm(0,d.ramp,d.L-u))};d.yaw=Math.atan2(-(d.b[0]-d.a[0]),-(d.b[1]-d.a[1]))}
+/* a diving platform off each side of every road bridge: planks, walked on, never driven */
+for(const d of L.DECKS.filter(d=>d.k==='road'))for(const s of[-1,1]){const dx=(d.b[0]-d.a[0])/d.L,dz=(d.b[1]-d.a[1])/d.L,wet=u=>[7,10,14].every(v=>L.waterSd(d.a[0]+dx*u-dz*(d.hw+v)*s,d.a[1]+dz*u+dx*(d.hw+v)*s)<-1.5);/* out over the water, as near the middle as it can be */let m=d.L/2;for(let k=0;k<d.L*.28;k++){const u=d.L/2+(k%2?1:-1)*k*.5;if(wet(u)){m=u;break}}if(!wet(m)&&!d.thin)continue;const P=v=>[d.a[0]+dx*m-dz*v*s,d.a[1]+dz*m+dx*v*s],y=d.y(m),e={n:d.n+' platform',k:'dive',of:d,s,m,a:P(d.hw-.1),b:P(d.hw+8),hw:2.5,H:y};e.L=8.1;e.y=()=>y;e.yaw=Math.atan2(-(e.b[0]-e.a[0]),-(e.b[1]-e.a[1]));L.DECKS.push(e)}
 export function deckAt(x,z,y){let best=null;for(const d of L.DECKS){const[u,v]=L.deckU(d,x,z);if(u<0||u>d.L||Math.abs(v)>d.hw)continue;const h=d.y(u);if(y===undefined||y>h-1.4)if(best===null||h>best)best=h}return best}
 export function floorAt(x,z,y){const g=ground(x,z),d=deckAt(x,z,y);if(d!==null&&d>g)return d;if(y!==undefined){const l=lid(x,z,y);if(l!==null)return Math.max(l,g)}return g}
 /* you wade the Narrows, so they do not count as water to float on */
@@ -186,7 +188,7 @@ export function sign(text,x,z,yaw,o={}){signList.push({text,x,z,yaw,...o})}
 /* bare rock that is built rather than baked wears the same paint as the cliffs */
 const wallG=new Geo();
 {const pave=0x57526a,line=0xffcf52,cope=0xf0dcc0,stone=[0xc98a62,0xb87750,0xd69c74],rock=[0xd9804f,0xc4683c,0xe39a66];
- for(const d of L.DECKS){const dx=(d.b[0]-d.a[0])/d.L,dz=(d.b[1]-d.a[1])/d.L,P=(u,v,y)=>[d.a[0]+dx*u-dz*v,y,d.a[1]+dz*u+dx*v],isArch=d.k==='arch',h=d.hw,r=rng(d.a[0]|0);
+ for(const d of L.DECKS){if(d.k==='dive')continue;const dx=(d.b[0]-d.a[0])/d.L,dz=(d.b[1]-d.a[1])/d.L,P=(u,v,y)=>[d.a[0]+dx*u-dz*v,y,d.a[1]+dz*u+dx*v],isArch=d.k==='arch',h=d.hw,r=rng(d.a[0]|0);
   const span=d.span,mid=d.L/2,under=u=>{const t=(u-mid)/span;if(d.thin)return Math.abs(t)<1?d.H-2.2-15*t*t:d.y(u)-3;return Math.abs(t)<1?lerp(-3,d.H-(isArch?2.3:1.7),Math.sqrt(1-t*t)):-3};
   const step=1.8;for(let u=0;u<d.L-.01;u+=step){const e=Math.min(u+step,d.L),y0=d.y(u),y1=d.y(e),g=at(...[P(u,0,0)].map(p=>[p[0],p[2]])[0]);
    if(isArch){const c=rock[(r()*3)|0];g.quad(P(u,h,y0+.03),P(e,h,y1+.03),P(e,-h,y1+.03),P(u,-h,y0+.03),0xe8a878,[0,1,0])}
@@ -197,12 +199,16 @@ const wallG=new Geo();
     const A=P(u,w,b0),B=P(e,w,b1),C=P(e,s*h,y1),D=P(u,s*h,y0),face=(A,B,C,D,col)=>{g.quad(B,A,D,C,col,N);g.quad(A,B,C,D,col,N)};
     if(!isArch)face(A,B,C,D,col);else{const mixP=(p,q,t)=>[lerp(p[0],q[0],t),lerp(p[1],q[1],t),lerp(p[2],q[2],t)],cut=[0,.34+.16*noise(u*.17,s+4),.68+.14*noise(u*.23,s+9),1],bands=[0x9c4a30,0xc4683c,0xe39a66];
      for(let b=0;b<3;b++){const g=wallG,face=(A,B,C,D)=>{g.quad(B,A,D,C,0xc8663c,N);g.quad(A,B,C,D,0xc8663c,N)},n0=cut[b],m0=cut[b+1],next=[0,.34+.16*noise(e*.17,s+4),.68+.14*noise(e*.23,s+9),1];face(mixP(A,D,n0),mixP(B,C,next[b]),mixP(B,C,next[b+1]),mixP(A,D,m0),bands[(b+(u/7|0))%3])}}
-    if(!isArch){const E=P(u,s*(h-.45),y0+.85),F=P(e,s*(h-.45),y1+.85),Q=P(u,s*(h+.05),y0+.85),R2=P(e,s*(h+.05),y1+.85),G=P(u,s*(h-.45),y0),H=P(e,s*(h-.45),y1);
+    if(!isArch&&L.DECKS.some(q=>q.of===d&&q.s===s&&Math.abs((u+e)/2-q.m)<2.8)){/* the gap in the wall by the platform */}else if(!isArch){const E=P(u,s*(h-.45),y0+.85),F=P(e,s*(h-.45),y1+.85),Q=P(u,s*(h+.05),y0+.85),R2=P(e,s*(h+.05),y1+.85),G=P(u,s*(h-.45),y0),H=P(e,s*(h-.45),y1);
      g.quad(D,C,R2,Q,col,N);g.quad(Q,R2,C,D,col,N);g.quad(E,F,R2,Q,cope,[0,1,0]);g.quad(Q,R2,F,E,cope,[0,1,0]);g.quad(G,H,F,E,col,[-N[0],0,-N[2]]);g.quad(E,F,H,G,col,[-N[0],0,-N[2]])}
     else if((u/step|0)%2){const q=P(u+.9,s*(h-.15),y0);g.geo(lump.rock[(u|0)%2],col,q[0],q[1]+.05,q[2],.75,.45,.75)}}
    g.quad(P(u,-h-.6,b0),P(e,-h-.6,b1),P(e,h+.6,b1),P(u,h+.6,b0),isArch?0x8a4a34:0x7a5040,[0,-1,0]);g.quad(P(u,h+.6,b0),P(e,h+.6,b1),P(e,-h-.6,b1),P(u,-h-.6,b0),isArch?0x8a4a34:0x7a5040,[0,-1,0]);
    if(under(u)<0&&y0>4&&!d.thin)for(const v of[-h+1,0,h-1]){const q=P(u+.9,v,0);post(q[0],q[2],1.2,y0-2)}}}
 }
+for(const d of L.DECKS){if(d.k!=='dive')continue;const dx=(d.b[0]-d.a[0])/d.L,dz=(d.b[1]-d.a[1])/d.L,P=(u,v,y)=>[d.a[0]+dx*u-dz*v,d.H+y,d.a[1]+dz*u+dx*v],g=at(P(4,0,0)[0],P(4,0,0)[2]),W1=[0xd9a86a,0xc9925a,0xe2b87c],N=[0,1,0];
+ for(let i=0;i<9;i++){const u=i*.9,e=u+.84,c=i>7?0xd8432b:W1[i%3],q=(A,B,C,D,n)=>{g.quad(A,B,C,D,c,n);g.quad(D,C,B,A,c,n)};g.quad(P(u,2.5,.04),P(e,2.5,.04),P(e,-2.5,.04),P(u,-2.5,.04),c,N);g.quad(P(u,-2.5,.04),P(e,-2.5,.04),P(e,2.5,.04),P(u,2.5,.04),c,N);q(P(u,2.5,-.2),P(e,2.5,-.2),P(e,2.5,.04),P(u,2.5,.04),[-dz,0,dx]);q(P(u,-2.5,-.2),P(e,-2.5,-.2),P(e,-2.5,.04),P(u,-2.5,.04),[dz,0,-dx]);if(i===8)q(P(e,2.5,-.2),P(e,-2.5,-.2),P(e,-2.5,.04),P(e,2.5,.04),[dx,0,dz])}
+ for(const v of[-1.9,1.9]){g.rod(P(-.4,v,-.35),P(8,v,-.35),.16,0x7a4a30,.16,4);g.rod(P(-.4,v,-2.6),P(6.4,v,-.4),.14,0x7a4a30,.14,4)}
+ for(const v of[-2.4,2.4]){for(const u of[.6,3.4,6.2])g.rod(P(u,v,0),P(u,v,1.05),.07,0x7a4a30,.07,5);g.rod(P(.6,v,1.05),P(6.2,v,1.05),.06,0xe8c48c,.06,5)}}
 /* ---------- free-standing arches ---------- */
 const REDS=[0xc4603a,0xd97c4c,0xb9532f,0xe39a66,0xcf6c42];
 const DEL=[[-5.2,-2,2.1],[-5.0,1,1.75],[-4.8,4,1.35],[-4.8,7.2,1.38],[-4.6,10,1.52],[-3.7,12.8,1.62],[-1.9,14.9,1.55],[.2,15.7,1.42],[2.1,15.2,1.35],[3.7,13.5,1.26],[4.5,11.2,1.05],[4.8,9.0,.70],[4.9,7.0,.85],[5.1,4.2,1.05],[5.5,1,1.45],[5.7,-2,1.9]];
@@ -327,4 +333,4 @@ export const rain=(()=>{const n=520,g=new THREE.InstancedBufferGeometry();g.setA
 for(const[t,g]of stillGeo){if(!g.p.length)continue;t.still=new THREE.Mesh(g.build(),builtMat);t.still.matrixAutoUpdate=false;scene.add(t.still)}
 export const stillTris=[...stillGeo.values()].reduce((a,g)=>a+g.tris,0);
 /* tops no bike could reach: walk there */
-export const topAt=tops({H:Hh,W,NX,NZ,X0,Z0,CELL,seeds:[...L.ROADS.map(r=>r.p),...L.TRAILS.map(r=>r.p),...L.DECKS.map(d=>[d.a,d.b])],keep:(x,z)=>L.pipeD(x,z)<4||L.gobR(x,z)<30});
+export const topAt=tops({H:Hh,W,NX,NZ,X0,Z0,CELL,seeds:[...L.ROADS.map(r=>r.p),...L.TRAILS.map(r=>r.p),...L.DECKS.filter(d=>d.k!=='dive').map(d=>[d.a,d.b])],keep:(x,z)=>L.pipeD(x,z)<4||L.gobR(x,z)<30});
