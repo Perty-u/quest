@@ -3,7 +3,7 @@
 window.Revs=(()=>{
  const API='https://api.github.com/repos/Perty-u/quest/commits?per_page=1&path=',KEEP=6e5,memo={};
  /* games that keep their own revision number: show that one, so the two never disagree */
- const HAND={'ship/':['index.html',/class="rev"[^>]*>(Rev \d+)</],'bells/':['js/data.js',/REV\s*=\s*'(Rev \d+)'/]};
+ const HAND={'ship/':['index.html',/class="rev"[^>]*>(Rev \d+)</]};
  const home=new URL('../',document.currentScript.src).pathname;
  const read=k=>{try{return JSON.parse(localStorage.getItem('rev2:'+k))}catch(e){return null}};
  const text=d=>d?(d.label||'Rev '+d.n)+' · updated '+new Date(d.t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
