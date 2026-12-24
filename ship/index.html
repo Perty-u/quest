@@ -51,7 +51,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #more{display:grid;gap:6px;width:100%}#more button{pointer-events:auto;display:grid;grid-template-columns:24px minmax(0,1fr);gap:7px;align-items:center;text-align:left;width:100%;min-height:42px;padding:4px 9px 4px 7px;border-radius:11px;background:var(--panel);border:1px solid var(--line);line-height:1.12}#more button:active{border-color:var(--gold)}#more svg{width:24px;height:24px}#more path{fill:#cfd8dc;stroke:rgba(0,0,0,.5);stroke-width:2}#more small{display:block;font-size:13px;color:var(--gold);font-weight:600}#more span span{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mid{display:flex;flex-direction:column;gap:8px;align-items:flex-start}#mid button{pointer-events:auto}
 .pill{display:flex;align-items:center;gap:9px;min-height:54px;padding:5px 18px 9px 13px;border-radius:14px;font-weight:600;font-size:20px;line-height:1.05;text-align:left;background:linear-gradient(#ffe09a,#f2b23c);color:#2b1808;border:2px solid #fff3cf;box-shadow:inset 0 -5px 0 rgba(110,55,5,.42),0 5px 14px rgba(0,0,0,.45)}.pill:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(110,55,5,.42)}.pill svg{width:28px;height:28px;flex:none}.pill small{display:block;font-size:14px;font-weight:600;opacity:.8}
-#lvl{background:linear-gradient(#fff,#ffe9b4)}
 @media(prefers-reduced-motion:no-preference){#lvl,#dock{animation:bob 1.2s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}}
 .veil{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto;padding:calc(16px + var(--t)) 16px calc(18px + var(--b));background:rgba(5,20,30,.66)}
 #title{justify-content:space-between;background:linear-gradient(rgba(6,26,38,.78),rgba(6,26,38,0) 42%,rgba(6,26,38,0) 55%,rgba(6,26,38,.86))}
@@ -113,7 +112,13 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 @media(max-height:560px){#left{top:calc(72px + var(--t))}}
 #sheet .paper>.gs-row{margin:8px auto;gap:6px}#sheet .gs-row .gs-vr{padding:9px;font-size:19px}#sheet .gs-row .gs-all{padding:6px;font-size:17px}
 #title,#sheet{z-index:2}
-#sheet #home{width:min(340px,calc(100% - 28px));min-height:42px;font-size:18px;margin:8px auto 0;flex:none;background:#2f6a70;color:#fff6da}
+#sheet #resume{width:min(480px,calc(100% - 28px));min-height:62px;font-size:28px;margin:8px auto 0;flex:none}
+#sheet .paper>.gs-row{display:grid;grid-template-columns:1fr 1fr;width:min(480px,calc(100% - 28px));margin:8px auto;gap:6px 8px}#sheet .gs-row .gs-vr,#sheet .gs-row .gs-rev{grid-column:1/-1}
+#sheet .gs-row .gs-all,#sheet .gs-row #home{min-height:0;width:100%;margin:0;padding:7px;font:600 15px/1.2 system-ui,sans-serif;border:0;border-radius:999px;background:#3b2a1c;color:#f6ebcd;box-shadow:none}
+#title .gs-row .gs-all{width:auto;margin:0 auto;padding:8px 22px;font-size:15px;border-width:2px}
+#title #cont{min-height:72px;font-size:30px}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;margin-bottom:12px;padding:14px 16px;border-radius:14px;text-align:left;background:linear-gradient(#ffe48a,#f2a92c);color:#2b1808;border:3px solid #fff6d8;box-shadow:0 0 0 3px #c0452f,0 6px 14px rgba(0,0,0,.35)}.up b{display:block;font:400 30px/1 var(--disp)}.up small{font-size:16px;font-weight:600}.up span:last-child{padding:12px 16px;border-radius:10px;background:#a0341f;color:#fff6da;font-weight:600;font-size:20px}
+#lvl{background:linear-gradient(#ffe99a,#f5a623);border:3px solid #fff;min-height:70px;font-size:26px;box-shadow:0 0 0 4px #c0452f,0 0 26px 6px rgba(255,190,60,.7)}#lvl small{font-size:16px}
 </style></head><body>
 <canvas id="gl" aria-hidden="true"></canvas><canvas id="game" aria-label="Sea view. Drag to steer."></canvas>
 <div id="play" hidden>
@@ -122,10 +127,10 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 <div id="left"><div id="boss" hidden><div id="bn"></div><div class="bar"><i></i></div></div><div id="obj"></div><div id="note" aria-live="polite" hidden><b></b><span></span><div class="bar" hidden><i></i></div></div><div id="more"></div><div id="mid"><button id="lvl" class="pill" hidden>Upgrade ready!</button></div></div>
 <div id="low"><span></span><div id="acts"><button id="dock" class="pill" hidden></button><div><button class="act" id="gale" aria-label="Boost: burst of speed"></button><span id="gl"></span></div><div><button class="act big" id="spec" aria-label="Special weapon" hidden></button><span id="sl"></span></div></div></div>
 </div>
-<div id="title" class="veil"><div><h1>Ship Game</h1><p>Six seas, deep water between them, and a bell that should have stayed down there.</p><small class="rev" hidden>Rev 15</small></div>
-<div class="go"><div class="seg" id="dsel" aria-label="Difficulty for a new voyage"><button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button></div><button class="btn" id="cont" hidden>Continue voyage</button><button class="btn" id="new">Set sail</button><button class="btn alt" id="endless">Endless storm</button><small>Drag or use the left stick to steer. Your cannons aim and fire by themselves.</small></div></div>
+<div id="title" class="veil"><div><h1>Ship Game</h1><p>Six seas, deep water between them, and a bell that should have stayed down there.</p><small class="rev" hidden>Rev 16</small></div>
+<div class="go"><button class="btn" id="cont" hidden>Continue voyage</button><div class="seg" id="dsel" aria-label="Difficulty for a new voyage"><button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button></div><button class="btn" id="new">Set sail</button><button class="btn alt" id="endless">Endless storm</button><small>Drag or use the left stick to steer. Your cannons aim and fire by themselves.</small></div></div>
 <div id="tune" hidden></div>
-<div id="sheet" class="veil" hidden><div class="paper"><header><h2 id="sh"></h2><button class="x" id="shx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs"></div><div id="pane"></div><button class="btn alt" id="home">Home menu</button></div></div>
+<div id="sheet" class="veil" hidden><div class="paper"><header><h2 id="sh"></h2><button class="x" id="shx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs"></div><div id="pane"></div><button class="btn" id="resume">Continue</button><button class="btn alt" id="home">Home menu</button></div></div>
 <div id="pick" class="veil" hidden><div class="box"></div></div>
 <div id="card" hidden></div><div id="won" hidden><b>You won!</b><span>The bell is ringing over the Rift</span></div><div id="win" class="veil" hidden><div class="box"></div></div>
 <script src="three.min.js"></script>
@@ -385,7 +390,7 @@ const hittable=f=>!f.dead&&!f.hid;
 function segNear(f,x,y){let b=hyp(f.x-x,f.y-y)-f.rad;if(f.seg)for(const s of f.seg){const d=hyp(s.x-x,s.y-y)-13;if(d<b)b=d}return b}
 function sideT(side){const c=Math.cos(ship.a),s=Math.sin(ship.a),l=[];for(const f of foes){if(!hittable(f)||f.shield)continue;const dx=f.x-ship.x,dy=f.y-ship.y,d=hyp(dx,dy);if(d>ST.rng+f.rad*.7||d<20)continue;const q=-dx*s+dy*c;if(Math.sign(q)!==side||Math.abs(q)/d<.2)continue;l.push({f,d})}l.sort((a,b)=>a.d-b.d);return l}
 function nearestF(x,y,r){let b=null,bd=r;for(const f of foes){if(!hittable(f)||f.shield)continue;const d=hyp(f.x-x,f.y-y)-f.rad*.6;if(d<bd){bd=d;b=f}}return b}
-function lob(x,y,tx,ty,d){const D=hyp(tx-x,ty-y);balls.push({x0:x,y0:y,x1:tx,y1:ty,t:0,T:.5+D/620,h:24+D*.26,x,y,z:0,d})}
+function lob(x,y,tx,ty,d){const D=hyp(tx-x,ty-y);balls.push({x0:x,y0:y,x1:tx,y1:ty,t:0,T:.5+D/620,h:19+D*.208,x,y,z:0,d})}
 function fire(q){const c=Math.cos(ship.a),s=Math.sin(ship.a),lx=-16+36*(q.k+.5)/q.n,ly=q.side*13,mx=ship.x+c*lx-s*ly,my=ship.y+s*lx+c*ly;let f=q.f;if(!hittable(f)||f.shield){f=nearestF(mx,my,ST.rng+40);if(!f)return}
  const D=hyp(f.x-mx,f.y-my),T=.5+D/620,sp=q.k===0?8:26;lob(mx,my,f.x+(f.vx||0)*T+R(-sp,sp)*.6,f.y+(f.vy||0)*T+R(-sp,sp)*.6,ST.dmg);ship.fl[q.idx]=.14;const nx=-s*q.side,ny=c*q.side;
  for(let i=0;i<3;i++)P(0,mx+nx*6,my+ny*6,nx*R(50,120)+ship.vx*.4+R(-15,15),ny*R(50,120)+ship.vy*.4+R(-15,15),.9,5,20,.55,'236,236,230',1,1.8);P(0,mx+nx*8,my+ny*8,0,0,.12,10,16,.9,'255,200,90',1);ship.vx-=nx*7;ship.vy-=ny*7;if(q.k%3===0)sfx.cannon()}
@@ -400,7 +405,7 @@ function kill(f){f.dead=true;f.smoke=.2;boom(f.x,f.y,clamp(f.rad/26,.7,2.4));sfx
  if(f.tut&&G.tut<2){G.tut=2;drop(f.x,f.y,30)}
  if(boss&&f===boss.e)winBoss();if(f.type==='bturret'&&boss&&!foes.some(x=>x.type==='bturret'&&!x.dead)){boss.e.shield=false;boss.e.t=2;say('The keep is open','',2)}
  hudC=''}
-function land(b){const x=b.x1,y=b.y1;if((b.sk||0)<ST.skips&&!onLand(x,y,0)){const D=hyp(x-b.x0,y-b.y0)||1,d=clamp(D*.45,60,130);balls.push({x0:x,y0:y,x1:x+(x-b.x0)/D*d,y1:y+(y-b.y0)/D*d,t:0,T:.2+d/420,h:9+d*.11,x,y,z:0,d:b.d*.8,sk:(b.sk||0)+1})}onLand(x,y,0)?(dust(x,y),sfx.thud()):(splash(x,y,.8),sfx.splash());for(const f of foes)if(!f.dead&&!f.hid&&segNear(f,x,y)<ST.blast)damage(f,b.d)}
+function land(b){const x=b.x1,y=b.y1;if((b.sk||0)<ST.skips&&!onLand(x,y,0)){const D=hyp(x-b.x0,y-b.y0)||1,d=clamp(D*.45,60,130);balls.push({x0:x,y0:y,x1:x+(x-b.x0)/D*d,y1:y+(y-b.y0)/D*d,t:0,T:.2+d/420,h:7+d*.088,x,y,z:0,d:b.d*.8,sk:(b.sk||0)+1})}onLand(x,y,0)?(dust(x,y),sfx.thud()):(splash(x,y,.8),sfx.splash());for(const f of foes)if(!f.dead&&!f.hid&&segNear(f,x,y)<ST.blast)damage(f,b.d)}
 const LEAD=.8;const arcZ=b=>{const u=clamp(1-b.life/b.L,0,1);return 11*(1-u)+Math.sin(u*PI)*(6+b.L*hyp(b.vx,b.vy)*.04)};
 function eshoot(e,x,y,tx,ty,spd,spread,n,d){if(!/ghost|tormenta|serpent|kraken/.test(e.type)){const q=clamp(hyp(tx-x,ty-y)/spd*LEAD-.35,0,1.4);tx+=ship.vx*q;ty+=ship.vy*q}const b=Math.atan2(ty-y,tx-x);for(let i=0;i<n;i++){const a=b+(n>1?(i-(n-1)/2)*spread:R(-.05,.05));bullets.push({x:x+Math.cos(a)*14,y:y+Math.sin(a)*14,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:4.6,d:(d||6)*e.dm,hi:e.land||e.boss,c:e.type==='ghost'||e.type==='tormenta'?1:e.type==='serpent'||e.type==='kraken'?2:0});const q=bullets[bullets.length-1];if(!q.c)q.life=q.L=clamp(hyp(tx-x,ty-y)+R(-6,14),110,560)/spd}P(0,x+Math.cos(b)*16,y+Math.sin(b)*16,Math.cos(b)*20,Math.sin(b)*20,.5,4,14,.5,'230,230,225',1,2);sfx.enemy()}
 function mort(e,x,y,r,T,d,o){shells.push(Object.assign({x,y,r,t:0,T,d:d*e.dm,x0:e.x,y0:e.y},o))}
@@ -1107,7 +1112,7 @@ let tab='',inPort=-1;
 function openSheet(t){if(!playing())return;stick.id=null;keys.clear();inPort=-1;$('sh').textContent='Captain\'s cabin';if(run)return show([['ship','Ship'],['set','Settings']],t==='set'?t:'ship');show([['chart','Chart'],['quests','Quests'],['ship','Ship'],['journal','Journal'],['log','Log'],['set','Settings']],t||'chart')}
 function enterPort(k){if(!playing())return;stick.id=null;keys.clear();inPort=k;G.port=k;ship.hp=ST.hp;sfx.fan();if(G.tut===2){G.tut=3}const j=G.job;let note=earlyDock(k)+sqDock(k);if(j&&(j.done||(j.k==='cargo'&&j.to===k))){G.gold+=j.pay;xp(15);G.job=null;G.jobN++;if(G.track==='job')G.track='main';note+=`You are paid $${j.pay}.`}$('sh').textContent=PORTS[k][0];show([['yard','Shipyard'],['tavern','Tavern'],['chart','Chart'],['quests','Quests']],note||!sqOpen(k).length||G.tut<4?'yard':'tavern',note||'The hull is patched, free of charge.');save()}
 function show(T,t,note){$('sheet').hidden=false;$('tabs').innerHTML=T.map(x=>`<button data-t="${x[0]}">${x[1]}</button>`).join('');$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{sfx.click();go(b.dataset.t)});go(t,note)}
-function go(t,note){tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const p=$('pane');p.innerHTML=(note?`<p><b>${note}</b></p>`:'')+(inPort>=0&&t!=='chart'?pickBar():'')+PANES[t]();p.scrollTop=0;wire[t]?.(p);const lv=p.querySelector('[data-lv]');if(lv)lv.onclick=()=>openPick();const el=p.querySelector('[data-early]');if(el)el.onclick=()=>{G.ch=null;G.track='main';G.way=null;sfx.click();redo()}}
+function go(t,note){tab=t;$('tabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));const p=$('pane');p.innerHTML=(note?`<p><b>${note}</b></p>`:'')+(boss?'':pickBar())+PANES[t]();p.scrollTop=0;wire[t]?.(p);const lv=p.querySelector('[data-lv]');if(lv)lv.onclick=()=>openPick();const el=p.querySelector('[data-early]');if(el)el.onclick=()=>{G.ch=null;G.track='main';G.way=null;sfx.click();redo()}}
 function redo(n){const s=$('pane').scrollTop;go(tab,n);$('pane').scrollTop=s}
 function closeSheet(){$('sheet').hidden=true;if(inPort>=0){inPort=-1;wash=1.5;if(G.tut===3){G.tut=4;if(G.early===1)say('A letter for Hob\'s Landing','Take it there for $110 and another level',4.5);say('Need upgrades?','Ask for side quests in any tavern. They pay for the shipyard, and each one adds a permanent bonus.',8)}}hudC='';save()}
 $('pane').addEventListener('click',e=>{if(e.target.closest('[data-tv]')){sfx.click();inPort>=0&&go('tavern')}});
@@ -1132,7 +1137,7 @@ const PANES={
   const open=G.maps.filter(i=>!G.dug.includes(i));h+='<h3 id="je">Explore</h3>';h+=open.map(i=>`<div class="it" style="grid-template-columns:104px minmax(0,1fr) auto"><canvas data-tm="${i}" style="width:104px;height:104px"></canvas><div><b>Buried treasure</b><small>${REG[TREAS[i].reg].n}. Match this coastline, then stay close to the X to dig.</small></div>${trk('map'+i)}</div>`).join('');
   const ff=G.forts.filter(x=>x[0]==='F').length;h+=row(ico('star'),`Lost sailors, ${G.crew.length} of ${CREW.length}`,'Rafts with a white flag. Taverns hear rumors of them.')+row(ico('scope'),`Sights of the Reach, ${G.marks.length} of ${MARKS.length}`,'Sail close to anything strange')+row(ico('cannon'),`Silence the forts, ${ff} of ${FORTN}`,'Square keeps with a black flag')+(open.length?'':row(ico('scroll'),`Treasure maps, ${G.dug.length} of ${TREAS.length} dug`,'Taverns sell them, and some float by in bottles'));return h},
  ship(){return`<canvas id="prev"></canvas>${sumRow()}<h3>Special weapon</h3>${G.specs.length?G.specs.map(s=>row(ico(SPEC[s][3]),SPEC[s][0],SPEC[s][1],`<button class="buy" data-spec="${s}" ${G.spec===s?'disabled':''}>${G.spec===s?'Loaded':'Load'}</button>`)).join(''):'<p>The five wreckers each guard one.</p>'}<h3>Skills</h3>${Object.keys(G.perks).length?Object.keys(G.perks).map(k=>row(ico(PERK[k][3]),PERK[k][0],`${PERK[k][1]}<span class="pips">${Array.from({length:PERK[k][4]},(_,i)=>`<i class="${i<G.perks[k]?'f':''}"></i>`).join('')}</span>`)).join(''):'<p>Level up to choose your first.</p>'}<h3>Crew, ${G.crew.length} of ${CREW.length}</h3>${G.crew.map(i=>row(ico('star'),CREW[i][0],`${CREW[i][1][0].toUpperCase()+CREW[i][1].slice(1)}. ${CREW[i][2]}`)).join('')||'<p>Look for rafts with a white flag.</p>'}${sails()}<p style="margin-top:18px"><button class="buy" data-mute="1">${G.mute?'Turn sound on':'Turn sound off'}</button></p>`},
- log(){const f=G.forts.filter(x=>x[0]==='F').length;return`<div class="sum">${[[G.sunk,'Sunk'],[f+'/'+FORTN,'Forts'],[G.dug.length+'/'+TREAS.length,'Treasures'],[G.marks.length+'/'+MARKS.length,'Sights']].map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div><h3>Sights of the Reach</h3>${MARKS.map((m,k)=>G.marks.includes(k)?row(ico('scope'),m[1],m[4]):row(ico('scope').replace('<svg','<svg style="opacity:.3"'),'Not found yet',REG[regionAt(m[2],m[3])].n)).join('')}<h3>Ship Game, rev 15</h3><h3>Sunk so far</h3><p>${Object.keys(G.kills).filter(k=>F[k].n).map(k=>`${F[k].n} ${G.kills[k]}`).join(', ')||'Nothing yet.'}</p>`}};
+ log(){const f=G.forts.filter(x=>x[0]==='F').length;return`<div class="sum">${[[G.sunk,'Sunk'],[f+'/'+FORTN,'Forts'],[G.dug.length+'/'+TREAS.length,'Treasures'],[G.marks.length+'/'+MARKS.length,'Sights']].map(s=>`<div><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')}</div><h3>Sights of the Reach</h3>${MARKS.map((m,k)=>G.marks.includes(k)?row(ico('scope'),m[1],m[4]):row(ico('scope').replace('<svg','<svg style="opacity:.3"'),'Not found yet',REG[regionAt(m[2],m[3])].n)).join('')}<h3>Ship Game, rev 16</h3><h3>Sunk so far</h3><p>${Object.keys(G.kills).filter(k=>F[k].n).map(k=>`${F[k].n} ${G.kills[k]}`).join(', ')||'Nothing yet.'}</p>`}};
 const sails=()=>`<h3>Sail colours</h3><div class="sw">${LIV.map((l,i)=>`<button data-liv="${i}" class="${G.liv===i?'on':''}" ${G.livs.includes(i)?'':'disabled'} aria-label="${l[2]}${G.livs.includes(i)?'':' (locked)'}" style="background:${G.livs.includes(i)?l[0]:'transparent'};color:${G.livs.includes(i)?l[1]:'#7d6241'}">${G.livs.includes(i)?'':'?'}</button>`).join('')}</div>${G.livs.length<LIV.length?'<p style="margin-top:8px">Buried treasure and a full journal hide the rest.</p>':''}`;
 const folk=()=>{const a=SQ.filter(q=>q.port===inPort&&G.sq[q.id]),o=sqOpen(inPort);return a.length||o.length?'<h3>Someone needs help</h3>'+o.map(q=>`<div class="ch now"><div class="h"><div><b>${q.t}</b><small>${q.who}</small></div><button class="buy" data-sq="${q.id}">Help</button></div><p style="margin:8px 0 6px">"${q.ask}"</p><small>Pays <em class="g">$${q.pay}</em>, and you keep: ${q.keep[0].toLowerCase()} (${q.keep[1].toLowerCase()})</small></div>`).join('')+a.map(q=>`<div class="ch"><b>${q.t}</b><small>${q.who} is waiting. ${sqStep(q.id).n}.</small></div>`).join(''):''};
 function rumor(){const o=[];CREW.forEach((c,i)=>{if(!G.crew.includes(i))o.push([hyp(c[3]-ship.x,c[4]-ship.y),'somebody waving from a raft',c[3],c[4]])});MARKS.forEach((m,i)=>{if(!G.marks.includes(i))o.push([hyp(m[2]-ship.x,m[3]-ship.y),'something worth the detour',m[2],m[3]])});if(!o.length)return'"You\'ve seen more of this sea than I have."';o.sort((a,b)=>a[0]-b[0]);const q=o[0],dx=q[2]-ship.x,dy=q[3]-ship.y,D=['east','south-east','south','south-west','west','north-west','north','north-east'][(Math.round(Math.atan2(dy,dx)/(PI/4))+8)%8];return`"Fishermen saw ${q[1]}, ${D} of here. ${q[0]<1200?'Close by':q[0]<2600?'Half a day out':'A long way out'}."`}
@@ -1179,7 +1184,7 @@ let sv=null,sure=false;
 /* the title screen, also reached from the cabin */
 function titleMenu(){sv=load();if(sv&&!(sv.tut>1))sv=null;sure=false;$('cont').hidden=!sv;$('new').textContent=sv?'New voyage':'Set sail';$('new').className=sv?'btn alt':'btn';const b=bestRun();$('endless').textContent=b?`Endless storm. Best: wave ${b.w}, ${clockT(b.t)}`:'Endless storm'}queueMicrotask(titleMenu);
 tap('cont',()=>{run=null;begin(sv)});for(const b of $('dsel').children)b.onclick=()=>{pickDiff=b.dataset.d;for(const q of $('dsel').children)q.classList.toggle('on',q===b)};
-tap('new',()=>{if(sv&&!sure){sure=true;$('new').textContent='This erases your old voyage. Tap again';return}run=null;begin();G.diff=pickDiff;save()});tap('endless',beginRun);tap('home',goHome);
+tap('new',()=>{if(sv&&!sure){sure=true;$('new').textContent='This erases your old voyage. Tap again';return}run=null;begin();G.diff=pickDiff;save()});tap('endless',beginRun);tap('home',goHome);tap('resume',closeSheet);
 function goHome(){save();run=null;ev=null;if(boss)endBoss();foes=[];bullets=[];balls=[];shells=[];mines=[];loot=[];queue=[];parts=[];rollers=[];rings=[];spouts=[];msgs=[];msgT=0;dead=0;wonT=0;later=null;started=false;inPort=-1;stick.id=null;keys.clear();for(const k of['sheet','pick','win','won','tune','play'])$(k).hidden=true;$('title').hidden=false;ship.x=60;ship.y=960;cam.x=-10;cam.y=800;ship.hit=0;wash=0;refreshNear();foes=[];titleMenu()}
 addEventListener('resize',()=>{resize();mapBox=null;if(!$('sheet').hidden)redo()});document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(AC)AC.suspend().catch(()=>{})}else if(started)ac()});addEventListener('pagehide',save);
 resize();ship.x=60;ship.y=960;cam.x=-10;cam.y=800;near.push(...islands.filter(i=>hyp(i.x-ship.x,i.y-ship.y)<1900));
@@ -1331,7 +1336,7 @@ function aground(v){if(v<115||rockT>=time||G.tut<4||harb)return;rockT=time+1;con
 const levelUp=()=>xp(xpNeed()-G.xp);
 function earlyDock(k){if(k===0&&!G.fit&&G.early===1&&!G.yard.hull){G.fit=1;levelUp();const c=price('hull');if(G.gold<c)G.gold=c;return'Welcome in. You gain a level, and there is enough in your purse for a first upgrade.'}
  if(k===1&&G.early===1){G.early=2;G.gold+=110;levelUp();return'The letter is delivered. You are paid $110 and gain a level.'}return''}
-const pickBar=()=>G.pend?`<div class="fol" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center"><div><small>Upgrade ready!</small><b>${G.pend>1?G.pend+' upgrades to choose':'One upgrade to choose'}</b></div><button class="buy" data-lv="1">Choose</button></div>`:'';
+const pickBar=()=>G.pend?`<button class="up" data-lv="1"><span><b>${G.pend>1?G.pend+' upgrades ready!':'Upgrade ready!'}</b><small>Make your ship better</small></span><span>Choose</span></button>`:'';
 /* ===== the naturalist: six creatures and eleven ships to study ===== */
 const BEAST=[
  {n:'Green turtle',where:'The Lantern Isles',at:[-930,1680],r:80,fact:'Females come back to nest near the beach where they hatched, steering partly by the Earth\'s magnetic field.'},
@@ -1403,10 +1408,12 @@ stage.add(tub,hudM,menuM);
 /* the labelled controllers: always up at the near edge, and a card beside each real one when you look */
 const QC=QuestControls(T3,stage,{width:.54,fix:m=>{m.onBeforeCompile=()=>{};m.customProgramCacheKey=()=>'ui';return m}});
 let keyWas='';function drawKeys(){const open=!!veil(),at=docked>=0,k=open?'open':at?'dock':'sea';if(k===keyWas)return;keyWas=k;const t='Choose what you point at',g='Move the table';
- QC.set(open?{left:{menu:'Pause',trigger:t,upper:'Close',grip:g},right:{trigger:t,grip:g}}
-  :{left:{trigger:at?'Dock':'Boost, or choose',stick:'Steer',upper:'Upgrade or cabin',lower:'Dock or chart',grip:g},right:{trigger:at?'Dock':'Boost, or choose',stick:'Up/down: zoom',upper:at?'Dock':'SPECIAL WEAPON',lower:'Dock',grip:g}})}rig.add(decal,stage);
-const hands=[0,1].map(i=>{const c=RND.xr.getController(i);const line=new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(),new T3.Vector3(0,0,-1)]),new T3.LineBasicMaterial({color:0xffe2a0,fog:false,depthTest:false,transparent:true,opacity:.8}));line.material.onBeforeCompile=()=>{};line.material.customProgramCacheKey=()=>'uil';line.renderOrder=40;line.scale.z=.12;
- const tip=new T3.Mesh(new T3.SphereGeometry(.012,12,8),uiMat({color:0xffd25e}));c.add(line,tip);c.userData.line=line;rig.add(c);c.addEventListener('connected',e=>c.userData.src=e.data);c.addEventListener('disconnected',()=>c.userData.src=null);return c});
+ QC.set(open?{left:{menu:'Pause',trigger:t,lower:t,upper:'Close',grip:g},right:{trigger:t,lower:t,grip:g}}
+  :{left:{trigger:at?'Dock':'Boost, or choose',stick:'Steer',upper:'Upgrade or cabin',lower:'Choose, or menu',grip:g},right:{trigger:at?'Dock':'Boost, or choose',stick:'Up/down: zoom',upper:at?'Dock':'SPECIAL WEAPON',lower:'Choose, or dock',grip:g}})}rig.add(decal,stage);
+const hands=[0,1].map(i=>{const c=new T3.Group();c.matrixAutoUpdate=false;c.visible=false;const line=new T3.Line(new T3.BufferGeometry().setFromPoints([new T3.Vector3(),new T3.Vector3(0,0,-1)]),new T3.LineBasicMaterial({color:0xffe2a0,fog:false,depthTest:false,transparent:true,opacity:.8}));line.material.onBeforeCompile=()=>{};line.material.customProgramCacheKey=()=>'uil';line.renderOrder=40;line.scale.z=.12;
+ const tip=new T3.Mesh(new T3.SphereGeometry(.012,12,8),uiMat({color:0xffd25e}));c.add(line,tip);c.userData.line=line;rig.add(c);return c});
+/* slot 0 is always the left hand and slot 1 the right. a controller that sleeps, wakes or swaps is picked up again on the next frame */
+function readHands(ses,frame){const ref=RND.xr.getReferenceSpace();for(let i=0;i<2;i++){const c=hands[i],want=i?'right':'left';let src=null;for(const q of ses.inputSources)if(q.handedness===want&&q.gamepad&&!q.hand)src=q;c.userData.src=src;const p=src&&frame&&frame.getPose(src.targetRaySpace,ref);c.visible=!!p;if(p){c.matrix.fromArray(p.transform.matrix);c.matrix.decompose(c.position,c.quaternion,c.scale)}else if(!src)prev[i?'r':'l']=null}}
 
 /* ---------- menus: whatever the page is showing, redrawn on a board you point at ---------- */
 let hits=[],hover=-1,scroll=0,maxScroll=0,menuKey='',menuT=0;
@@ -1432,7 +1439,8 @@ function icon(svg){let i=icons[svg];if(!i){i=icons[svg]=new Image();i.onload=()=
 /* one column, as on a phone, and only as tall as what is in it */
 const MW=760,MPX=.0007;let menuH=760,menuW=MW,menuK=1;
 function drawMenu(){const v=veil(),x=MC.x;if(!v){menuM.visible=false;menuKey='';hits=[];return}menuM.visible=true;const key=v.id+tab;if(key!==menuKey){menuKey=key;scroll=0}
- const B=[];blocks(v,B);if(v.id==='title')B.push({k:'t',lines:['Point at a button and pull the trigger.']});if(v.id!=='pick')B.push({k:'b',el:VB[0],l:'Centre the table'},{k:'b',el:VB[1],l:'Exit VR'});
+ const B=[];blocks(v,B);if(v.id==='title')B.push({k:'t',lines:['Point at a button and press the trigger or A.']});if(v.id!=='pick')B.push({k:'b',el:VB[0],l:'Centre the table'},{k:'b',el:VB[1],l:'Exit VR'});
+ const take=f=>{const o=B.filter(b=>b.k==='b'&&f(b.el));for(const q of o)B.splice(B.indexOf(q),1);return o},ups=take(e=>e.matches('.up')),big=take(e=>/^(resume|cont|ra|wk)$/.test(e.id)||e.id==='new'&&!sv)[0],small=take(e=>e.id==='home'||e.classList.contains('gs-all')||VB.includes(e)),foot=(big?112:0)+(small.length?62:0);
  x.textBaseline='top';x.textAlign='left';hits=[];
  let top=18,bot=1e9;
  const font=(w,px)=>x.font=w+' '+px+"px 'Barlow Condensed',Arial";
@@ -1440,6 +1448,7 @@ function drawMenu(){const v=veil(),x=MC.x;if(!v){menuM.visible=false;menuKey='';
  const ti=B.findIndex(b=>b.k==='tabs'),ci=B.findIndex(b=>b.k==='b'&&b.el.id==='shx'),head=ti>=0||ci>=0?B.findIndex(b=>b.k==='t'):-1,tabs=ti>=0?B[ti].list:null,close=ci>=0?B[ci].el:null,title=head>=0?B[head].lines.join(' '):'';
  B.splice(0,B.length,...B.filter((b,i)=>i!==head&&i!==ci&&i!==ti));
  if(close||tabs)top=tabs?162:90;
+ const upTop=top;if(ups.length)top+=118;
  /* draws one item inside a column and returns its height */
  const item=(b,bx,y,w,paint,first)=>{let y0=y;
   if(b.k==='t'){b.lines.forEach((line,k)=>{const big=b.h,lead=first&&k===0;font(big||lead?700:500,big?44:lead?36:28);x.fillStyle=big||lead?'#4a2408':'#38260f';for(const l of wrap(x,line,w)){if(paint)x.fillText(l,bx,y);y+=big?50:lead?40:31}});y+=2}
@@ -1465,7 +1474,7 @@ function drawMenu(){const v=veil(),x=MC.x;if(!v){menuM.visible=false;menuKey='';
  const pour=H=>{const cols=[[]];let y=0;U.forEach((u,i)=>{const need=u.h+(u.head&&U[i+1]?U[i+1].h:0);if(y&&y+need>H){cols.push([]);y=0}cols[cols.length-1].push(u);y+=u.h});return cols};
  const total=U.reduce((a,u)=>a+u.h,0);let best=null;
  for(let n=1;n<=6;n++){let lo=Math.max(1,...U.map(u=>u.h)),hi=Math.max(lo,total);while(hi-lo>8){const m=(lo+hi)/2;if(pour(m).length>n)lo=m;else hi=m}
-  const cols=pour(hi),tall=Math.max(0,...cols.map(c=>c.reduce((a,u)=>a+u.h,0))),w=cols.length*MW,h=Math.max(240,Math.ceil(top+tall+26)),k=Math.min(1,2048/w,1536/h);
+  const cols=pour(hi),tall=Math.max(0,...cols.map(c=>c.reduce((a,u)=>a+u.h,0))),w=cols.length*MW,h=Math.max(240,Math.ceil(top+tall+26+foot)),k=Math.min(1,2048/w,1536/h);
   const q=mScale(w,h,k);if(!best||q>best.q*1.03)best={cols,w,h,k,q}}
  menuW=best.w;menuH=best.h;menuK=best.k;maxScroll=scroll=0;
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,2048,1536);x.setTransform(menuK,0,0,menuK,0,0);
@@ -1474,6 +1483,10 @@ function drawMenu(){const v=veil(),x=MC.x;if(!v){menuM.visible=false;menuKey='';
  if(close)btn(close,'Close',menuW-184,18,160,60,false,false);
  if(tabs){const w=Math.min(240,(menuW-40)/tabs.length);tabs.forEach((el,k)=>btn(el,el.textContent,20+k*w+4,90,w-8,62,false,el.classList.contains('on')))}
  best.cols.forEach((col,c)=>{let y=top+4;for(const u of col){u.paint(c*MW,y);y+=u.h}});
+ const loud=(el,l,bx,by,bw,bh,px)=>{const n=hits.length;hits.push({x:bx,y:by,w:bw,h:bh,el});const g=x.createLinearGradient(0,by,0,by+bh);g.addColorStop(0,'#ffe48a');g.addColorStop(1,'#f2a92c');x.fillStyle=g;x.beginPath();x.roundRect(bx,by,bw,bh,20);x.fill();x.strokeStyle=n===hover?'#c0301f':'#a0341f';x.lineWidth=n===hover?12:5;x.stroke();font(700,px);x.fillStyle='#2b1808';x.textAlign='center';x.fillText(l,bx+bw/2,by+bh/2-px*.52);x.textAlign='left'};
+ if(ups.length)loud(ups[0].el,G.pend>1?G.pend+' UPGRADES READY!  Choose':'UPGRADE READY!  Choose',24,upTop+6,menuW-48,100,52);
+ if(big)loud(big.el,big.el.textContent,24,menuH-foot-10,menuW-48,98,56);
+ small.forEach((b,i)=>{const w=Math.min(230,(menuW-48-(small.length-1)*10)/small.length),x0=(menuW-w*small.length-10*(small.length-1))/2;btn(b.el,b.l,x0+i*(w+10),menuH-66,w,50,false,false,'#6b5a42')});
  x.setTransform(1,0,0,1,0,0);
  const ru=menuW*menuK/2048,rv=menuH*menuK/1536;MC.t.repeat.set(ru,rv);MC.t.offset.set(0,1-rv);MC.t.needsUpdate=true;placeMenu()}
 const MHI=1.15,MWI=2.3,mScale=(w,h,k)=>Math.min(1.9*k*MPX,MHI/h,MWI/w);
@@ -1504,30 +1517,30 @@ function drawHud(){const x=HC.x;hudHits=[];x.clearRect(0,0,1024,640);if(!started
  if(boss){font(700,38);x.fillStyle='#ffb08a';x.fillText(($('bn').textContent||'Boss'),28,176);x.fillStyle='#cfe4df';font(500,28);x.fillText('Its health bar floats over it',28,224)}
  else if(cur){const col=cur.way?'#9be58a':'#ffd25e';arrow(x,92,232,62,cur,col);x.fillStyle=col;font(600,28);x.fillText(fit((cur.q||'Following')+(cur.x!=null?'  \u00b7  '+paces(cur):''),540),174,168);x.fillStyle='#fff6dc';font(700,42);let y=204;for(const l of wrap(x,cur.n,540).slice(0,2)){x.fillText(l,174,y);y+=44}}
  x.fillStyle='rgba(246,235,205,.25)';x.fillRect(28,306,968,2);
- let y=320;for(const q of others.slice(0,4)){const on=hudHover===hudHits.length;hudHits.push({x:20,y,w:984,h:62,go:()=>{follow1(q.t);say('Now following',q.n,3)}});x.fillStyle=on?'rgba(255,200,90,.3)':'rgba(246,235,205,.08)';x.beginPath();x.roundRect(20,y,984,60,12);x.fill();if(on){x.strokeStyle='#ffb52e';x.lineWidth=5;x.stroke()}arrow(x,62,y+30,28,q,q.kind==='Main quest'?'#ffd25e':'#8fd6e8');x.fillStyle='#f6ebcd';font(600,32);x.fillText(fit(q.n,690),108,y+4);x.fillStyle='#a9c6c2';font(500,24);x.fillText(q.kind,108,y+39);x.textAlign='right';x.fillText(paces(q),996,y+20);x.textAlign='left';y+=64}
+ let y=320;for(const q of others.slice(0,G.pend&&!boss?2:4)){const on=hudHover===hudHits.length;hudHits.push({x:20,y,w:984,h:62,go:()=>{follow1(q.t);say('Now following',q.n,3)}});x.fillStyle=on?'rgba(255,200,90,.3)':'rgba(246,235,205,.08)';x.beginPath();x.roundRect(20,y,984,60,12);x.fill();if(on){x.strokeStyle='#ffb52e';x.lineWidth=5;x.stroke()}arrow(x,62,y+30,28,q,q.kind==='Main quest'?'#ffd25e':'#8fd6e8');x.fillStyle='#f6ebcd';font(600,32);x.fillText(fit(q.n,690),108,y+4);x.fillStyle='#a9c6c2';font(500,24);x.fillText(q.kind,108,y+39);x.textAlign='right';x.fillText(paces(q),996,y+20);x.textAlign='left';y+=64}
  if(!others.length){x.fillStyle='#a9c6c2';font(500,28);x.fillText('No other quests. People in taverns have them.',28,y+8)}
  /* the same pills as the phone: tap them with the pointer */
  let px=1000;const pill=(label,fill,go)=>{font(700,34);const w=x.measureText(label).width+44,on=hudHover===hudHits.length;px-=w;hudHits.push({x:px,y:570,w,h:60,go});x.fillStyle=fill;x.beginPath();x.roundRect(px,570,w,60,16);x.fill();if(on){x.strokeStyle='#ffb52e';x.lineWidth=7;x.stroke()}x.fillStyle='#3a2415';x.fillText(label,px+22,582);px-=12};
- if(G.pend&&!boss)pill('Upgrade ready!','#ffe9b4',()=>openPick());
+ if(G.pend&&!boss){const n=hudHits.length,on=hudHover===n,k=.5+.5*Math.sin(performance.now()/260);hudHits.push({x:20,y:452,w:984,h:106,go:()=>openPick()});x.shadowColor='#ffb52e';x.shadowBlur=14+26*k;x.fillStyle=on?'#fff0b0':'#ffc23a';x.beginPath();x.roundRect(20,452,984,106,22);x.fill();x.shadowBlur=0;x.strokeStyle=on?'#c0301f':'#fff6da';x.lineWidth=on?10:6;x.stroke();x.fillStyle='#2b1808';font(700,62);x.textAlign='center';x.fillText(G.pend>1?G.pend+' UPGRADES READY!':'UPGRADE READY!',512,474);x.textAlign='left'}
  if(docked>=0)pill('Dock at '+PORTS[docked][0],'#f1e3b8',()=>enterPort(docked));pill('Menu','#f1e3b8',()=>openSheet('chart'));
  const note=txt('note');if(note){x.fillStyle='#fff3cf';font(600,26);let ny=574;for(const l of wrap(x,note.replace('Drag to steer','Left stick to steer'),Math.max(240,px-36)).slice(0,2)){x.fillText(l,28,ny);ny+=29}}
  const keep=ctx,mb=mapBox;ctx=x;mapBox=[746,14,250];try{mini()}finally{ctx=keep;mapBox=mb}HC.t.needsUpdate=true}
 
 /* ---------- controls ---------- */
 const prev={},grab={};
-function controls(dt){const ses=RND.xr.getSession();if(!ses)return;const open=!!veil();XR.stick=[0,0];hover=-1;let hh=-1;
+function controls(dt,frame){const ses=RND.xr.getSession();if(!ses)return;readHands(ses,frame);const open=!!veil();XR.stick=[0,0];hover=-1;let hh=-1;
  rig.updateMatrixWorld(true);
- hands.forEach(c=>{const s=c.userData.src;c.userData.line.scale.z=.12;c.userData.aim=null;if(!s||!started&&!open)return;const o=new T3.Vector3().setFromMatrixPosition(c.matrixWorld),d=new T3.Vector3(0,0,-1).transformDirection(c.matrixWorld),ray=new T3.Raycaster(o,d,0,1e5),h=ray.intersectObject(open?menuM:hudM)[0];if(!h)return;c.userData.line.scale.z=h.distance/rig.scale.x;
+ hands.forEach(c=>{const s=c.userData.src;c.userData.line.scale.z=.12;c.userData.aim=null;if(!s||!c.visible||!started&&!open)return;const o=new T3.Vector3().setFromMatrixPosition(c.matrixWorld),d=new T3.Vector3(0,0,-1).transformDirection(c.matrixWorld),ray=new T3.Raycaster(o,d,0,1e5),h=ray.intersectObject(open?menuM:hudM)[0];if(!h)return;c.userData.line.scale.z=h.distance/rig.scale.x;
   const px=h.uv.x*(open?menuW:1024),py=(1-h.uv.y)*(open?menuH:640),n=(open?hits:hudHits).findIndex(r=>px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h);if(n>=0){if(open)hover=n;else hh=n;c.userData.aim={n,px,py}}});
  if(hh!==hudHover){hudHover=hh;hudNext=0}
- for(let i=0;i<hands.length;i++){const c=hands[i],s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const hand=s.handedness==='left'?'l':'r',was=prev[hand]||[],now=g.buttons.map(b=>b.pressed),hit=k=>now[k]&&!was[k],ax=g.axes[2]||0,ay=g.axes[3]||0;
-  if(hit(0)){ac();const a=c.userData.aim;if(open){if(a){hover=a.n;press(a.px,a.py)}}else if(a&&hudHits[a.n]){hudHits[a.n].go();hudNext=0}else if(playing())gale()}
-  if(now[1]){const p=c.position;if(grab[hand])XR.T.add(p.clone().sub(grab[hand]));grab[hand]=p.clone()}else grab[hand]=null;
+ for(let i=0;i<hands.length;i++){const c=hands[i],s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const hand=s.handedness==='left'?'l':'r',was=prev[hand]||[],now=g.buttons.map(b=>b.pressed),hit=k=>now[k]&&!was[k],ax=g.axes.length>3?g.axes[2]:g.axes[0]||0,ay=g.axes.length>3?g.axes[3]:g.axes[1]||0;let used=0;
+  if(hit(0)||hit(4)){ac();const a=c.userData.aim;/* trigger, A and X all choose what you point at */if(open){if(a){used=1;hover=a.n;press(a.px,a.py)}}else if(a&&hudHits[a.n]){used=1;hudHits[a.n].go();hudNext=0}else if(hit(0)&&playing())gale()}
+  if(now[1]&&c.visible){const p=c.position;if(grab[hand])XR.T.add(p.clone().sub(grab[hand]));grab[hand]=p.clone()}else grab[hand]=null;
   if(hand==='l'){if(Math.hypot(ax,ay)>.18)XR.stick=[ax,ay];
-   if(hit(4)){if(!$('sheet').hidden)closeSheet();else if(playing())openSheet('chart')}
+   if(hit(4)&&!used){if(!$('sheet').hidden)closeSheet();else if(playing())openSheet('chart')}
    if(hit(5)){if(!$('sheet').hidden)closeSheet();else if(!$('pick').hidden)$('pick').hidden=true;else if(playing())G.pend&&!boss?openPick():openSheet('chart')}}
-  else{if(hit(4)&&playing()&&docked>=0)enterPort(docked);if(hit(5)&&playing())special();
-   if(!open){if(Math.abs(ay)>.5)XR.R=clamp(XR.R-Math.sign(ay)*(Math.abs(ay)-.5)*.6*dt,.35,1.4);else if(prev.z)keepT();prev.z=Math.abs(ay)>.5}}
+  else{if(!hands[0].userData.src&&Math.hypot(ax,ay)>.18)XR.stick=[ax,ay];if(hit(4)&&!used&&playing()&&docked>=0)enterPort(docked);if(hit(5)&&playing())special();
+   if(!open&&hands[0].userData.src){if(Math.abs(ay)>.5)XR.R=clamp(XR.R-Math.sign(ay)*(Math.abs(ay)-.5)*.6*dt,.35,1.4);else if(prev.z)keepT();prev.z=Math.abs(ay)>.5}}
   prev[hand]=now}}
 function steerXR(){const[sx,sy]=XR.stick;if(!sx&&!sy)return[0,0];const m=RND.xr.getCamera().matrixWorld.elements;let fx=-m[8]+m[4],fz=-m[10]+m[6];const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;let x=-fz*sx+fx*-sy,y=fx*sx+fz*-sy;const q=Math.hypot(x,y);if(q>1){x/=q;y/=q}return[x,y]}
 
@@ -1546,15 +1559,15 @@ function frameRig(){const u=SPAN/XR.R,T=XR.T;/* tilt: the far side of the table 
  QC.panel.position.set(-XR.R-.34,.3,-.1);QC.panel.scale.setScalar(.8);QC.panel.rotation.set(0,.85,0)}
 
 let xrLast=0;const noCull=o=>{o.frustumCulled=false};
-function xrFrame(now,frame){const dt=Math.min(.05,Math.max(0,(now-xrLast)/1000)||.014);xrLast=now;if(!XR.placed)place(frame);
- frameRig();controls(dt);tick(dt);frameRig();rig.updateMatrixWorld(true);QC.update(RND.xr.getCamera(),hands.filter(c=>c.userData.src).map(c=>({hand:c.userData.src.handedness,obj:c})));
+let xrSlow=0,xrStep=0;function xrFrame(now,frame){const gap=now-xrLast;if(gap<200){xrSlow=lerp(xrSlow,gap,.02);if(xrSlow>17&&xrStep<2&&playing()){xrSlow=12;if(!xrStep++)sun.castShadow=false;else RND.xr.setFoveation(1)}}const dt=Math.min(.05,Math.max(0,(now-xrLast)/1000)||.014);xrLast=now;if(!XR.placed)place(frame);
+ frameRig();controls(dt,frame);tick(dt);frameRig();rig.updateMatrixWorld(true);QC.update(RND.xr.getCamera(),hands.filter(c=>c.userData.src).map(c=>({hand:c.userData.src.handedness,obj:c})));
  if((menuT-=dt)<=0){menuT=.12;drawMenu()}else if(!veil()){menuM.visible=false;hits=[]}
  if((hudNext-=dt)<=0){hudNext=.12;drawHud();drawKeys()}
  /* three's stereo culling breaks when the camera rig is scaled up, so turn it off */
  scene.traverse(noCull);ctx=DC.x;W=H=1024;DPR=1;render();if(frameN&1)DC.t.needsUpdate=true}
 
 let flat=null;
-async function enterXR(mode){ac();try{const ses=await navigator.xr.requestSession(mode,{requiredFeatures:['local-floor'],optionalFeatures:['hand-tracking']});
+async function enterXR(mode){ac();try{const ses=await navigator.xr.requestSession(mode,{requiredFeatures:['local-floor'],optionalFeatures:[]});
  flat={W,H,DPR,ctx,near:camera.near,far:camera.far,bg:scene.background};
  XR.on=true;XR.ar=mode==='immersive-ar';centre();camera.near=.05;camera.far=4e4;camera.updateProjectionMatrix();if(XR.ar){scene.background=null;RND.setClearColor(0,0)}
  scene.add(rig);rig.add(camera);
@@ -1563,10 +1576,10 @@ async function enterXR(mode){ac();try{const ses=await navigator.xr.requestSessio
 const xrBar=document.createElement('div');xrBar.style.cssText='position:fixed;z-index:99;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;pointer-events:none';
 const xrMsg=document.createElement('small');xrMsg.style.cssText='width:100%;text-align:center;color:#fff';document.body.appendChild(xrBar);
 if(navigator.xr)for(const[mode,label]of[['immersive-ar','Play in your room'],['immersive-vr','Play in VR']])navigator.xr.isSessionSupported(mode).then(ok=>{if(!ok)return;const b=document.createElement('button');b.className='btn';b.textContent=label;b.style.cssText='pointer-events:auto;width:auto;min-height:0;padding:7px 12px;font-size:15px;order:'+(mode==='immersive-ar'?0:1);b.onclick=()=>enterXR(mode);if(mode==='immersive-vr'){b.id='xrvr';b.style.display='none'}xrBar.append(b,xrMsg)}).catch(()=>{});
-for(const el of[document.querySelector('#title .go'),document.querySelector('#sheet .paper')])GameShell.row(el,()=>$('xrvr'));
+for(const el of[document.querySelector('#title .go'),document.querySelector('#sheet .paper')]){const q=GameShell.row(el,()=>$('xrvr'));if(el.className==='paper')q.insertBefore($('home'),q.querySelector('.gs-all'))}
 GameShell.onMenuButton(()=>{if(!$('sheet').hidden)closeSheet();else if(playing())openSheet('chart')});
 GameShell.onVRExit(()=>setTimeout(()=>{if(playing())openSheet('chart')},150));
-window.__xr={HC,MC,QC,hud:()=>hudHits,storm:()=>storm,hudM,XR,enterXR,rig,hits:()=>hits,menuM,hands};
+window.__xr={HC,MC,QC,hud:()=>hudHits,storm:()=>storm,hudM,XR,enterXR,rig,hits:()=>hits,dim:()=>[menuW,menuH],menuM,hands};
 Pad.game({help:'Left stick: sail · A: dock · RT or LT: gust · B or X: special · Y: upgrade · Start: captain\'s cabin',
  menu:()=>[...document.querySelectorAll('.veil')].filter(v=>!v.hidden&&v.getClientRects().length).pop()||null,
  back(){if(!$('sheet').hidden){closeSheet();return true}if(!$('pick').hidden){$('pick').hidden=true;return true}return true},
