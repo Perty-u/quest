@@ -9,12 +9,16 @@ const TIPS={
  truck:['Easy on the stick over ledges'],rover:['Low gravity: long jumps'],rc:['Ride up a curved wall: you fly, turn and drop back in'],moto:['Full stick and Boost for the dunes'],racer:['Point it straight and hold the trigger'],dino:['He goes where you point'],
  sled:['Any lip will throw you'],ski:['Point downhill and tuck'],foil:['Jump off the back of a swell'],efoil:['Jump off the back of a swell'],wing:['Jump off the back of a swell'],kite:['Jump, then trigger for a megaloop'],jet:['Hit the drops fast'],jetski:['Hit the ramps fast'],raft:['Keep her pointed down the rapids'],
  ferry:['Pull up beside a pier to dock'],yacht:['Take the big swells head on'],pontoon:['She floats, she flips'],swan:['Pedal gently'],skate:['Pump the walls, no need to push'],tech:['Sail across the wind'],
+ airboat:['It slides: turn early, then power out'],ride:['Boost on the way up. Jump at the top'],rocket:['Wait until you are properly high'],
  heli:['Let go of everything and it hovers'],balloon:['The wind changes as you climb'],train:['Lean in the air to switch track']};
 window.RideMap=(m,s={})=>{
  const l={stick:'Steer and go',trigger:'Boost',upper:s.y||'Next stamp',lower:'Menu'},r={stick:'Turn view, zoom',trigger:'Boost',lower:'Jump, then tricks'};let key=m,title=s.name||'';
  if(s.climb){key='climb';title='Climbing';l.stick='Shuffle';delete l.trigger;delete r.trigger;r.lower='Leap up';r.upper='Let go'}
  else if(s.glide){key='glide';title='Parachute';l.stick='Steer';l.trigger=r.trigger='Dive';r.upper='Cut the chute';delete r.lower}
  else if(m==='heli'){l.stick=s.fpv?'Turn, fly forward':'Fly';l.trigger=r.trigger='Up';l.grip=r.grip='Down';r.lower='Jump out'}
+ else if(m==='ride'){delete l.stick;l.trigger=r.trigger='Faster';r.lower='Jump out'}
+ else if(m==='rocket'){delete l.stick;delete l.trigger;delete r.trigger;r.lower='Jump out'}
+ else if(m==='airboat'){l.trigger=r.trigger='Full throttle'}
  else if(m==='balloon'){l.stick='Blow along';l.trigger=r.trigger='Burner';l.grip=r.grip='Sink';r.lower='Jump out'}
  else if(m==='foot'){r.lower='Jump';r.upper='Chute, in the air'}
  else if(m==='ski'){l.trigger=r.trigger='Tuck'}
@@ -70,7 +74,7 @@ window.CraftButton=o=>{const say=SideButton('craftB','<path d="M3 17c1.6 1.4 3.2
 /* can(): what is flying, if anything */
 window.FirstPerson=(T,o)=>{const S=o.S;
  const say=SideButton('fpvB','<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',()=>o.only?o.toggle():api.toggle());
- const button=(k,on)=>k?say(on?'Outside view':'First person',on?'Drag to look round':k==='heli'?'See it from the cockpit':k==='balloon'?'See it from the basket':'See it from the harness',on):say('');
+ const button=(k,on)=>k?say(on?'Outside view':'First person',on?'Drag to look round':k==='heli'?'See it from the cockpit':k==='balloon'?'See it from the basket':k==='ride'||k==='rocket'?'See it from your seat':'See it from the harness',on):say('');
  if(o.only)return{toggle:o.toggle,step(){button(o.can(),!!S.fpv)}};
  let on=false,want=false,was='',look={y:0,p:0,t:9},lastYaw=0,pitch0=0,em='',h0=[0,1.6,0],f0=0,off=0;const q=new T.Quaternion(),qy=new T.Quaternion(),e=new T.Euler();
  const EYE=Object.assign({heli:[0,2.46,-.52],glide:[0,1.70,-.16],balloon:[0,2.05,0]},o.eye);
