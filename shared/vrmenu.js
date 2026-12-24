@@ -26,6 +26,7 @@ window.VRMenu=(T,renderer,o)=>{
  function show(v){if(v===open)return;open=v;hover=-1;if(v){list=items();drawn='';draw();window.Revs&&window.Revs.load().then(()=>open&&draw())}audio(!v);
   /* whatever is being held right now must be let go before the game hears it again */
   const s=renderer.xr.getSession();if(s)for(const i of s.inputSources)waiting.add(i)}
+ function toggle(){if(!open&&o.busy&&o.busy())o.back();else show(!open)}
  function pick(n){const it=list[n];if(!it)return;if(it.close){show(false);it.run()}else{audio(1);it.run();list=items();draw()}}
  /* where each controller points, met with a flat panel: both are in the headset's reference space */
  const q=new T.Quaternion(),p=new T.Vector3(),d=new T.Vector3(),iq=new T.Quaternion(),lo=new T.Vector3(),ld=new T.Vector3();
@@ -35,17 +36,17 @@ window.VRMenu=(T,renderer,o)=>{
    if(yaw===null){yaw=face;pitchY=hy}let gap=face-yaw;gap-=Math.round(gap/(Math.PI*2))*Math.PI*2;
    if(!open){if(Math.abs(gap)>1)yaw=face;pitchY=hy;const r=.78;pill.mesh.position.set(hx-Math.sin(yaw)*r,pitchY-.5,hz-Math.cos(yaw)*r);pill.mesh.rotation.set(-.55,yaw,0,'YXZ')}
    else if(!panel.mesh.visible){yaw=face;panel.mesh.position.set(hx-Math.sin(yaw)*1,hy-.12,hz-Math.cos(yaw)*1);panel.mesh.rotation.set(-.1,yaw,0,'YXZ')}}
-  panel.mesh.visible=open;pill.mesh.visible=!open;
+  panel.mesh.visible=open;const busy=!open&&!!(o.busy&&o.busy());pill.mesh.visible=!open&&!busy;
   let n=0,newHover=-1,hot=false;over.clear();
   for(const src of ses.inputSources){const i=n++;if(i>1)break;const pose=frame.getPose(src.targetRaySpace,space),g=rawPad(src);let hit=null;
    if(pose){const t=pose.transform;p.set(t.position.x,t.position.y,t.position.z);q.set(t.orientation.x,t.orientation.y,t.orientation.z,t.orientation.w);d.set(0,0,-1).applyQuaternion(q);
-    const m=meet(open?panel.mesh:pill.mesh);
+    const m=busy?null:meet(open?panel.mesh:pill.mesh);
     if(m){if(open){const px=m.u/PX+W/2,py=H/2-m.v/PX,h=hits.find(h=>px>=h.x&&px<=h.x+h.w&&py>=h.y&&py<=h.y+h.h);if(h){newHover=h.i;hit=m}else if(Math.abs(m.u)<W*PX/2&&Math.abs(m.v)<H*PX/2)hit=m}
      else if(Math.abs(m.u)<130*PX&&Math.abs(m.v)<48*PX){hot=true;hit=m;over.add(src)}}
     rays[i].visible=open||!!hit;rays[i].position.copy(p);rays[i].quaternion.copy(q);rays[i].scale.z=hit?hit.t:.3;dots[i].visible=!!hit;if(hit)dots[i].position.copy(d).multiplyScalar(hit.t).add(p)}else rays[i].visible=dots[i].visible=false;
    const now=g?g.buttons.map(b=>b.pressed):[],was=prev.get(src)||now;prev.set(src,now);const press=k=>now[k]&&!was[k];
-   if(src.handedness==='left'&&press(7)){show(!open);continue}
-   if(press(0)){if(open){if(newHover>=0){const k=newHover;pick(k);return}}else if(over.has(src)){show(true);return}}
+   if(src.handedness==='left'&&press(7)){toggle();continue}
+   if(press(0)||(src.handedness==='right'&&press(4))){if(open){if(newHover>=0){const k=newHover;pick(k);return}}else if(over.has(src)){show(true);return}}
    if(open&&(press(5)||(src.handedness==='left'&&press(4)))){show(false);return}
    if(!open&&waiting.has(src)&&!now.some(Boolean))waiting.delete(src)}
   for(;n<2;n++)rays[n].visible=dots[n].visible=false;
@@ -65,7 +66,7 @@ window.VRMenu=(T,renderer,o)=>{
   for(const n of['selectstart','select','squeezestart','squeeze'])s.addEventListener(n,hush);
   s.addEventListener('inputsourceschange',e=>e.added.forEach(guard));[...s.inputSources].forEach(guard);
   s.addEventListener('end',()=>{if(open){open=false;audio(1)}over.clear();waiting.clear();all.forEach(m=>m.visible=false)});window.Revs&&window.Revs.load()});
- window.GameShell.onMenuButton(()=>show(!open));
+ window.GameShell.onMenuButton(toggle);
  const render=renderer.render.bind(renderer);
  renderer.render=(s,c)=>{if(s.isScene&&c.isPerspectiveCamera){scene=s;cam=c;
    if(renderer.xr.isPresenting){const home=c.parent||s;for(const m of all)if(m.parent!==home)home.add(m)}else for(const m of all)m.visible=false}
@@ -73,5 +74,5 @@ window.VRMenu=(T,renderer,o)=>{
  const loop=renderer.setAnimationLoop.bind(renderer);
  renderer.setAnimationLoop=fn=>{game=fn;loop(fn&&((now,frame)=>{if(renderer.xr.isPresenting){step(frame);if(open){if(scene)renderer.render(scene,cam);return}}game(now,frame)}))};
  drawPill();
- return{get open(){return open},show,pick,list:()=>list,hits:()=>hits,panel:panel.mesh,pill:pill.mesh}
+ return{get open(){return open},show,toggle,pick,list:()=>list,hits:()=>hits,panel:panel.mesh,pill:pill.mesh}
 };

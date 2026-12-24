@@ -1420,7 +1420,7 @@ function controls(dt){const ses=RND.xr.getSession();if(!ses)return;const open=!!
   if(hit(0)){ac();const a=c.userData.aim;if(open){if(a){hover=a.n;press(a.px,a.py)}}else if(a&&hudHits[a.n]){hudHits[a.n].go();hudNext=0}else if(playing())gale()}
   if(now[1]){const p=c.position;if(grab[hand])XR.T.add(p.clone().sub(grab[hand]));grab[hand]=p.clone()}else grab[hand]=null;
   if(hand==='l'){if(Math.hypot(ax,ay)>.18)XR.stick=[ax,ay];
-   if(hit(4)){if(!$('sheet').hidden)closeSheet();else if(playing())docked>=0?enterPort(docked):openSheet('chart')}
+   if(hit(4)){if(!$('sheet').hidden)closeSheet();else if(playing())openSheet('chart')}
    if(hit(5)){if(!$('sheet').hidden)closeSheet();else if(!$('pick').hidden)$('pick').hidden=true;else if(playing())G.pend&&!boss?openPick():openSheet('chart')}}
   else{if(hit(4)&&playing()&&docked>=0)enterPort(docked);if(hit(5)&&playing())special();
    if(!open){if(Math.abs(ay)>.5)XR.R=clamp(XR.R-Math.sign(ay)*(Math.abs(ay)-.5)*.6*dt,.35,1.4);else if(prev.z)keepT();prev.z=Math.abs(ay)>.5}}
