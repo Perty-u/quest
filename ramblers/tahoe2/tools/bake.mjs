@@ -118,6 +118,8 @@ each((i,x,z)=>{for(const d of L.DECKS)for(const e of d.k==='pier'?[d.a]:[d.a,d.b
 /* cabins sit on level ground */
 for(const[cx,cz,w,d]of[...L.CABINS,...L.TOWERS]){const f=at(cx,cz);each2(cx,cz,Math.max(w,d)*.5+7,(i,x,z)=>{const q=Math.max(Math.abs(x-cx)-w/2,Math.abs(z-cz)-d/2);if(q<6&&roadD[i]>6&&wat[i]>1)h[i]=lerp(f,h[i],sm(1.5,6,q))})}
 function each2(cx,cz,R,f){for(let j=clamp(((cz-R-Z0)/CELL)|0,0,NZ);j<=clamp(((cz+R-Z0)/CELL)|0,0,NZ);j++)for(let i=clamp(((cx-R-X0)/CELL)|0,0,NX);i<=clamp(((cx+R-X0)/CELL)|0,0,NX);i++)f(j*W+i,X0+i*CELL,Z0+j*CELL)}
+/* the quarter pipes round the RC ground */
+each((i,x,z)=>{h[i]=L.RCP.on(x,z,h[i])});
 plug(h,W,i=>wat[i]<5||L.bowlD(px(i),pz(i))<4||L.kivaD(px(i),pz(i))<4||Math.hypot(px(i)-L.BOWL4.x,pz(i)-L.BOWL4.z)<L.BOWL4.r+3,110,1.5);
 /* nothing may dip under the lake's level where it is meant to be dry */
 each((i,x,z)=>{if(wat[i]>1.5&&h[i]<.45)h[i]=.45});
@@ -128,7 +130,7 @@ const SL=Math.hypot(SUN[0],SUN[2]),sunTan=SUN[1]/SL,sx=SUN[0]/SL,sz=SUN[2]/SL;
 /* ---------- what grows and lies where ---------- */
 const ix=(x,z)=>clamp(Math.round((x-X0)/CELL),0,NX)+W*clamp(Math.round((z-Z0)/CELL),0,NZ);
 const deckD=(x,z)=>{let d=99;for(const k of L.DECKS)d=Math.min(d,segD(x,z,k.a,k.b)-k.hw);return d};
-const clear=(x,z,m)=>{const i=ix(x,z);return roadD[i]<m+4||trD[i]<m||deckD(x,z)<m+1.5||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.iceD(x,z)<2||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<8)||Math.hypot(x-L.HOME.x,z-L.HOME.z)<13||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||Math.hypot(x-L.TARGET2.x,z-L.TARGET2.z)<14||Math.abs(x-L.LEDGE.x)<14&&z>L.LEDGE.z-4&&z<L.LEDGE.z+22||[...L.CABINS,...L.TOWERS].some(c=>Math.abs(x-c[0])<c[2]/2+2.6&&Math.abs(z-c[1])<c[3]/2+2.6)||(L.rimAt(x,z)[0]<L.RIM.foot-2&&L.rimAt(x,z)[0]>L.RIM.lip-3&&edgeIn(x,z)<90)||L.kivaD(x,z)<0&&z<-68};
+const clear=(x,z,m)=>{const i=ix(x,z);return L.RCP.D(x,z)<2||roadD[i]<m+4||trD[i]<m||deckD(x,z)<m+1.5||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.iceD(x,z)<2||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<8)||Math.hypot(x-L.HOME.x,z-L.HOME.z)<13||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||Math.hypot(x-L.TARGET2.x,z-L.TARGET2.z)<14||Math.abs(x-L.LEDGE.x)<14&&z>L.LEDGE.z-4&&z<L.LEDGE.z+22||[...L.CABINS,...L.TOWERS].some(c=>Math.abs(x-c[0])<c[2]/2+2.6&&Math.abs(z-c[1])<c[3]/2+2.6)||(L.rimAt(x,z)[0]<L.RIM.foot-2&&L.rimAt(x,z)[0]>L.RIM.lip-3&&edgeIn(x,z)<90)||L.kivaD(x,z)<0&&z<-68};
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};const R=rng(77);
 /* open country: the wet meadows, the marsh, Hope Valley, the burn on the back of Angora */
 const meadow=(x,z)=>{const d=L.truckeeSd(x,z),n=noise(x*.03,z*.03);let m=sm(44,24,d+(n-.5)*22);m=Math.max(m,sm(50,30,Math.hypot((x-108)*.8,z-46)+(n-.5)*18));m=Math.max(m,sm(12,-4,Math.max(104-x,x-222,-112-z,z+58)));m=Math.max(m,L.hopeK(x,z)*sm(210,232,z)*.9);m=Math.max(m,sm(20,6,L.taylorSd(x,z)+(n-.5)*10));m=Math.max(m,sm(8,-6,Math.max(L.KIVA.x0-x,x-L.KIVA.x1,-100-z,z-L.KIVA.z1)));return m};
@@ -169,6 +171,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  {const q=edgeIn(x,z),Rm=L.RIM;if(q<Rm.foot-4&&q>Rm.lip-4&&wat[i]>10){const k=sm(Rm.foot-4,Rm.foot-12,q)*sm(Rm.lip-4,Rm.lip-1,q);c=mix(c,mix(K.gran,K.warm,n2),k*.5);g*=1-k*.6;if(k>.6)t=7}}
  /* Hope Valley keeps its snow all year. So do a few high bowls */
  {const v=hp*sm(.30,.55,hp)*(1-sm(1.5,2.2,s))*sm(-1,1.2,wat[i]);ps=Math.max(ps,v);const cr=L.rubD(x,z)<8?0:sm(74,96,y+(noise(x*.05,z*.05)-.5)*34)*(1-sm(.9,1.35,s))*.95;ps=Math.max(ps,cr>.55?cr:0);if(L.iceD(x,z)<1){c=mix(K.ice,K.ice2,sm(.4,.65,n));t=9;ps=0;g=0}}
+ {const q=L.RCP.at(x,z);if(q&&q.e>.4&&q.v>.8){const w=q.v<q.R?sm(.8,2.4,q.v):q.v<q.R+q.q.top?1:sm(q.R+q.q.top+3,q.R+q.q.top,q.v);c=mix(c,q.v<q.R?mix(hex(0xd8b48a),hex(0xe9cfa6),sm(.4,.6,noise(x*.9,z*.12))):hex(0xb98a5c),w*sm(.4,.8,q.e))}}
  const shade=.60+.40*Math.pow(ao[i],1.4);c=c.map((v,k)=>v*lerp(shade,1,.14-.05*k)*(.965+n2*.07));
  for(let k=0;k<3;k++)col[i*3+k]=clamp(Math.round(c[k]*255),0,255);typ[i]=t;lk[i]=ps>.05?101+Math.round(clamp(ps,0,1)*100):Math.round(clamp(g,0,1)*100)});
 /* ---------- the map texture: R sun shadow, G road distance, B dashes on roads, trails elsewhere ---------- */

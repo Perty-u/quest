@@ -1,5 +1,6 @@
 /* Ramblers Yosemite: where everything is. Used by the game and by tools/bake.mjs.
    +x is east (up-valley), -z is north, one unit is about a metre. The real valley, squeezed. */
+import{pipes}from'../../shared/pipes.js';
 export const X0=-429,Z0=-264,CELL=2.2,NX=390,NZ=240,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=8,TCX=NX/TX,TCZ=NZ/TZ;
 export const SUN=(()=>{const v=[-.52,.78,.36],l=Math.hypot(...v);return v.map(a=>a/l)})();   /* late afternoon from the south-west: the north wall glows */
@@ -67,7 +68,7 @@ export const TRAILS=[
 export const WAVES=[[-259,36,14,8],[94.1,50.1,14,8],[-263,-33.1,14,8],[-41,-38,13,7.5],[244,93,13,10],[274,93,13,10],[-300,-116.6,15,9],[-20,-117.2,15,9],[-228,119.6,15,9],[-118,123.1,15,9],[44,124.4,15,9],[-399.2,22.3,16,10],[340,-52,14,9]];
 export const waveD=(x,z)=>{let d=99;for(const w of WAVES)d=Math.min(d,Math.hypot(x-w[0],z-w[1])-w[2]);return d};
 /* rock humps and hummocks to jump from any side: x, z, reach, height */
-export const HUMPS=[[28.1,-21.4,9,2.8],[50,-40,8,2.4],[88,-22,9,2.8],[112,-44,8,2.4],[-188,-45,9,2.8],[-100,46,9,2.8],[-224,92.7,10,3.2],[-132,100,9,3],[66,97,10,3.2],[150,100,9,2.8],[-270,-92,10,3.2],[-44,-99,9,2.8],[210,-117,8,2.6],[-288.7,-9.5,10,3.4],[58,46,9,3],[-286.9,-29.4,10,3.4],[-68,44,8,2.6],[-100,0.2,9,3],[40.9,42.6,9,3],[196,24,10,3.4],[297.7,-31.1,10,3.4],[-361,40.9,10,3.4]];
+export const HUMPS=[[28,-33.5,7,2.2],[51,-38,8,2.6],[72,-24,8,2.6],[110,-41,8,2.4],[-194,-46,8,2.6],[-100,53,8,2.6],[-224,92.7,10,3.2],[-132,100,9,3],[66,97,10,3.2],[150,100,9,2.8],[-270,-92,10,3.2],[-44,-99,9,2.8],[210,-117,8,2.6],[-288.7,-9.5,10,3.4],[58,46,9,3],[-286.9,-29.4,10,3.4],[-68,44,8,2.6],[-100,0.2,9,3],[40.9,42.6,9,3],[196,24,10,3.4],[297.7,-31.1,10,3.4],[-361,40.9,10,3.4]];
 export const humpD=(x,z)=>{let d=99;for(const w of HUMPS)d=Math.min(d,Math.hypot(x-w[0],z-w[1])-w[2]);return d};
 const E=-1.5708,We=1.5708;
 export const KICKS=[];   /* every jump is part of the land now */
@@ -84,3 +85,5 @@ export const SPOTS=[
  {n:'Sequoia Grove',l:[10,-10],s:'Ride through a giant',x:-330,z:-84,yaw:2.3,k:'grove'},
 ];
 export const trailD=(x,z)=>{let d=99;for(const t of TRAILS)d=Math.min(d,lineD(x,z,t.p));return d};
+/* wide quarter pipes along the rim of the RC ground */
+export const RCP=pipes([{a:[60,-26],b:[2,-26]},{a:[118,-26],b:[84,-26]},{a:[4,-41],b:[38,-41]},{a:[64,-41],b:[98,-41]},{a:[-177,-60],b:[-177,-36],side:-1,R:8,H:4.8,top:5,back:5},{a:[-114,35],b:[-90,35],R:8,H:4.8,top:5,back:5}]);

@@ -90,6 +90,8 @@ each((i,x,z)=>{const d=L.stadD(x,z);if(d>-3)h[i]=d>0?L.STAD.y-.25:lerp(L.STAD.y,
  {const q=rd(L.MAZE,x,z);if(q<8)h[i]=lerp(9,h[i],sm(0,8,q))}
  /* the truck track: flat dirt inside a bank, with a gap at the gate */
  {const A=L.ARENA,e=L.arenaE(x,z);if(e<1.5){const gate=x>A.x?sm(8,15,Math.abs(z-A.z)):1;h[i]=lerp(A.y+3.2*sm(.84,1.0,e)*(1-sm(1.03,1.2,e))*gate,h[i],sm(1.18,1.5,e))}}});
+/* the quarter pipes round the RC ground */
+each((i,x,z)=>{h[i]=L.RCP.on(x,z,h[i])});
 /* ---------- 6. light: sun shadows and soft occlusion ---------- */
 const slope=(x,z)=>Math.hypot(at(x+1.3,z)-at(x-1.3,z),at(x,z+1.3)-at(x,z-1.3))/2.6;
 const ao=new Float32Array(N);each((i,x,z)=>{let o=0;for(let a=0;a<12;a++){let m=0;for(const r of[4,9,18,34])m=Math.max(m,(at(x+Math.cos(a*.5236)*r,z+Math.sin(a*.5236)*r)-h[i])/r);o+=Math.atan(m)/1.571}ao[i]=1-o/12});
@@ -111,7 +113,7 @@ function forest(x,z,y){const n=fbm(x*.03+4,z*.03),nn=north(x,z);let f=0;
  /* room to swing a truck in the south-west: a few clumps, mostly grass */
  if(x<-160&&z>132)f*=lerp(1,noise(x*.018+9,z*.018)>.60?.55:.10,sm(132,150,z)*sm(-160,-176,x));
  return clamp(f,0,.92)}
-const clear=(x,z,m)=>L.arenaE(x,z)<1.55||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.stadD(x,z)>-m-4||cornIn(x,z,3)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='sand'?34:0),k[1]+Math.cos(k[2])*(k[6]==='sand'?34:0)],[k[0]-Math.sin(k[2])*(k[6]==='sand'?50:30),k[1]-Math.cos(k[2])*(k[6]==='sand'?50:30)])<(k[6]==='sand'?9:5))||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||L.PADS.some(s=>!s.roof&&Math.hypot(x-s.x,z-s.z)<11);
+const clear=(x,z,m)=>L.RCP.D(x,z)<2||L.arenaE(x,z)<1.55||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.stadD(x,z)>-m-4||cornIn(x,z,3)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='sand'?34:0),k[1]+Math.cos(k[2])*(k[6]==='sand'?34:0)],[k[0]-Math.sin(k[2])*(k[6]==='sand'?50:30),k[1]-Math.cos(k[2])*(k[6]==='sand'?50:30)])<(k[6]==='sand'?9:5))||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||L.PADS.some(s=>!s.roof&&Math.hypot(x-s.x,z-s.z)<11);
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
 const R=rng(77);
 {const st=6.4;for(let a=X0+9;a<X1-9;a+=st)for(let b=Z0+9;b<Z1-9;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R();if(y<1.4||sdAt(x,z)<12||rdAt(x,z)<3)continue;const wl=lakeAt(x,z);if(wl&&y<wl+.6)continue;
@@ -165,6 +167,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  for(const p of L.PADS)if(!p.roof&&Math.hypot(x-p.x,z-p.z)<8){c=K.city2;t=4}
  const lv=lakeY[i];if(lv&&y<lv+.5)c=mix(q.d<20?K.quartz2:K.wetsand,K.bed,sm(0,3,lv-y));
  if(y<0)c=mix(K.wetsand,K.bed,sm(0,4,-y));
+ {const q=L.RCP.at(x,z);if(q&&q.e>.4&&q.v>.8){const w=q.v<q.R?sm(.8,2.4,q.v):q.v<q.R+q.q.top?1:sm(q.R+q.q.top+3,q.R+q.q.top,q.v);c=mix(c,q.v<q.R?mix(hex(0xd8b48a),hex(0xe9cfa6),sm(.4,.6,noise(x*.9,z*.12))):hex(0xb98a5c),w*sm(.4,.8,q.e))}}
  const shade=.62+.38*Math.pow(ao[i],1.4)*1.0;c=c.map((v,k)=>v*lerp(shade,1,k*.12)*(.965+n2*.07));
  for(let k=0;k<3;k++)col[i*3+k]=clamp(Math.round(c[k]*255),0,255);typ[i]=t});
 /* ---------- 9. the map: R sun shadow, G road distance, B dashes on roads, trails elsewhere ---------- */

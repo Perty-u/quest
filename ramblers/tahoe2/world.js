@@ -177,6 +177,8 @@ const fire=(x,z)=>{const y=land(x,z),g=at(x,z);for(let i=0;i<9;i++){const a=i/9*
  /* a fat stack of boards and skis against the wall */const x=-32.6,z=20,y=land(x+4,z),g=at(x,z);for(let i=0;i<4;i++)g.box(.34,2.6,.07,[0xe5574a,0x4c86c6,0xf2b134,0xfbf4e6][i],-31+i*.55,y+1.5,20.1,-.12)}
 fire(-60,-104);chairs(-60,-104,5,[0x4c86c6,0xf2b134,0xe5574a]);fire(60,-106);chairs(60,-106,4,[0x1f8f8a,0xd8432b]);fire(300,322);fire(-404,186);
 /* ---------- Kiva: the dog beach ---------- */
+/* a painted lip along each quarter pipe of the RC ground */
+for(const q of L.RCP.list)for(let u=0,i=0;u<q.L-.1;u+=2.6,i++){const e=Math.min(q.L,u+2.6),X=v=>q.a[0]+q.tx*v+q.nx*q.R,Z=v=>q.a[1]+q.tz*v+q.nz*q.R;at(X(u),Z(u)).rod([X(u),land(X(u),Z(u))+.06,Z(u)],[X(e),land(X(e),Z(e))+.06,Z(e)],.17,i%2?0xfbeee0:0xe5574a,.17,6)}
 {const K=L.KIVA,wood=0x9a734f;/* split-rail fence along the back, open in the middle */for(let x=K.x0+2;x<K.x1-4;x+=6){if(Math.abs(x+44)<12||Math.abs(x+96)<7||Math.abs(x-8)<7)continue;const y=land(x,K.z1-1),e=land(x+6,K.z1-1),g=at(x,K.z1);g.cyl(.12,.14,1.3,wood,x,y+.6,K.z1-1,0,0,5);for(const q of[.55,1.05])g.rod([x,y+q,K.z1-1],[x+6,e+q,K.z1-1],.07,wood,.07,4)}
  /* driftwood logs to hop, hoops, a dog wash */
  for(const[x,z,a,l]of[[-88,-97,.4,5],[-20,-101,-.3,6],[-72,-88,1.1,4],[8,-96,.2,5]]){const y=land(x,z),g=at(x,z),c=Math.cos(a),s=Math.sin(a);g.rod([x-c*l/2,y+.25,z-s*l/2],[x+c*l/2,y+.3,z+s*l/2],.32,0xcbb79d,.2,7);g.rod([x+c,y+.4,z+s],[x+c+.7,y+1.2,z+s-.6],.1,0xbfa98e,.05,5)}

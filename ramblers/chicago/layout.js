@@ -1,5 +1,6 @@
 /* Ramblers Chicago: where everything is. Used by the game and by tools/bake.mjs.
    +x is east, -z is north, one unit is about a metre. The real map, squeezed hard: Wisconsin to the north west, Indiana to the south east. */
+import{pipes}from'../../shared/pipes.js';
 export const X0=-598,Z0=-390,CELL=2.6,NX=430,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;                 /* tiles, and grid cells per tile */
 export const SUN=(()=>{const v=[-.60,.60,-.45],l=Math.hypot(...v);return v.map(a=>a/l)})();
@@ -38,7 +39,7 @@ export const LAGOON={x:80,z:-206,rx:11,rz:25,y:3.6};
 export const CITYY=6;
 export const CITY=[{x0:-53,x1:36,z0:19,z1:240},{x0:36,x1:118,z0:19,z1:264},{x0:-90,x1:116,z0:-262,z1:-14},{x0:-152,x1:-83,z0:-60,z1:166}];
 export const inCity=(x,z,m=0)=>CITY.some(c=>x>c.x0-m&&x<c.x1+m&&z>c.z0-m&&z<c.z1+m)&&!(x>20&&z<-160);
-export const DOG={x0:12,x1:62,z0:-258,z1:-218};export const inDog=(x,z,m=0)=>inR(DOG,x,z,m);
+export const DOG={x0:12,x1:64,z0:-276,z1:-199};export const inDog=(x,z,m=0)=>inR(DOG,x,z,m);
 export const PARKS=[{x0:63,x1:119,z0:46,z1:150},{x0:16,x1:110,z0:-262,z1:-162},{x0:62,x1:126,z0:151,z1:171},{x0:112,x1:128,z0:171,z1:250}];
 export const WALK={x0:-50,x1:106,z0:14.6,z1:19.2,y:1.5};
 /* the concrete beach: a wide promenade, broad steps and a slab at the water */
@@ -212,3 +213,5 @@ export const SPOTS=[
  {n:'Back Forty',s:'Rear-drive pickup in the corn',l:[-14,-6],x:-350,z:76,yaw:0,k:'farm'},
  {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},
 ];
+/* wide quarter pipes along the rim of the RC ground */
+export const RCP=pipes([{a:[22,-254],b:[58,-254],R:8,H:5,top:5},{a:[60,-220],b:[32,-220],R:8,H:5,top:5}]);

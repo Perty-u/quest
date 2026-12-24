@@ -3,6 +3,7 @@
    Tallac and Fallen Leaf below them, Angora Ridge and Tahoe Mountain in the middle, the Upper Truckee winding up from Christmas Valley,
    Corral on the hill to the east, Hope Valley and its snow in the south east. */
 /* the west edge sits past the Sierra crest, to make room for the whole Rubicon */
+import{pipes}from'../../shared/pipes.js';
 export const X0=-690,Z0=-390,CELL=2.6,NX=480,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;
 export const SUN=(()=>{const v=[.50,.76,.44],l=Math.hypot(...v);return v.map(a=>a/l)})();
@@ -165,7 +166,7 @@ export const TRAILS=[
 ];
 export const trailD=(x,z)=>{let d=99;for(const t of TRAILS)d=Math.min(d,near(x,z,t.p,40));return d};
 /* natural humps to jump from any side: x, z, reach, height. Some by hand, the rest strung along the trails */
-export const HUMPS=[[-96,-84,8,2.2],[-66,-74,8,2.4],[-34,-88,8,2.2],[-6,-76,8,2.4],[-50,-100,7,1.8],
+export const HUMPS=[[-82,-95,8,2.2],[-48,-78,8,2.4],[-26,-97,8,2.2],[-12,-104,7,2],[-56,-100,7,1.8],
  [310,316,10,3.4],[352,312,10,3.4],[372,300,9,3],[500,268,9,3],[528,268,10,3.4],[380,206,10,3.6],[300,218,10,3.4],[456,280,9,3],[420,316,10,3.4],
  [-60,-6,9,3],[206,-20,9,3],[100,30,9,2.8],[60,110,9,2.8],[96,240,9,3],[230,-40,9,3],[-300,-120,9,3],[-460,196,9,3],[-420,170,9,3]];
 {const r=rng(12);for(const t of TRAILS){if(['eagle','angoralakes','tallac','leaf','marsh'].includes(t.n))continue;const gap=t.flow?26:42;let run=16+r()*12,w=0;for(let i=3;i<t.p.length-3;i++){const a=t.p[i-1],b=t.p[i],c=t.p[i-3],e=t.p[i+3];w+=Math.hypot(b[0]-a[0],b[1]-a[1]);if(w<run)continue;const[x,z]=b;
@@ -214,3 +215,5 @@ export const SPOTS=[
 export const meadowAt=(x,z,m=0)=>kivaD(x,z)<m?KIVA:null;
 export const inLake=(x,z)=>z<-100&&bigSd(x,z)<0;
 export const inBay=(x,z)=>baySd(x,z)<4;
+/* wide quarter pipes along the rim of the RC ground */
+export const RCP=pipes([{a:[-66,-81],b:[-114,-81]},{a:[14,-81],b:[-30,-81]},{a:[2,-76],b:[2,-106],side:-1,top:5},{a:[-98,-80],b:[-98,-106],top:5}]);

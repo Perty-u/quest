@@ -118,6 +118,8 @@ each((i,x,z)=>{if(L.inSkate(x,z,-3))h[i]=1.2;else if(L.inSkate(x,z,1.5))h[i]=L.C
  if(x<X0+8||x>X1-8||z>Z1-8||z<Z0+8){/* edges */}});
 /* a lodge terrace */
 {const y=at(250,112);each((i,x,z)=>{const d=Math.hypot((x-250)/1.4,z-108);if(d<18)h[i]=lerp(y,h[i],sm(9,18,d))})}
+/* the quarter pipes round the RC ground */
+each((i,x,z)=>{h[i]=L.RCP.on(x,z,h[i])});
 /* holes too narrow to be anything but a mistake */
 plug(h,W,i=>Math.hypot(px(i)-320,pz(i)-312)>130&&(h[i]<10||px(i)>50&&px(i)<270&&pz(i)>-200&&pz(i)<-95),260,1.5);
 /* ---------- 6. light: sun shadows and soft occlusion ---------- */
@@ -143,7 +145,7 @@ function forest(x,z,y){
  f*=1-.82*sm(322,340,x+n*20-10)*sm(-40,-80,z);if(x>400)f*=.25;
  {const d=hoodD(x,z)*L.hoodK(Math.atan2(z-HOOD.z,x-HOOD.x));f*=1-.97*(1-sm(128,150,d))}
  return clamp(f,0,.95)}
-const clear=(x,z,m)=>L.inSkate(x,z,6)||diveTop(x,z)||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.inCity(x,z,2)||L.inDog(x,z,2)||L.inR(L.TULIP,x,z,3)||L.inR(L.VINE,x,z,3)||L.inR(L.ORCH,x,z,2)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='snow'?26:0),k[1]+Math.cos(k[2])*(k[6]==='snow'?26:0)],[k[0]-Math.sin(k[2])*(k[6]==='snow'?52:30),k[1]-Math.cos(k[2])*(k[6]==='snow'?52:30)])<(k[6]==='snow'?11:5))||L.GULLIES.some(g=>lineD(x,z,g)<15)||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot((x-250)/1.5,z-104)<20||Math.hypot(x+388,z+118)<14;
+const clear=(x,z,m)=>L.RCP.D(x,z)<2||L.inSkate(x,z,6)||diveTop(x,z)||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.inCity(x,z,2)||L.inDog(x,z,2)||L.inR(L.TULIP,x,z,3)||L.inR(L.VINE,x,z,3)||L.inR(L.ORCH,x,z,2)||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='snow'?26:0),k[1]+Math.cos(k[2])*(k[6]==='snow'?26:0)],[k[0]-Math.sin(k[2])*(k[6]==='snow'?52:30),k[1]-Math.cos(k[2])*(k[6]==='snow'?52:30)])<(k[6]==='snow'?11:5))||L.GULLIES.some(g=>lineD(x,z,g)<15)||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot((x-250)/1.5,z-104)<20||Math.hypot(x+388,z+118)<14;
 /* open ground all round the rim of the high dive, so you can see to run and jump */
 function diveTop(x,z){const d=Math.hypot(x-L.BOWL.x,z-L.BOWL.z);return d<54&&at(x,z)>17}
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
@@ -196,6 +198,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  if(L.inR(L.ORCH,x,z)){c=mix(K.meadow,K.floor2,.3);t=6}
  const lv=lakeY[i];if(lv&&y<lv+.5){c=mix(sm_?K.wheat2:K.basalt2,K.bed,sm(0,3,lv-y))}
  if(y<0)c=mix(K.wetsand,K.bed,sm(0,4,-y));
+ {const q=L.RCP.at(x,z);if(q&&q.e>.4&&q.v>.8){const w=q.v<q.R?sm(.8,2.4,q.v):q.v<q.R+q.q.top?1:sm(q.R+q.q.top+3,q.R+q.q.top,q.v);c=mix(c,q.v<q.R?mix(hex(0xd8b48a),hex(0xe9cfa6),sm(.4,.6,noise(x*.9,z*.12))):hex(0xb98a5c),w*sm(.4,.8,q.e))}}
  const shade=.62+.38*Math.pow(ao[i],1.4)*1.0;c=c.map((v,k)=>v*lerp(shade,1,k*.12)*(.965+n2*.07));
  for(let k=0;k<3;k++)col[i*3+k]=clamp(Math.round(c[k]*255),0,255);typ[i]=t});
 /* ---------- 9. the map: R sun shadow, G road distance, B dashes on roads, trails elsewhere ---------- */

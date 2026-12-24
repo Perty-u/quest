@@ -29,6 +29,10 @@ window.GameShell=(()=>{
  /* rays[0] is always the left controller and rays[1] the right, whatever order the headset lists them in */
  function readHands(renderer,rays,frame,grips){const now=pads(renderer.xr.getSession()),ref=frame&&renderer.xr.getReferenceSpace();
   rays.forEach((c,i)=>{const s=now[i?'right':'left'];c.userData.src=s;c.userData.side=s?s.handedness:null;if(!s){c.visible=false;if(grips)grips[i].visible=false}else if(frame){place(c,s.targetRaySpace,frame,ref);if(grips)place(grips[i],s.gripSpace||s.targetRaySpace,frame,ref)}})}
+ /* three.js decides what is in view in a headset with one camera covering both eyes, and works its near edge out from the eye spacing in world units.
+    In a world scaled up to look like a tabletop that edge moves metres away from your head, so the further you zoom out, the more of the ground below you is skipped. Put it back at your nose. */
+ function nearFix(renderer){const xr=renderer.xr;if(xr.__near)return;xr.__near=1;const up=xr.updateCamera;xr.updateCamera=function(c){up.call(xr,c);const both=xr.getCamera(),eye=both.cameras&&both.cameras[0];if(!eye||both.cameras.length<1)return;
+   const L=eye.projectionMatrix.elements,M=both.projectionMatrix,e=M.elements;if(!(e[11]<0)||!(e[10]<-1))return;const f=e[14]/(e[10]+1),n=.01;e[5]=L[5];e[9]=L[9];e[10]=(f+n)/(n-f);e[14]=2*f*n/(n-f);both.projectionMatrixInverse.copy(M).invert()}}
  let canVR=false,session=null;const vrButtons=[],starts=[],ends=[];
  if(navigator.xr){
   navigator.xr.isSessionSupported('immersive-vr').then(ok=>{canVR=ok;for(const b of vrButtons)b.hidden=!ok}).catch(()=>{});
@@ -61,5 +65,5 @@ window.GameShell=(()=>{
   /* what the left menu button does in the headset, where the browser hands it to the page */
   onMenuButton:f=>{if(onMenu!=='vrmenu')onMenu=f},
   /* the shared headset menu (shared/vrmenu.js reads the button itself) */
-  vrMenu(T,renderer,o){const m=window.VRMenu(T,renderer,Object.assign({home},o));onMenu='vrmenu';return window.__vrm=m}};
+  vrMenu(T,renderer,o){nearFix(renderer);const m=window.VRMenu(T,renderer,Object.assign({home},o));onMenu='vrmenu';return window.__vrm=m}};
 })();

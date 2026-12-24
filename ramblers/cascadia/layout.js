@@ -1,5 +1,6 @@
 /* Ramblers Cascadia: where everything is. Used by the game and by tools/bake.mjs.
    +x is east, -z is north, one unit is about a metre. The real map, squeezed. */
+import{pipes}from'../../shared/pipes.js';
 export const X0=-598,Z0=-390,CELL=2.6,NX=430,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;                 /* tiles, and grid cells per tile */
 export const SUN=(()=>{const v=[-.60,.60,-.45],l=Math.hypot(...v);return v.map(a=>a/l)})();
@@ -120,3 +121,5 @@ export const SPOTS=[
  {n:'Mount Hood',s:'Snowmobile anywhere',x:277,z:7,yaw:.785,k:'hood'},
  {n:'Smith Rock',s:'Climb, dive, glide',x:254,z:289,yaw:-1.57,k:'smith'},
 ];
+/* wide quarter pipes along the rim of the RC ground */
+export const RCP=pipes([{a:[-104,-208],b:[-56,-208],R:7,H:4.5,top:3.5,back:4},{a:[7.4,-196],b:[7.4,-178],R:7,H:4.5,top:3.5,back:4}]);

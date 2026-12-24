@@ -178,8 +178,10 @@ for(const k of L.KICKS){const g=at(k[0],k[1]),c={wood:0xc79a63,dirt:0xb98552,roc
 {const R=rng(31),chalk=0xfbf6ea;const route=(x,z,ux,uz,n)=>{let px=x,pz=z,py=land(x,z);for(let i=0;i<n;i++){const y0=py;let k=0;while(land(px,pz)<y0+2.2&&k++<60){px+=ux*.12;pz+=uz*.12}py=land(px,pz);if(py-y0<1)break;const s=(R()-.5)*1.6;const X=px-uz*s,Z=pz+ux*s;at(X,Z).geo(lump.leafLo,chalk,X-ux*.12,land(X,Z)+.05,Z-uz*.12,.22,.16,.22)}};
  for(const x of[-206,-185,-162])route(x,L.elcapFace(x)+4,0,-1,58);
  for(const q of[-18,6,26]){const sx=L.HALF.x+L.HN.x*(L.HALF.r+4)+L.HT.x*q,sz=L.HALF.z+L.HN.z*(L.HALF.r+4)+L.HT.z*q;route(sx,sz,-L.HN.x,-L.HN.z,62)}}
+/* a painted lip along each quarter pipe of the RC ground */
+for(const q of L.RCP.list)for(let u=0,i=0;u<q.L-.1;u+=2.6,i++){const e=Math.min(q.L,u+2.6),X=v=>q.a[0]+q.tx*v+q.nx*q.R,Z=v=>q.a[1]+q.tz*v+q.nz*q.R;at(X(u),Z(u)).rod([X(u),land(X(u),Z(u))+.06,Z(u)],[X(e),land(X(e),Z(e))+.06,Z(e)],.17,i%2?0xfbeee0:0xe5574a,.17,6)}
 /* ---------- signs ---------- */
-sign("COOK'S MEADOW",16,-8,0);sign('EL CAPITAN',-160,-72,0);sign('YOSEMITE FALLS',52,-96,0);sign('MIRROR LAKE',204,-92,.5);sign('TUNNEL VIEW',L.VIEW.x+2,L.VIEW.z-17,.6);
+sign("COOK'S MEADOW",72,-8,0);sign('EL CAPITAN',-160,-72,0);sign('YOSEMITE FALLS',52,-96,0);sign('MIRROR LAKE',204,-92,.5);sign('TUNNEL VIEW',L.VIEW.x+2,L.VIEW.z-17,.6);
 sign('BRIDALVEIL FALL',-262,82,3.14);sign('CAMP 4',-214,-30,0);sign('YOSEMITE VILLAGE',92,-79,0,{w:6.4});sign('SEQUOIA GROVE',L.GROVE.x+34,L.GROVE.z-6,1.3);sign('GLACIER POINT',176,L.GLACIER.face+22,3.14);
 sign('HALF DOME',292,26,-2.3);sign('CURRY VILLAGE',154,74,3.14);sign('PAWS WELCOME',L.CAMP.x-13,L.CAMP.z-8,2.6);
 

@@ -59,6 +59,8 @@ for(const r of L.ROADS){for(let k=1;k<r.p.length;k++){const a=r.p[k-1],b=r.p[k],
 each((i,x,z)=>{if(roadD[i]<10&&h[i]>.3&&h[i]<12)h[i]=lerp(FLOOR,h[i],sm(4.6,10,roadD[i]))});
 for(let k=0;k<3;k++){const c=h.slice();each((i,x,z)=>{if(x<X0+6||x>X1-6||z<Z0+6||z>Z1-6)return;const d=L.trailD(x,z);if(d<4.5&&h[i]>.3&&h[i]<30&&L.waveD(x,z)>2&&L.humpD(x,z)>1){const a=(c[i-1]+c[i+1]+c[i-W]+c[i+W]+c[i]*2)/6;h[i]=lerp(a,h[i],sm(2,4.5,d))}})}
 each((i,x,z)=>{for(const d of L.DECKS)for(const e of[d.a,d.b]){const q=Math.hypot(x-e[0],z-e[1]);if(q<9&&h[i]>.3)h[i]=lerp(FLOOR,h[i],sm(5,9,q))}});
+/* the quarter pipes round the RC ground */
+each((i,x,z)=>{h[i]=L.RCP.on(x,z,h[i])});
 /* holes too narrow to be anything but a mistake */
 plug(h,W,i=>L.waterSd(px(i),pz(i))<6||h[i]<3.4,1500,1.2);
 /* ---------- light: sun shadows and soft occlusion ---------- */
@@ -68,7 +70,7 @@ const sunTan=SUN[1]/Math.hypot(SUN[0],SUN[2]),sx=SUN[0]/Math.hypot(SUN[0],SUN[2]
 /* ---------- what grows and lies where ---------- */
 const nearRoad=(x,z)=>roadD[Math.round((x-X0)/CELL)+W*Math.round((z-Z0)/CELL)];
 const deckD=(x,z)=>{let d=99;for(const k of L.DECKS)d=Math.min(d,segD(x,z,k.a,k.b)-k.hw);return d};
-const clear=(x,z,m)=>nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<4||L.humpD(x,z)<2.5||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<15||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||L.VILLAGE.some(v=>Math.hypot(x-v[0],z-v[1])<8)||Math.hypot(x-L.TUNNELTREE.x,z-L.TUNNELTREE.z)<10||Math.hypot(x-L.VIEW.x,z-L.VIEW.z)<L.VIEW.r+2;
+const clear=(x,z,m)=>L.RCP.D(x,z)<2||nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<4||L.humpD(x,z)<2.5||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<15||Math.hypot(x-L.TARGET.x,z-L.TARGET.z)<13||L.VILLAGE.some(v=>Math.hypot(x-v[0],z-v[1])<8)||Math.hypot(x-L.TUNNELTREE.x,z-L.TUNNELTREE.z)<10||Math.hypot(x-L.VIEW.x,z-L.VIEW.z)<L.VIEW.r+2;
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
 const R=rng(77);
 function forest(x,z,y){const n=fbm(x*.03+4,z*.03);let f=0;
@@ -109,6 +111,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  for(const[qx,qz,R,H]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d<R&&y<FLOOR+H+3){const band=sm(.0,.5,Math.sin(y*2.1+noise(x*.12,z*.12)*3));let r=mix(K.granite,K.warm,band*.8);r=mix(r,K.streak,sm(.62,.74,noise(x*.3,z*.3))*.3);r=mix(r,hex(0xe0924e),sm(FLOOR+H*.72,FLOOR+H*.95,y)*.55);c=mix(c,r,sm(R,R-2.5,d));t=3}}
  for(const[qx,qz,R,H]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/R;if(d<1.1){c=mix(c,hex(0xc08a55),sm(1.1,.8,d)*.75);const rock=sm(.68,.42,d+(n2-.5)*.3);c=mix(c,mix(K.granite,K.warm,sm(.45,.65,n)),rock);if(d<.95)t=2}}
  if(y<0)c=mix(K.wetsand,K.bed,sm(0,2.6,-y));
+ {const q=L.RCP.at(x,z);if(q&&q.e>.4&&q.v>.8){const w=q.v<q.R?sm(.8,2.4,q.v):q.v<q.R+q.q.top?1:sm(q.R+q.q.top+3,q.R+q.q.top,q.v);c=mix(c,q.v<q.R?mix(hex(0xd8b48a),hex(0xe9cfa6),sm(.4,.6,noise(x*.9,z*.12))):hex(0xb98a5c),w*sm(.4,.8,q.e))}}
  const shade=.64+.36*Math.pow(ao[i],1.4);c=c.map((v,k)=>v*lerp(shade,1,k*.12)*(.965+n2*.07));
  for(let k=0;k<3;k++)col[i*3+k]=clamp(Math.round(c[k]*255),0,255);typ[i]=t});
 /* ---------- the map texture: R sun shadow, G road distance, B dashes on roads, trails elsewhere ---------- */
