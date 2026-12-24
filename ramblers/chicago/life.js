@@ -10,6 +10,8 @@ class Beast{constructor(k,x,z,o={}){Object.assign(this,{k,x,z,hx:x,hz:z,y:0,yaw:
 /* grazers and prowlers */
 const herd=(k,x,z,n,r,o)=>{for(let i=0;i<n;i++)new Beast(k,x+rnd(-r,r),z+rnd(-r,r),{b:'graze',r,...o,sc:(o&&o.sc||1)*rnd(.9,1.1)})};
 herd('cow',-268,-34,6,12);herd('cow',-352,-66,5,12);herd('cow',-250,96,4,10);herd('cow',-380,164,6,14);herd('cow',-232,-164,5,12);
+/* the two pastures */
+for(const[x,z]of[[-378,53],[-256,204]]){herd('cow',x-12,z+6,6,20);herd('deer',x+18,z-14,4,12)}
 herd('deer',-404,-300,3,10);herd('deer',-150,-284,3,8);herd('fawn',-146,-280,2,6);herd('deer',-520,-88,3,10);herd('deer',-20,372,3,9);herd('coyote',30,214,1,8);herd('coyote',-120,240,2,10);herd('coyote',306,340,1,10);herd('bear',-545,-250,1,8);herd('goose',90,92,6,7,{b:'peck'});herd('goose',84,-176,6,6,{b:'peck'});herd('goose',154,214,5,6,{b:'peck'});herd('goose',-60,-352,4,5,{b:'peck'});
 for(let i=0;i<12;i++)new Beast('pigeon',14+rnd(-6,6),88.5+rnd(-1.5,1.5),{b:'peck'});for(let i=0;i<8;i++)new Beast('pigeon',62+rnd(-1,2),70+rnd(-5,5),{b:'peck'});
 herd('giraffe',30,-196,2,4);herd('lion',52,-198,2,3);herd('otter',-66,-316,3,5);herd('otter',-160,-308,2,4);herd('beaver',-110,-300,2,4);

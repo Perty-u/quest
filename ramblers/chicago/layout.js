@@ -90,12 +90,11 @@ export const bpDep=(x,z)=>lerp(22,12,sm(-18,-44,z-BP.z));
 export const bpGate=(x,z)=>Math.abs(x-BP.x)<4.5&&z>BP.z+6;
 export const inBP=(x,z,m=0)=>Math.abs(x-BP.x)<66&&z>-372&&z<-246&&bpD(x,z)<bpDep(x,z)+m;
 export function bpH(x,z){if(Math.abs(x-BP.x)>66||z<-372||z>-246)return null;const d=bpD(x,z);if(d<0)return BP.y+.02;if(d>bpDep(x,z))return null;return bpGate(x,z)?BP.y+.02:BP.y+1.4+d*.62}
-export const CORN=[{x0:-300,x1:-206,z0:-8,z1:78},{x0:-420,x1:-336,z0:14,z1:92},{x0:-300,x1:-212,z0:168,z1:240}];
+export const CORN=[{x0:-300,x1:-206,z0:-8,z1:78}];
+export const PASTURES=[{x0:-420,x1:-336,z0:14,z1:92},{x0:-300,x1:-212,z0:168,z1:240}];
 export const MAZE={x0:-292,x1:-216,z0:0,z1:70};
-/* how far outside the corn you are, and the muddy ovals the pickup has worn into two of the fields */
+/* how far outside the corn you are */
 export const cornD=(x,z)=>Math.min(...CORN.map(c=>Math.max(c.x0-x,x-c.x1,c.z0-z,z-c.z1)));
-export const OVALS=[{x:-378,z:53,rx:28,rz:25},{x:-248,z:204,rx:24,rz:24}];
-export const ovalD=(x,z)=>Math.min(...OVALS.map(o=>Math.abs(Math.hypot((x-o.x)/o.rx,(z-o.z)/o.rz)-1)*Math.min(o.rx,o.rz)));
 /* Thunder Acres: a banked dirt oval out in the sticks, for the pickup in its big shoes */
 export const ARENA={x:-412,z:283,rx:66,rz:50,y:8};
 export const arenaE=(x,z)=>Math.hypot((x-ARENA.x)/ARENA.rx,(z-ARENA.z)/ARENA.rz);
@@ -210,7 +209,7 @@ export const SPOTS=[
  {n:'Chain O’ Lakes',s:'Pontoon boat stunts',l:[-20,-4],x:-14,z:-344,yaw:1.6,k:'chain'},
  {n:'The Dunes',s:'Sand dirt bike',x:240,z:352,yaw:-1.35,k:'dunes'},
  {n:'Thunder Acres',s:'Monster truck stunt track',l:[-32,30],x:-370,z:283,yaw:1.5708,k:'farm'},
- {n:'Back Forty',s:'Rear-drive pickup in the corn',l:[-14,-6],x:-350,z:76,yaw:0,k:'farm'},
+ {n:'Back Forty',s:'Farm pickup by the corn maze',l:[-14,-6],x:-195,z:44,yaw:1.5708,k:'farm'},
  {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},
 ];
 /* wide quarter pipes along the rim of the RC ground */
