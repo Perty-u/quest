@@ -133,7 +133,7 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
  #sheet .up{padding:7px 12px;margin-bottom:10px}#sheet .up b{font-size:24px}#sheet .up small{font-size:14px}#sheet .up span:last-child{padding:7px 14px;font-size:18px}
  #sheet #resume{grid-area:3/1;width:auto;min-height:46px;margin:4px 10px 0;font-size:24px}
  #sheet .paper>.gs-row{grid-area:4/1;width:auto;margin:6px 10px calc(7px + var(--b));gap:5px}
- #sheet .gs-row .gs-all,#sheet .gs-row #home,#sheet .gs-row .gs-tools button{padding:7px 2px;font-size:13px}#sheet .gs-row .gs-tools{grid-column:1/-1;gap:5px}#sheet .gs-row .gs-tools button{font-size:12px;letter-spacing:-.2px;white-space:nowrap;border-width:1px}#sheet .gs-row .gs-rev{display:none}
+ #sheet .gs-row .gs-all,#sheet .gs-row #home,#sheet .gs-row .gs-tools button{padding:7px 2px;font-size:13px}#sheet .gs-row .gs-tools{grid-column:1/-1;gap:5px}#sheet .gs-row .gs-tools button{font-size:12px;letter-spacing:-.2px;white-space:nowrap;border-width:1px}#sheet .gs-row .gs-rev{display:none}#sheet .gs-row .gs-vol{grid-template-columns:30px minmax(0,1fr) 30px 38px;gap:2px;padding:0 9px 0 4px;border-width:1px}#sheet .gs-row .gs-vol>:first-child{display:none}
  #sheet #pane{grid-area:1/2/-1/3;padding:12px 14px calc(16px + var(--b));border-left:2px solid var(--line)}
  #chart{width:min(100%,max(340px,calc(100vh - 24px)));margin:0 auto}#prev{height:min(150px,46vh)}
  #title{flex-direction:row;align-items:center;justify-content:center;gap:24px;padding:8px calc(14px + env(safe-area-inset-right,0px)) 8px calc(14px + env(safe-area-inset-left,0px));background:rgba(6,26,38,.55)}
@@ -158,7 +158,7 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 <div id="left"><div id="boss" hidden><div id="bn"></div><div class="bar"><i></i></div></div><div id="obj"></div><div id="note" aria-live="polite" hidden><b></b><span></span><div class="bar" hidden><i></i></div></div><div id="more"></div><div id="mid"><button id="lvl" class="pill" hidden>Upgrade ready!</button></div></div>
 <div id="low"><span></span><div id="acts"><button id="dock" class="pill" hidden></button><div><button class="act" id="gale" aria-label="Steam: burst of speed"></button><span id="stl"></span></div><div><button class="act big" id="spec" aria-label="Special weapon" hidden></button><span id="sl"></span></div></div></div>
 </div>
-<div id="title" class="veil"><div><h1>Ship Game</h1><h2>Level 2: Coal and Liberty</h2><p>1776. Steam has turned up thirty years early, and both sides want it.</p><small class="rev" hidden>Rev 1</small></div>
+<div id="title" class="veil"><div><h1>Ship Game</h1><h2>Level 2: Coal and Liberty</h2><p>1776. Steam has turned up thirty years early, and both sides want it.</p><small class="rev" hidden>Rev 2</small></div>
 <div class="go"><button class="btn" id="cont" hidden>Continue voyage</button><div class="seg" id="dsel" aria-label="Difficulty for a new voyage"><button data-d="easy">Easy</button><button data-d="normal" class="on">Normal</button><button data-d="hard">Hard</button></div><button class="btn" id="new">Set sail</button><button class="btn alt" id="endless">Endless storm</button><a class="btn alt lev" href="../ship/">Go to level 1</a><small>Drag or use the left stick to steer. Your cannons aim and fire by themselves. The steam button is a burst of speed.</small></div></div>
 <div id="tune" hidden></div>
 <div id="sheet" class="veil" hidden><div class="paper"><header><h2 id="sh"></h2><button class="x" id="shx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs"></div><div id="pane"></div><button class="btn" id="resume">Continue</button><button class="btn alt" id="home">Home menu</button></div></div>
@@ -166,7 +166,7 @@ body:has(:is(#pick,#win,#won):not([hidden])) :is(#mid,#note,#more){visibility:hi
 <div id="card" hidden></div><div id="won" hidden><b>You won!</b><span>The Smoke is clearing</span></div><div id="win" class="veil" hidden><div class="box"></div></div>
 <script src="../ship/three.min.js"></script>
 <script src="../shared/controls.js"></script>
-<script src="../shared/shell.js"></script>
+<script src="../shared/shell.js?v=4"></script>
 <script src="../shared/pad.js"></script>
 <script>
 (()=>{'use strict';
@@ -1772,7 +1772,7 @@ function blocks(el,out){if(el.nodeType===1&&!el.hidden&&el.tagName!=='BUTTON'&&(
 function blocks1(el,out){if(el.nodeType===3){const t=el.textContent.trim();if(t)out.push({k:'t',lines:[t]});return}if(el.nodeType!==1||el.hidden)return;const tag=el.tagName.toUpperCase();if(tag==='SVG'){out.push({k:'i',svg:el.innerHTML});return}
  if(el.matches('#pick .c')){const sp=el.querySelector('span'),bt=sp.querySelector('b'),items=[{k:'i',svg:el.querySelector('svg').innerHTML},{k:'t',lines:[bt.textContent,...tidy([...sp.childNodes].filter(n=>n!==bt).map(words).join(''))]}];out.push({k:'card',items,click:el});return}
  if(tag==='CANVAS'){if(el.id==='chart'||el.dataset.tm!=null)out.push({k:'c',el});return}
- if(tag==='BUTTON'||(tag==='A'&&el.classList.contains('gs-all'))){const l=tidy(words(el)).join(' ')||el.getAttribute('aria-label')||'';out.push({k:'b',el,l:el.id==='shx'?'Close':l,off:el.disabled,on:el.classList.contains('on'),bg:el.dataset.liv!=null?el.style.background:null});return}
+ if(tag==='BUTTON'||(tag==='A'&&el.href)){const l=tidy(words(el)).join(' ')||el.getAttribute('aria-label')||'';out.push({k:'b',el,l:el.id==='shx'?'Close':l,off:el.disabled,on:el.classList.contains('on'),bg:el.dataset.liv!=null?el.style.background:null});return}
  if(el.classList.contains('jmp'))return; /* jump-to buttons: nothing to jump to when it all shows */
  if(el.classList.contains('tabs')){out.push({k:'tabs',list:[...el.querySelectorAll('button')]});return}
  if(el.classList.contains('sum')||el.classList.contains('purse')||!el.querySelector('button,canvas')){const l=tidy(words(el));if(l.length)out.push({k:'t',lines:l,h:/^H\d$/.test(tag)});return}
@@ -1924,6 +1924,8 @@ if(navigator.xr)for(const[mode,label]of[['immersive-ar','Play in your room'],['i
 for(const el of[document.querySelector('#title .go'),document.querySelector('#sheet .paper')]){const q=GameShell.row(el,()=>$('xrvr'));if(el.className==='paper')q.insertBefore($('home'),q.querySelector('.gs-all'))}
 GameShell.onMenuButton(()=>{if(!$('sheet').hidden)closeSheet();else if(playing())openSheet('chart')});
 GameShell.onVRExit(()=>setTimeout(()=>{if(playing())openSheet('chart')},150));
+/* the shared volume control (shared/shell.js) also undoes this game's own sound switch */
+addEventListener('gs-louder',()=>{if(G.mute){G.mute=false;if(master)master.gain.value=1;save()}});
 window.__xr={drawHud,HC,MC,QC,hud:()=>hudHits,storm:()=>storm,hudM,XR,enterXR,rig,hits:()=>hits,dim:()=>[menuW,menuH],menuM,hands};
 Pad.game({help:'Left stick: sail · A: dock · RT or LT: steam · B or X: special · Y: upgrade · Start: captain\'s cabin',
  menu:()=>[...document.querySelectorAll('.veil')].filter(v=>!v.hidden&&v.getClientRects().length).pop()||null,

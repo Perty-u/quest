@@ -8,13 +8,24 @@ window.GameShell=(()=>{
  const stamps=[];let revs=false;const stamp=e=>{if(window.Revs)window.Revs.fill(e);else stamps.push(e);if(!revs){revs=true;const s=document.createElement('script');s.src=home+'shared/revs.js';s.onload=()=>stamps.splice(0).forEach(window.Revs.fill);document.head.appendChild(s)}};
  const sessions=[];let onMenu=null;
  /* sound off, for games without a switch of their own: everything bound for the speakers goes through one master volume per engine */
- let quiet=false;try{quiet=localStorage.getItem('gs-quiet')==='1'}catch(e){}
+ let quiet=false,vol=1;try{quiet=localStorage.getItem('gs-quiet')==='1';const v=parseFloat(localStorage.getItem('gs-volume'));if(v>=0&&v<=1)vol=v}catch(e){}
+ /* let the game play alongside music from another app, where the browser asks */
+ try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
  const masters=[],redraw=[],silent=/\/truck\//.test(location.pathname); /* Monster Valley makes no sound */
- if(window.AudioNode){const plug=AudioNode.prototype.connect;AudioNode.prototype.connect=function(to,...rest){const c=this.context;if(c&&to===c.destination&&!(window.OfflineAudioContext&&c instanceof window.OfflineAudioContext)){if(!c.__master){c.__master=c.createGain();c.__master.gain.value=quiet&&!document.getElementById('mute')?0:1;plug.call(c.__master,to);masters.push(c.__master)}return plug.call(this,c.__master,...rest)}return plug.call(this,to,...rest)}}
+ if(window.AudioNode){const plug=AudioNode.prototype.connect;AudioNode.prototype.connect=function(to,...rest){const c=this.context;if(c&&to===c.destination&&!(window.OfflineAudioContext&&c instanceof window.OfflineAudioContext)){if(!c.__master){c.__master=c.createGain();c.__master.gain.value=loud();plug.call(c.__master,to);masters.push(c.__master)}return plug.call(this,c.__master,...rest)}return plug.call(this,to,...rest)}}
  /* the Ramblers levels have their own switch: use that one, so the two always agree */
- const own=()=>document.getElementById('mute'),isQuiet=()=>own()?/off/i.test(own().textContent):quiet;
+ const own=()=>document.getElementById('mute'),loud=()=>quiet&&!own()?0:vol*vol,setGains=()=>{for(const g of masters)g.gain.setTargetAtTime(loud(),g.context.currentTime,.02)},isQuiet=()=>own()?/off/i.test(own().textContent):quiet;
  const soundLabel=()=>isQuiet()?'Turn sound on':'Turn sound off';
- function toggleSound(){if(own())own().click();else{quiet=!quiet;try{localStorage.setItem('gs-quiet',quiet?'1':'0')}catch(e){}for(const g of masters)g.gain.value=quiet?0:1}redraw.forEach(f=>f())}
+ function toggleSound(){if(own())own().click();else{quiet=!quiet;try{localStorage.setItem('gs-quiet',quiet?'1':'0')}catch(e){}setGains()}redraw.forEach(f=>f())}
+ /* one volume for every game. turning it up also turns sound back on */
+ function setVolume(v){vol=Math.round(Math.max(0,Math.min(1,v))*100)/100;try{localStorage.setItem('gs-volume',vol)}catch(e){}if(vol>0){if(isQuiet())toggleSound();dispatchEvent(new Event('gs-louder'))}setGains();redraw.forEach(f=>f())}
+ /* a short note at the new volume, if the game has made any sound yet */
+ function blip(){const c=(window.__audio||[]).find(c=>c.state==='running');if(!c||!vol)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+.05;o.type='triangle';o.frequency.value=660;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.16,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.25)}
+ const pct=()=>Math.round(vol*100)+'%',nudge=d=>{setVolume(Math.round(vol*10+d)/10);blip()};
+ function volume(){const d=document.createElement('div');d.className='gs-vol';for(const e of['pointerdown','touchstart','mousedown','click'])d.addEventListener(e,q=>q.stopPropagation());
+  const say=document.createElement('span'),out=document.createElement('output'),r=document.createElement('input');say.textContent='Volume';r.type='range';r.min=0;r.max=100;r.step=1;r.setAttribute('aria-label','Volume');
+  const b=(sign,k)=>{const e=document.createElement('button'),h=document.createElement('i');e.type='button';h.textContent='Volume ';e.append(h,sign);e.onclick=q=>{q.stopPropagation();nudge(k);if(!e.classList.contains('pad-focus'))e.blur()};return e};
+  r.oninput=()=>setVolume(r.value/100);r.onchange=()=>{blip();r.blur()};const show=()=>{const v=Math.round(vol*100);if(+r.value!==v)r.value=v;r.style.setProperty('--v',v+'%');out.textContent=pct()};redraw.push(show);d.append(say,b('\u2212',-1),r,b('+',1),out);show();return d}
  /* full screen (not offered where the browser can't do it, as on an iPhone) */
  const root=document.documentElement,enter=root.requestFullscreen||root.webkitRequestFullscreen,leave=document.exitFullscreen||document.webkitExitFullscreen;
  const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
@@ -31,6 +42,16 @@ window.GameShell=(()=>{
  .gs-row [hidden]{display:none}
  .gs-tools{display:flex;gap:10px}
  .gs-row .gs-tools button,.gs-tool{flex:1;border-radius:999px;border:2px solid #fff;background:#1b1430;color:#fff;padding:9px 6px;font:800 15px/1.2 system-ui,sans-serif;text-shadow:none;cursor:pointer}
+ .gs-row .gs-vol{grid-column:1/-1}
+.gs-vol{display:grid;grid-template-columns:auto 34px minmax(0,1fr) 34px 40px;gap:6px;align-items:center;box-sizing:border-box;width:100%;padding:2px 10px 2px 14px;border:2px solid #fff;border-radius:999px;background:#1b1430;color:#fff;font:800 15px/1.2 system-ui,sans-serif;text-shadow:none}
+ .gs-row .gs-vol button{display:block!important;width:34px!important;min-width:0!important;height:36px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;color:#fff!important;font:900 24px/1 system-ui,sans-serif!important;box-shadow:none!important}
+ .gs-vol i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.gs-vol output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+ .gs-vol input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+ .gs-vol input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#ffd23f var(--v,100%),#5a5282 var(--v,100%))}
+ .gs-vol input::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#ffd23f var(--v,100%),#5a5282 var(--v,100%))}
+ .gs-vol input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border:3px solid #1b1430;border-radius:50%;background:#fff}
+ .gs-vol input::-moz-range-thumb{width:18px;height:18px;border:3px solid #1b1430;border-radius:50%;background:#fff}
+ .gs-vol :focus-visible{outline:3px solid #4de3ff;outline-offset:1px}
  .gs-rev{font:600 13px/1.3 system-ui,sans-serif;opacity:.85;text-align:center;min-height:17px;color:inherit;text-shadow:0 1px 3px #000;color:#fff}
  #gs-over{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:20px;box-sizing:border-box;background:rgba(14,12,34,.62);color:#fff;font-family:system-ui,sans-serif;text-align:center}
  #gs-over h2{margin:0 0 18px;font-size:34px;text-shadow:0 3px 0 rgba(0,0,0,.5)}
@@ -65,7 +86,7 @@ window.GameShell=(()=>{
  /* vr: returns the game's own Enter VR button, which this one presses */
  function row(parent,vr){const d=document.createElement('div');d.className='gs-row';
   const b=document.createElement('button');b.type='button';b.className='gs-vr';b.textContent='Enter VR';b.hidden=!canVR;b.onclick=e=>{e.stopPropagation();const t=vr();if(t)t.click()};vrButtons.push(b);
-  const a=document.createElement('a');a.className='gs-all';a.href=home;a.textContent='All games';const r=document.createElement('div');r.className='gs-rev';r.dataset.rev='';const t=tools();d.append(b,a,t,r);stamp(r);parent.appendChild(d);return d}
+  const a=document.createElement('a');a.className='gs-all';a.href=home;a.textContent='All games';const r=document.createElement('div');r.className='gs-rev';r.dataset.rev='';const t=tools();d.append(b,a,t);if(!silent)d.append(volume());d.append(r);stamp(r);parent.appendChild(d);return d}
  /* for games with no menu of their own: a start screen, a Menu button and a pause screen */
  function menu(o){let n=0;const over=document.createElement('div');over.id='gs-over';
   const h=document.createElement('h2');h.textContent=o.title;const play=document.createElement('button');play.type='button';play.className='gs-play';play.textContent='Play';
@@ -84,5 +105,5 @@ window.GameShell=(()=>{
   /* what the left menu button does in the headset, where the browser hands it to the page */
   onMenuButton:f=>{if(onMenu!=='vrmenu')onMenu=f},
   /* the shared headset menu (shared/vrmenu.js reads the button itself) */
-  vrMenu(T,renderer,o){nearFix(renderer);const items=o.items;if(!own()&&!silent)o=Object.assign({},o,{items:()=>[...(items?items():[]),{label:soundLabel(),run:toggleSound}]});const m=window.VRMenu(T,renderer,Object.assign({home},o));onMenu='vrmenu';return window.__vrm=m}};
+  vrMenu(T,renderer,o){nearFix(renderer);const items=o.items;if(!silent)o=Object.assign({},o,{items:()=>[...(items?items():[]),...(own()?[]:[{label:soundLabel(),run:toggleSound}]),{label:'Volume \u2212',run:()=>nudge(-1)},{label:'Volume +   '+pct(),run:()=>nudge(1)}]});const m=window.VRMenu(T,renderer,Object.assign({home},o));onMenu='vrmenu';return window.__vrm=m}};
 })();

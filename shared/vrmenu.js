@@ -18,12 +18,12 @@ window.VRMenu=(T,renderer,o)=>{
  const items=()=>[{label:'Resume',main:1,close:1,run(){}},...(o.items?o.items():[]),{label:'All games',close:1,run(){const h=new URL('../',o.home||location.href).href;end().then(()=>location.href=h)}},{label:'Exit VR',exit:1,close:1,run:()=>end()}];
  function end(){const s=renderer.xr.getSession();return s?s.end():Promise.resolve()}
  let list=[],drawn='';
- function draw(){const x=panel.x,rest=list.slice(1,-2),rows=Math.ceil(rest.length/2),h=250+rows*122+260;x.clearRect(0,0,W,H);const top=(H-h)/2;
+ function draw(){const x=panel.x,rest=list.slice(1,-2),rows=Math.ceil(rest.length/2),step=Math.min(122,Math.floor((H-520)/Math.max(1,rows))),h=250+rows*step+260;x.clearRect(0,0,W,H);const top=(H-h)/2;
   box(x,6,top,W-12,h,44,'rgba(20,16,44,.96)','#fff');x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='900 54px system-ui,sans-serif';x.fillText(o.title||'Paused',W/2,top+60);
   x.font='600 30px system-ui,sans-serif';x.fillStyle='#b9c4ff';x.fillText(window.Revs?window.Revs.line():'',W/2,top+112);
   hits=[];const btn=(i,a,b,w,hh)=>{const it=list[i],on=i===hover;hits.push({i,x:a,y:b,w,h:hh});box(x,a,b,w,hh,hh/2,it.main?'#ffd23f':it.exit?'#c9362f':'#2f2a63',on?'#4de3ff':'rgba(255,255,255,.5)',on?10:4);x.fillStyle=it.main?'#1b1430':'#fff';let s=44;do{x.font='800 '+s+'px system-ui,sans-serif';s-=2}while(x.measureText(it.label).width>w-36&&s>22);x.fillText(it.label,a+w/2,b+hh/2+2)};
-  btn(0,40,top+145,W-80,96);rest.forEach((it,k)=>btn(k+1,40+(k%2)*420,top+266+Math.floor(k/2)*122,rest.length%2&&k===rest.length-1?W-80:400,104));
-  const y=top+276+rows*122;btn(list.length-2,40,y,400,104);btn(list.length-1,460,y,400,104);panel.t.needsUpdate=true}
+  btn(0,40,top+145,W-80,96);rest.forEach((it,k)=>btn(k+1,40+(k%2)*420,top+266+Math.floor(k/2)*step,rest.length%2&&k===rest.length-1?W-80:400,step-18));
+  const y=top+276+rows*step;btn(list.length-2,40,y,400,104);btn(list.length-1,460,y,400,104);panel.t.needsUpdate=true}
  let said='';function drawCard(m){if(m===said)return;said=m;const x=card.x;x.clearRect(0,0,700,120);box(x,4,4,692,112,40,'rgba(27,20,48,.92)','#fff');x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='800 46px system-ui,sans-serif';x.fillText(m,350,62,650);card.t.needsUpdate=true}
  const audio=v=>{for(const c of window.__audio||[])try{v?c.resume():c.suspend()}catch(e){}};
  function show(v){if(v===open)return;open=v;hover=-1;if(v){list=items();drawn='';draw();window.Revs&&window.Revs.load().then(()=>open&&draw())}audio(!v);

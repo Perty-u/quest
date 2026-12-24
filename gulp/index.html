@@ -43,7 +43,7 @@ h2{margin:0;font:400 clamp(28px,7vmin,42px)/1.1 Chango,system-ui;color:var(--gol
 @media(orientation:portrait){#tip{top:calc(118px + env(safe-area-inset-top));max-width:calc(100vw - 28px)}}
 #load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;background:linear-gradient(#7f9fe0,#ffd3b0 70%,#f3a9b4);z-index:9}#load h1{margin:0;font:400 clamp(70px,20vmin,150px)/1 Chango,system-ui;color:var(--gold);-webkit-text-stroke:.16em var(--plum);paint-order:stroke fill}#loadk{width:min(300px,70vw);height:20px;border-radius:20px;border:4px solid var(--plum);background:linear-gradient(90deg,var(--red) calc(var(--k,0)*100%),#fff 0)}
 @media(max-width:560px){.acts{grid-template-columns:1fr 1fr}.acts button{min-height:92px;padding:10px 6px;gap:2px}.chips button{padding:9px 14px}}
-@media(max-height:480px){#logo h1{font-size:54px}#logo p{display:none}#ui{gap:7px}#panel{gap:7px}.acts button{min-height:82px;padding:7px}.acts b{font-size:19px}.acts span{font-size:14px}.btns button{min-height:40px;padding:6px 14px;font-size:16px}.chips button{min-height:36px;padding:5px 16px}#shellrow .gs-row .gs-vr{padding:7px;font-size:18px}#shellrow .gs-row{gap:5px}body[data-mode=title] #panel{grid-template-columns:auto auto;justify-content:center}body[data-mode=title] .acts{grid-column:1/-1}.btns.two{width:auto}.btns .big{padding:9px;font-size:20px}body:is([data-mode=results],[data-mode=pause],[data-mode=hand]) #panel{padding:12px}#panel>.st svg{width:36px}#shelf button{width:58px;height:58px}}
+@media(max-height:480px){#logo h1{font-size:54px}#logo p{display:none}#ui{gap:7px}#panel{gap:7px}.acts button{min-height:82px;padding:7px}.acts b{font-size:19px}.acts span{font-size:14px}.btns button{min-height:40px;padding:6px 14px;font-size:16px}.chips button{min-height:36px;padding:5px 16px}#shellrow .gs-row .gs-vr{padding:7px;font-size:18px}#shellrow .gs-row{gap:5px 8px;display:grid;grid-template-columns:auto 1fr}#shellrow .gs-row .gs-vr,#shellrow .gs-row .gs-rev{grid-column:1/-1}#shellrow .gs-row .gs-all{padding:7px 18px;font-size:16px;border-width:2px}#shellrow .gs-row .gs-vol{padding-block:0}body[data-mode=title] #panel{grid-template-columns:auto auto;justify-content:center}body[data-mode=title] .acts{grid-column:1/-1}.btns.two{width:auto}.btns .big{padding:9px;font-size:20px}body:is([data-mode=results],[data-mode=pause],[data-mode=hand]) #panel{padding:12px}#panel>.st svg{width:36px}#shelf button{width:58px;height:58px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
@@ -54,8 +54,8 @@ h2{margin:0;font:400 clamp(28px,7vmin,42px)/1.1 Chango,system-ui;color:var(--gol
 <div id="ui"><div id="logo"><h1>Gulp!</h1><p>Feed the sky circus till it floats</p></div><div id="panel" hidden></div><div id="shellrow" hidden></div></div>
 <button id="vr" hidden></button>
 <div id="load"><h1>Gulp!</h1><div id="loadk"></div></div>
-<script src="../shared/shell.js?v=3"></script>
-<script src="../shared/vrmenu.js?v=2"></script>
+<script src="../shared/shell.js?v=4"></script>
+<script src="../shared/vrmenu.js?v=3"></script>
 <script src="../shared/pad.js"></script>
 <script type="module" src="game.js"></script>
 </body></html>
