@@ -192,7 +192,7 @@ void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)}
 export const fallMat=()=>new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:THREE.DoubleSide,vertexShader:`${GU}
 varying vec2 vU;varying vec3 vW;attribute float len;attribute vec3 aS;varying vec3 vS;varying float vL;void main(){vU=uv;vL=len;vS=aS;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${GLSL}
 varying vec2 vU;varying vec3 vW,vS;varying float vL;
-void main(){float x=abs(vU.x-.5)*2.;float y=vU.y*vL;float nx=vU.x*vS.x+vS.y,a=texture2D(uNoise,vec2(nx*.55,y*.010+uT*.32)).g,b=texture2D(uNoise,vec2(nx*1.3+.4,y*.022+uT*.55)).g;
+void main(){float x=abs(vU.x-.5)*2.;float y=vU.y*vL;float nx=vU.x*vS.x+vS.y,a=texture2D(uNoise,vec2(nx*.55,y*.010-uT*.32)).g,b=texture2D(uNoise,vec2(nx*1.3+.4,y*.022-uT*.55)).g;
  float k=a*.6+b*.4;float edge=smoothstep(1.,.72,x+(b-.5)*.7);
  vec3 c=mix(vec3(.60,.76,.82),vec3(.97,.99,.98),smoothstep(.40,.50,k));c=mix(c,vec3(.80,.90,.92),smoothstep(.60,.56,k)*.35);
  gl_FragColor=vec4(mist(c*mix(vec3(1.),uLight,.5),vW),edge*mix(.96,.80,vU.y)*smoothstep(.02,.55,vS.z+(k-.5)*.8*step(vS.z,.98)));}`});
