@@ -87,9 +87,18 @@ const at=(x,z)=>{const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.
 const disc=(x,z,r,f)=>{const i0=clamp(((x-r-X0)/CELL)|0,0,NX),i1=clamp(((x+r-X0)/CELL+1)|0,0,NX),j0=clamp(((z-r-Z0)/CELL)|0,0,NZ),j1=clamp(((z+r-Z0)/CELL+1)|0,0,NZ);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const X=X0+i*CELL,Z=Z0+j*CELL;f(j*W+i,Math.hypot(X-x,Z-z),X,Z)}};
 const calm=(X,Z)=>{if(L.baD(X,Z)<2||L.bowlD(X,Z)<8||L.cratD(X,Z)<8||L.peakD(X,Z)<L.PEAKS.r&&at(X,Z)>70||Math.abs(L.gobR(X,Z))<30&&L.gobD(X,Z)<30||Math.hypot(X-L.TWIN.x,Z-L.TWIN.z)<34)return true;const g=riverAt(GC,X,Z,26),o=riverAt(OAK,X,Z,18);return!!(g&&g[0]<22||o&&o[0]<14)};
 /* rain carves the high ground a little so the rims are not flat */
+const dry=h.slice();
 {const r=rng(5);for(let n=0;n<30000;n++){let x=r()*(NX-3)+1,z=r()*(NZ-3)+1;if(h[((z|0)*W)+(x|0)]<30)continue;let dx=0,dz=0,v=1;for(let k=0;k<24;k++){const i=x|0,j=z|0,f=x-i,q=z-j,a=j*W+i,A=h[a],B=h[a+1],C=h[a+W],D=h[a+W+1];
    const gx=(B-A)*(1-q)+(D-C)*q,gz=(C-A)*(1-f)+(D-B)*f;dx=dx*.3-gx;dz=dz*.3-gz;const l=Math.hypot(dx,dz);if(l<1e-4)break;dx/=l;dz/=l;const nx=x+dx,nz=z+dz;if(nx<1||nz<1||nx>NX-2||nz>NZ-2)break;
    if(!calm(X0+x*CELL,Z0+z*CELL)&&A>30){const take=.13*v*(1-k/24);h[a]-=take*(1-f)*(1-q);h[a+1]-=take*f*(1-q);h[a+W]-=take*(1-f)*q;h[a+W+1]-=take*f*q}x=nx;z=nz;v=Math.min(v+.1,2)}}}
+/* the rain only digs, so drops that meet drill deep cones. Fill every hollow it made up to where water would spill out, but never above the land it started from: bowls, the crater and the lake stay */
+function flood(){const f=new Float32Array(N).fill(1e9),q=[];
+ const push=(v,a)=>{let k=q.push([v,a])-1;while(k){const p=(k-1)>>1;if(q[p][0]<=q[k][0])break;const t=q[p];q[p]=q[k];q[k]=t;k=p}};
+ const pop=()=>{const r=q[0],e=q.pop();if(q.length){q[0]=e;let k=0;for(;;){let c=2*k+1;if(c>=q.length)break;if(c+1<q.length&&q[c+1][0]<q[c][0])c++;if(q[k][0]<=q[c][0])break;const t=q[c];q[c]=q[k];q[k]=t;k=c}}return r};
+ for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++)if(!i||!j||i===NX||j===NZ){const a=j*W+i;f[a]=h[a];push(h[a],a)}
+ while(q.length){const[v,a]=pop(),i=a%W,j=(a/W)|0;for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){const I=i+x,J=j+y;if(I<0||J<0||I>NX||J>NZ)continue;const n=J*W+I;if(f[n]<1e8)continue;f[n]=Math.max(v,h[n]);push(f[n],n)}}
+ return f}
+{const f=flood();for(let a=0;a<N;a++)h[a]=Math.max(h[a],Math.min(dry[a],f[a]))}
 /* roads and the cut trails: work out a smooth grade along each one, then cut and fill the land to it */
 const roadD=new Float32Array(N).fill(99);
 const onDeck=(x,z)=>L.DECKS.some(d=>{const[u,v,l]=L.deckU(d,x,z);return d.k==='road'&&u>1&&u<l-1&&Math.abs(v)<7});
@@ -120,6 +129,9 @@ for(const[qx,qz,R,Hh]of L.HUMPS)disc(qx,qz,R,(i,d)=>{const e=d/R;if(e<1)h[i]+=Hh
 each((i,x,z)=>{for(const o of L.RIVERS){const q=riverAt(o,x,z,34);if(!q)continue;const lv=levelAt(o,q[1]),sd=L.rivSd(o,x,z,34);if(sd<0)h[i]=lv+Math.max(sd*.62,o===SAB?-.5:-4.2)-.15;else if(sd<9){const near=lv+(o===GC?.5:.35)+sd*.10;if(h[i]<near)h[i]=lerp(near,h[i],sm(6,9,sd));else if(o!==SAB)h[i]=lerp(Math.min(h[i],near+1.2),h[i],sm(0,4.5,sd))}else if(o!==SAB&&sd<15&&h[i]<lv+.4)h[i]=lv+.4}
  {const sd=L.lakeSd(x,z)-(noise(x*.08,z*.08)-.5)*3;if(sd<18){let isl=0;for(const[cx,cz,r]of L.DELLS)if(Math.hypot(x-cx,z-cz)<r*.97)isl=1;if(sd<0){if(!isl)h[i]=Math.max(sd*.55,-5)-.15}else if(!isl)h[i]=lerp(Math.min(h[i],.35),h[i],sm(0,15,sd))}}});
 each((i,x,z)=>{for(const d of L.DECKS)for(const e of[d.a,d.b]){const q=Math.hypot(x-e[0],z-e[1]);if(q<9&&d.k!=='road'&&L.waterSd(x,z)>1)h[i]=lerp(at(e[0],e[1]),h[i],sm(4,9,q))}});
+/* and any narrow hole left between a cutting and a cliff is filled to its rim. Wide hollows, bowls and water are meant to be there */
+{const f=flood(),seen=new Uint8Array(N);for(let a=0;a<N;a++)if(!seen[a]&&f[a]-h[a]>.6){const S=[a];seen[a]=1;for(let k=0;k<S.length;k++)for(const e of[S[k]+1,S[k]-1,S[k]+W,S[k]-W])if(e>=0&&e<N&&!seen[e]&&f[e]-h[e]>.6){seen[e]=1;S.push(e)}
+ if(S.length*CELL*CELL>200)continue;if(S.some(e=>{const x=X0+(e%W)*CELL,z=Z0+((e/W)|0)*CELL;return L.waterSd(x,z)<3||L.bowlD(x,z)<2||L.cratD(x,z)<2||L.waveD(x,z)<1||L.baD(x,z)<0}))continue;for(const e of S)h[e]=f[e]}}
 /* ---------- light: sun shadows and soft occlusion ---------- */
 const slope=(x,z)=>Math.hypot(at(x+1.3,z)-at(x-1.3,z),at(x,z+1.3)-at(x,z-1.3))/2.6;
 const ao=new Float32Array(N);each((i,x,z)=>{let o=0;for(let a=0;a<12;a++){let m=0;for(const r of[4,9,18,34])m=Math.max(m,(at(x+Math.cos(a*.5236)*r,z+Math.sin(a*.5236)*r)-h[i])/r);o+=Math.atan(m)/1.571}ao[i]=1-o/12});
