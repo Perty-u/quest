@@ -8,7 +8,7 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a,b)=>x<a?a:x>b?b:x,rnd=(a,b)=
 const G=8,EYE=V(0,1.62,.14),HOT=[0xff3d6e,0xffd23f,0x2ed3b7,0x5a8dff,0xff8fd0,0xffffff];
 
 // ---------- renderer, scene, player ----------
-const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});let px=Math.min(devicePixelRatio||1,1.75);R.setPixelRatio(px);R.xr.enabled=true;R.xr.setReferenceSpaceType('local');R.xr.setFoveation(1);$('view').append(R.domElement);
+const R=new T.WebGLRenderer({antialias:true,powerPreference:GameShell.power.phone?'default':'high-performance'});let px=GameShell.power.sharp(1.75);R.setPixelRatio(px);GameShell.power.on(()=>{px=GameShell.power.sharp(1.75);R.setPixelRatio(px)});R.xr.enabled=true;R.xr.setReferenceSpaceType('local');R.xr.setFoveation(1);$('view').append(R.domElement);
 const S=new T.Scene(),cam=new T.PerspectiveCamera(62,1,.04,1400),rig=new T.Group();rig.add(cam);S.add(rig);let xs=1,portrait=false;
 function fit(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;portrait=h>w;cam.fov=portrait?76:h<480?58:60;cam.updateProjectionMatrix();xs=cl(Math.tan(cam.fov*PI/360)*cam.aspect/.98,.34,1)}
 addEventListener('resize',()=>{if(!R.xr.isPresenting)fit()});fit();
@@ -330,7 +330,7 @@ function flatHands(dt){throwT=Math.max(0,throwT-dt*3.6);const L0=hands[0],R0=han
  if(pl){R0.g.position.copy(pull.p).add(_e.set(.0,-.01,.05));R0.g.rotation.set(.1,0,0)}else{const e=Math.sin(throwT*PI);R0.g.position.set(.5*k-e*.12,1.285+e*.12+Math.sin(t*1.9)*.008,-.6-e*.28);R0.g.rotation.set(.95-e*1.7,.25,0)}}
 let last=0,slow=0,frames=0;
 function frame(now,fr){const dt=Math.min(.05,Math.max(0,(now-last)/1000||0));last=now;if(vr()){xrHands(fr,dt);tick(dt)}else{tick(dt);// step the picture down a notch on slow phones
-  if(++frames>90&&dt>.03&&!document.hidden){if(++slow>70&&px>1){px=Math.max(1,px-.35);R.setPixelRatio(px);slow=0}}else slow=Math.max(0,slow-.5)}
+  if(++frames>90&&dt>1.8/(GameShell.power.rate||60)&&!document.hidden){if(++slow>70&&px>1){px=Math.max(1,px-.35);R.setPixelRatio(px);slow=0}}else slow=Math.max(0,slow-.5)}
  R.render(S,cam)}
 addEventListener('visibilitychange',()=>{if(document.hidden&&!vr())UI.pause()});
 
