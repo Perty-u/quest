@@ -55,7 +55,7 @@ const wob=(x,z,o)=>{const a=Math.atan2(z-o.z,x-o.x);return 1+.07*Math.sin(a*3+o.
 export const tarnSd=(x,z,t)=>{if(Math.abs(x-t.x)>t.rx*1.3+24||Math.abs(z-t.z)>t.rz*1.3+24)return 1e9;return ell(x,z,t,wob(x,z,t))};
 export const fallenSd=(x,z)=>{const o=FALLEN;if(Math.abs(x-o.x)>o.rx+60||Math.abs(z-o.z)>o.rz+60)return 1e9;const cx=o.x-(z-o.z)*.05,a=Math.atan2((z-o.z)/o.rz,(x-cx)/o.rx),w=1+.05*Math.sin(a*3+1)+.04*Math.sin(a*5+.4);return(Math.hypot((x-cx)/o.rx,(z-o.z)/o.rz)/w-1)*o.rx};
 export const baySd=(x,z)=>{if(x>-240||x<-480||z>-130||z<-290)return 1e9;const d=near(x,z,BAY,70);return d-bayW(x)-(noise(x*.06,z*.06)-.5)*5};
-export const bigSd=(x,z)=>{if(z>-80)return 1e9;const d=near(x,z,SHORE,60);let k=0;for(let i=1;i<SHORE.length;i++){const a=SHORE[i-1],b=SHORE[i];if((a[0]>x)!==(b[0]>x)&&z<a[1]+(x-a[0])/(b[0]-a[0])*(b[1]-a[1]))k^=1}const inn=x>-330&&k&&!(x>440)&&z>-520;return inn?-Math.min(d,60):Math.min(d,60)};
+export const bigSd=(x,z)=>{if(z>-80)return 1e9;const d=near(x,z,SHORE,60);let k=0;for(let i=1;i<SHORE.length;i++){const a=SHORE[i-1],b=SHORE[i];if((a[0]>x)!==(b[0]>x)&&z<a[1]+(x-a[0])/(b[0]-a[0])*(b[1]-a[1]))k^=1}const inn=x>-330&&k&&!(x>440)&&z>-1100;return inn?-Math.min(d,60):Math.min(d,60)};
 export const truckeeSd=(x,z)=>x<10||x>210?1e9:near(x,z,TRUCKEE,40)-RW;
 export const taylorSd=(x,z)=>x<-190||x>-90||z>0?1e9:near(x,z,TAYLOR,40)-TW;
 export const carsonSd=(x,z)=>x<270||z<200?1e9:near(x,z,CARSON,40)-HW;
@@ -64,7 +64,7 @@ export const waterSd=(x,z)=>Math.min(bigSd(x,z),baySd(x,z),fallenSd(x,z),truckee
 /* water that lies higher: which one, how far, how high */
 export const highWater=(x,z)=>{let d=carsonSd(x,z),y=HOPE.y-2,t=null;for(const q of TARNS){const e=tarnSd(x,z,q);if(e<d){d=e;y=q.y;t=q}}return{d,y,t}};
 /* the big swells are only out here */
-export const swellK=(x,z)=>1-sm(.62,.96,Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz));
+export const swellK=(x,z)=>1-sm(.62,.96,Math.hypot((x-LAKE.x)/(LAKE.rx+.6*Math.max(LAKE.z-z,0)),Math.max(z-LAKE.z,0)/LAKE.rz));
 /* ================= country ================= */
 /* the dog beach: sand, shallows a small car can splash through, and the lawn behind */
 export const KIVA={x0:-116,x1:24,z1:-62,shelf:9};

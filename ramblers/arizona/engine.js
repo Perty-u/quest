@@ -164,7 +164,7 @@ void main(){peek(vW);vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz
 /* ---------- water: cut-paper waves, foam rings along the shore ---------- */
 /* Watson Lake gets long swells that come in sets, and now and then a second swell crosses them.
    The rivers are laid along their own beds and step down through the rapids. Their waves stand still, the way river waves do: the raft moves, the water does not slide */
-export const surf=Surf(THREE,U,{H:3,gap:27,wide:42,reach:.5,every:[28,50]});
+export const surf=Surf(THREE,U,{H:3,gap:27,wide:42,reach:.5,every:[22,40]});
 export const WAVE=SURF+`
 float pk(float s){s=.5+.5*s;return s*s;}
 float wv0(vec2 p,float t){float l=1.-smoothstep(.55,.95,length((p-vec2(${F(LAKE.x)},${F(LAKE.z)}))/vec2(${F(LAKE.rx)},${F(LAKE.rz)})));

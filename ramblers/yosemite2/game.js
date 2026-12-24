@@ -61,6 +61,7 @@ const inPipe=(x,z,m=0)=>L.waveD(x,z)<m,inRcp=(x,z)=>S.mode==='rc'&&L.RCP.D(x,z)<
 const nearCamp=(x,z,m=0)=>Math.hypot(x-L.CAMP.x,z-L.CAMP.z+3)<12+m;
 function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='bus'?'bus':'ebike';
  const w=waterY(x,z);if(w!==null&&y<w+(S.mode==='foil'?4:1.2))return'foil';
+ if(W.topAt(x,z))return'foot';
  if(inPipe(x,z,3))return'ebike';
  /* walk up on the heights, at the foot of the walls and round the campfire; the pup likes that */
  if(y>30)return'foot';if(W.slopeAt(x,z)>(S.mode==='foot'?.8:1.25))return'foot';if(nearCamp(x,z,S.mode==='foot'?3:0))return'foot';
@@ -439,4 +440,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   {if(p.rx){look0=S.t;camYaw-=p.rx*2*p.dt}if(p.ry)zoomF=Math.max(.5,Math.min(5,zoomF*(1+p.ry*1.5*p.dt)))}
   if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)&&!FPV.toggle()&&!swapCraft()){}
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
-window.G={SW,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},SW,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

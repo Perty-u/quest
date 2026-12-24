@@ -1,6 +1,6 @@
 /* The land, the water, the forests and everything built on them */
 import{GLSL,THREE,U,Geo,Rig,ink,landMat,waterMat,fallMat,sky,waveAt,rgb}from'./engine.js';
-import*as L from'./layout.js';
+import*as L from'./layout.js';import{tops,bounds}from'../../shared/ground.js';
 const{X0,Z0,CELL,NX,NZ,X1,Z1,TX,TZ,TCX,TCZ,clamp,lerp,sm,noise,fbm,rng}=L;
 const W=NX+1;
 export const scene=new THREE.Scene();
@@ -10,7 +10,9 @@ let off=4+jl;const N=W*(NZ+1),hs=new Int16Array(buf.slice(off,off+=N*2)),tot=met
  items=new Int16Array(buf.slice(off,off+=tot*10)),cols=new Uint8Array(buf,off,N*3),typs=new Uint8Array(buf,off+N*3,N),lakes=new Uint8Array(buf,off+N*4,N);
 const HhX=0;const Hh=new Float32Array(N);for(let i=0;i<N;i++)Hh[i]=hs[i]/100;
 /* ---------- heights ---------- */
-export function land(x,z){const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.001),i=u|0,j=v|0,f=u-i,g=v-j,a=j*W+i;return f+g<1?Hh[a]+(Hh[a+1]-Hh[a])*f+(Hh[a+W]-Hh[a])*g:Hh[a+W+1]+(Hh[a+W]-Hh[a+W+1])*(1-f)+(Hh[a+1]-Hh[a+W+1])*(1-g)}
+/* the water carries on past the edge of the map */
+export const area=bounds([L.X0+20,L.Z0+10,L.X1-10,L.Z1-10,L.X0,L.Z0,L.X1,L.Z1],[[-1200,-750,-430,750]]);
+export function land(x,z){if(area.sea(x,z))return -8;const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.001),i=u|0,j=v|0,f=u-i,g=v-j,a=j*W+i;return f+g<1?Hh[a]+(Hh[a+1]-Hh[a])*f+(Hh[a+W]-Hh[a])*g:Hh[a+W+1]+(Hh[a+W]-Hh[a+W+1])*(1-f)+(Hh[a+1]-Hh[a+W+1])*(1-g)}
 export const colorAt=(x,z)=>{const k=(Math.round(clamp((x-X0)/CELL,0,NX))+W*Math.round(clamp((z-Z0)/CELL,0,NZ)))*3;return[cols[k],cols[k+1],cols[k+2]]};
 export const kindAt=(x,z)=>typs[Math.round(clamp((x-X0)/CELL,0,NX))+W*Math.round(clamp((z-Z0)/CELL,0,NZ))];
 /* the skatepark, worked out exactly */
@@ -342,3 +344,5 @@ export const rain=(()=>{const n=520,g=new THREE.InstancedBufferGeometry();g.setA
 {const b=winGeo.build(),m=new THREE.Mesh(b,winMat);scene.add(m)}
 for(const[t,g]of stillGeo){if(!g.p.length)continue;t.still=new THREE.Mesh(g.build(),farMat);t.still.matrixAutoUpdate=false;scene.add(t.still)}
 export const stillTris=[...stillGeo.values()].reduce((a,g)=>a+g.tris,0);
+/* tops no bike could reach: walk there */
+export const topAt=tops({H:Hh,W,NX,NZ,X0,Z0,CELL,seeds:[...L.ROADS.map(r=>r.p),...L.TRAILS.map(r=>r.p),...L.DECKS.map(d=>[d.a,d.b])],keep:(x,z)=>L.inSkate(x,z,2)});

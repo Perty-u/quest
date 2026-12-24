@@ -199,7 +199,7 @@ void main(){peek(vW);vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz
 export const surf=Surf(THREE,U,{H:5.2});
 export const WAVE=SURF+`
 float pk(float s){s=.5+.5*s;return s*s;}
-float wv0(vec2 p,float t){float l=1.-smoothstep(.62,.96,length((p-vec2(${F(LAKE.x)},${F(LAKE.z)}))/vec2(${F(LAKE.rx)},${F(LAKE.rz)})));
+float wv0(vec2 p,float t){float l=1.-smoothstep(.62,.96,length(vec2(p.x-(${F(LAKE.x)}),max(p.y-(${F(LAKE.z)}),0.))/vec2(${F(LAKE.rx)}+.6*max(${F(LAKE.z)}-p.y,0.),${F(LAKE.rz)})));
  float r=.030*sin(p.x*.62+sin(p.y*.21)*1.3-t*1.25)+.018*sin(p.x*.27-p.y*.55+t*.9);if(l<.001)return r;
  float set=.45+.85*pk(sin(t*.19+p.x*.006)),cr=smoothstep(.35,.9,sin(t*.13));
  float s=1.75*set*pk(sin(p.x*.125+sin(p.y*.035)*.8+t*1.15))+1.85*cr*pk(sin(p.x*.055+p.y*.115-t*1.0))+.10*sin(p.x*.5-p.y*.3-t*1.7);
@@ -210,8 +210,8 @@ export const crossNow=t=>{const c=clamp((Math.sin(t*.13)-.35)/.55,0,1);return c*
 /* a headset gets gentler water: the game sets this and the shader together */
 export const swell={k:1};export const waveAt=(x,z,t)=>wave0(x,z,t)*swell.k;
 /* 1 out on the open lake, 0 by the shore */
-export const openAt=(x,z)=>{const f=clamp((Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)-.62)/.34,0,1),l=1-f*f*(3-2*f);return l};
-function wave0(x,z,t){const f=clamp((Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)-.62)/.34,0,1),l=1-f*f*(3-2*f),r=.030*Math.sin(x*.62+Math.sin(z*.21)*1.3-t*1.25)+.018*Math.sin(x*.27-z*.55+t*.9);if(l<.001)return r;
+export const openAt=(x,z)=>{const f=clamp((Math.hypot((x-LAKE.x)/(LAKE.rx+.6*Math.max(LAKE.z-z,0)),Math.max(z-LAKE.z,0)/LAKE.rz)-.62)/.34,0,1),l=1-f*f*(3-2*f);return l};
+function wave0(x,z,t){const f=clamp((Math.hypot((x-LAKE.x)/(LAKE.rx+.6*Math.max(LAKE.z-z,0)),Math.max(z-LAKE.z,0)/LAKE.rz)-.62)/.34,0,1),l=1-f*f*(3-2*f),r=.030*Math.sin(x*.62+Math.sin(z*.21)*1.3-t*1.25)+.018*Math.sin(x*.27-z*.55+t*.9);if(l<.001)return r;
  const set=.45+.85*pk(Math.sin(t*.19+x*.006)),s=1.75*set*pk(Math.sin(x*.125+Math.sin(z*.035)*.8+t*1.15))+1.85*crossNow(t)*pk(Math.sin(x*.055+z*.115-t*1.0))+.10*Math.sin(x*.5-z*.3-t*1.7),q=surf.at(x,z);return r+(s*(1-.8*surf.k)+q-r)*l}
 export const waterMat=(still)=>new THREE.ShaderMaterial({uniforms:Object.assign({},U,{uC:{value:new THREE.Vector2()}}),transparent:true,depthWrite:true,vertexShader:`${GU}${WAVE}
 uniform sampler2D uDepth;uniform vec2 uC;varying vec3 vW;varying float vH,vFl;varying vec3 vN;attribute float flow;

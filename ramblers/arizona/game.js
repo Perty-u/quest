@@ -117,6 +117,7 @@ function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='c
  if(S.mode==='car'&&segNear(x,z).d<6.5&&W.waterY(x,z)===null)return'car';
  const w=waterY(x,z);if(w!==null&&y<w+(WATER(S.mode)?4:1.2))return wmode(x,z);
  const sl=W.slopeAt(x,z);if(snowAt(x,z))return sl>(S.mode==='foot'?1.3:2.5)?'foot':S.snow;
+ if(W.topAt(x,z)&&(y>38||zoneRide(x,z)!=='truck'))return'foot';
  if(L.gobR(x,z)<(S.mode==='rc'?30:-3))return'rc';if(L.paintP(x,z)<(S.mode==='moto'?6:-2)&&!(S.mode==='car'&&segNear(x,z).d<8))return'moto';
  {const T=L.TWIN;if(y>15&&y<36&&Math.hypot(x-T.x,z-T.z)<T.r+10&&sl<2)return S.mode==='foot'||sl>1.4?'foot':'ebike'}
  const zr=zoneRide(x,z);if(zr==='rover')return'rover';if(inPipe(x,z,3))return zr==='rc'?'ebike':zr;
@@ -661,5 +662,5 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)&&!FPV.toggle()&&!swapCraft())swapSnow();downHeld=p.held(5)||p.held(6);
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
 /* now and then a big set builds ahead of you out on the open water */
-function deepAt(x,z){return x>L.X0+14&&x<L.X1-14&&z>L.Z0+14&&z<L.Z1-14&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt))toast('Big set coming',1.6)}
-window.G={surf,openAt,deepAt,SW,board,bail,swapSnow,down:v=>downHeld=!!v,TOW,tow,tod:i=>{tod=i;todNow[0]=TOD[i][1];todNow[1]=TOD[i][2];palNow.n=TOD[i][2];palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+function deepAt(x,z){return x>L.X0+14&&x<L.X1-14&&z>L.Z0+14&&z<L.Z1-14&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt,S.speed))toast('Big set coming',1.6)}
+window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,board,bail,swapSnow,down:v=>downHeld=!!v,TOW,tow,tod:i=>{tod=i;todNow[0]=TOD[i][1];todNow[1]=TOD[i][2];palNow.n=TOD[i][2];palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

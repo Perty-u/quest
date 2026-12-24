@@ -1,6 +1,6 @@
 /* The land, the water, the forests and everything built on them */
 import{GLSL,THREE,U,Geo,Rig,ink,landMat,waterMat,fallMat,sky,waveAt,rgb}from'./engine.js';
-import*as L from'./layout.js';
+import*as L from'./layout.js';import{tops}from'../../shared/ground.js';
 const{X0,Z0,CELL,NX,NZ,X1,Z1,TX,TZ,TCX,TCZ,clamp,lerp,sm,noise,fbm,rng}=L;
 const W=NX+1;
 export const scene=new THREE.Scene();
@@ -285,3 +285,5 @@ export const rain=(()=>{const n=520,g=new THREE.InstancedBufferGeometry();g.setA
 {const b=winGeo.build(),m=new THREE.Mesh(b,winMat);scene.add(m)}
 for(const[t,g]of stillGeo){if(!g.p.length)continue;t.still=new THREE.Mesh(g.build(),builtMat);t.still.matrixAutoUpdate=false;scene.add(t.still)}
 export const stillTris=[...stillGeo.values()].reduce((a,g)=>a+g.tris,0);
+/* tops no bike could reach: walk there */
+export const topAt=tops({H:Hh,W,NX,NZ,X0,Z0,CELL,seeds:[...L.ROADS.map(r=>r.p),...L.TRAILS.map(r=>r.p),...L.DECKS.map(d=>[d.a,d.b])],keep:(x,z)=>L.pipeD(x,z)<4||L.gobR(x,z)<30||L.dinoP(x,z)<8});
