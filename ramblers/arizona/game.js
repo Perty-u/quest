@@ -54,10 +54,12 @@ function swapCraft(){if(!nextCraft())return false;const c=CRAFTS[S.craft=((S.cra
 const tow=new THREE.Group(),towP=new THREE.Group(),macho=(()=>{const d=R0.macho(),r=new Rig(d.g,d.bones,{hull:.022});r.anim=d.anim;r.group.scale.setScalar(1.12);return r})();scene.add(tow);tow.add(towP);towP.position.y=1.3;macho.group.position.y=-1.3;towP.add(macho.group);tow.rotation.order='YXZ';
 const TOW={x:0,z:0,y:0,p:0,roll:0,on:0},HITCH=2.55,DRAW=2.9,PARK=[-4,62,2.3];
 /* off the ground, car and camper turn as one: the camper sits exactly where the hitch holds it */
-const tq=new THREE.Quaternion(),tv=new THREE.Vector3();function towAir(dt){if(S.mode!=='car'){TOW.k=0;return}TOW.k=S.air?Math.min(1,(TOW.k||0)+dt*9):Math.max(0,(TOW.k||0)-dt*7);if(TOW.k<=0)return;
+const tq=new THREE.Quaternion(),tv=new THREE.Vector3();function towAir(dt){if(!TOWS||S.mode!=='car'){TOW.k=0;return}TOW.k=S.air?Math.min(1,(TOW.k||0)+dt*9):Math.max(0,(TOW.k||0)-dt*7);if(TOW.k<=0)return;
  tq.copy(player.quaternion).multiply(pivot.quaternion);tv.set(0,0,HITCH+DRAW).add(holder.position).applyQuaternion(pivot.quaternion).add(pivot.position).applyQuaternion(player.quaternion).add(player.position);const k=TOW.k*TOW.k*(3-2*TOW.k);tow.position.lerp(tv,k);tow.quaternion.slerp(tq,k);
  if(S.air&&!S.trick&&TOW.k>=1){TOW.x=tv.x;TOW.z=tv.z;TOW.y=tv.y}}
-function towStep(dt){const on=S.mode==='car';if(!on){if(TOW.on!==0||!TOW.init){TOW.on=0;TOW.init=1;tow.position.set(PARK[0],W.land(PARK[0],PARK[1]),PARK[1]);tow.rotation.set(0,PARK[2],0);towP.quaternion.identity();macho.anim(macho,{roll:0})}return}
+/* only the RAV4 tows (Tahoe). The sports cars here leave El Macho parked at camp */
+const TOWS=false;
+function towStep(dt){const on=TOWS&&S.mode==='car';if(!on){if(TOW.on!==0||!TOW.init){TOW.on=0;TOW.init=1;tow.position.set(PARK[0],W.land(PARK[0],PARK[1]),PARK[1]);tow.rotation.set(0,PARK[2],0);towP.quaternion.identity();macho.anim(macho,{roll:0})}return}
  const hx=S.x+Math.sin(S.yaw)*HITCH,hz=S.z+Math.cos(S.yaw)*HITCH,fx=hx-TOW.x,fz=hz-TOW.z,fresh=!TOW.on||Math.hypot(fx,fz)>DRAW*2.4;TOW.on=1;let yaw=fresh?S.yaw:Math.atan2(-fx,-fz);const off=wrap(yaw-S.yaw);if(Math.abs(off)>1.1)yaw=S.yaw+Math.sign(off)*1.1;
  TOW.x=hx+Math.sin(yaw)*DRAW;TOW.z=hz+Math.cos(yaw)*DRAW;const gy=floorAt(TOW.x,TOW.z,S.y+1),want=S.air?Math.max(gy,S.y):gy;TOW.y=fresh?want:lerp(TOW.y,want,Math.min(1,dt*(S.air?9:20)));if(!S.air)TOW.y=Math.max(TOW.y,gy);const pt=S.air?clamp(S.vy*.02,-.3,.3):Math.atan2(S.y-TOW.y,DRAW+HITCH-1);TOW.p=fresh?pt:lerp(TOW.p,pt,Math.min(1,dt*10));TOW.roll+=S.speed*dt;
  tow.position.set(TOW.x,TOW.y,TOW.z);tow.rotation.set(TOW.p,yaw,0);macho.anim(macho,{roll:TOW.roll})}
@@ -98,7 +100,7 @@ const M={
  foil:{v:17,b:25,a:7,t:2.5,h:0,l:0,j:11.5,g:19,k:6},
  foot:{v:9,b:14,a:30,t:12,h:0,l:1.7,j:11,g:23,k:30},
 };
-const NAME={ebike:'eMTB',car:'Roadster and El Macho',truck:'Jeep',moto:'E-moto',rc:'RC car',foil:'eFoil',raft:'River raft',jet:'RC jet boat',sled:'Snowmobile',ski:'Skis',rover:'Moon buggy',heli:'Helicopter',balloon:'Hot air balloon',foot:'On foot'};
+const NAME={ebike:'eMTB',car:'Roadster',truck:'Jeep',moto:'E-moto',rc:'RC car',foil:'eFoil',raft:'River raft',jet:'RC jet boat',sled:'Snowmobile',ski:'Skis',rover:'Moon buggy',heli:'Helicopter',balloon:'Hot air balloon',foot:'On foot'};
 const segNear=(x,z)=>{let best=99,dx=1,dz=0,st=0,br=null,bi=0;for(const r of L.ROADS){const p=r.p;if(r.bb===undefined){r.bb=[1e9,-1e9,1e9,-1e9];for(const q of p){r.bb[0]=Math.min(r.bb[0],q[0]);r.bb[1]=Math.max(r.bb[1],q[0]);r.bb[2]=Math.min(r.bb[2],q[1]);r.bb[3]=Math.max(r.bb[3],q[1])}}if(x<r.bb[0]-12||x>r.bb[1]+12||z<r.bb[2]-12||z>r.bb[3]+12)continue;for(let i=1;i<p.length;i++){const d=L.segD(x,z,p[i-1],p[i]);if(d<best){best=d;br=r;bi=i;const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);dx=(p[i][0]-p[i-1][0])/l;dz=(p[i][1]-p[i-1][1])/l;st=r.st||0}}}return{d:best,dx,dz,st,r:br,i:bi}};
 const deckHere=()=>{for(const d of L.DECKS){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-2.4&&d.y(u)>ground(S.x,S.z)+.6)return d}return null};
 /* the ground decides what you ride */
@@ -135,7 +137,7 @@ const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],CK=[.62,.74,.26],CB=[.84,.32,-.44],DB=[.55,.
 /* name, points, axis, turns, seconds, pose */
 const T={
  ebike:{up:[['Front flip',170,X,-1,.62]],down:[['Backflip',150,X,1,.6]],side:[['Three-sixty',120,Y,1,.52],['Barrel roll',180,Z,1,.6]],any:[['Superman',160,Y,0,.55,'super'],['No hander',110,Y,0,.5,'nohand'],['Tailwhip',190,Y,0,.55,'whip'],['Corked flip',240,CB,1,.66],['Late no hander',210,Y,1,.6,'nohand']]},
- car:{up:[['Camper front flip',300,X,-1,.7]],down:[['Road trip backflip',300,X,1,.68]],side:[['Trailer 360',180,Y,1,.55],['Barrel roll',220,Z,1,.62]],any:[['Corked camper flip',360,CB,1,.72],['Double cork road trip',520,DB,2,.88]]},
+ car:{up:[['Front flip',300,X,-1,.7]],down:[['Road trip backflip',300,X,1,.68]],side:[['Flat 360',180,Y,1,.55],['Barrel roll',220,Z,1,.62]],any:[['Corked flip',360,CB,1,.72],['Double cork road trip',520,DB,2,.88]]},
  truck:{up:[['Bumper over bumper',280,X,-1,.85]],down:[['Rock rig backflip',280,X,1,.82]],side:[['Barrel roll',240,Z,1,.75],['Flat 360',180,Y,1,.7]],any:[['Corkscrew crawler',380,CB,1,.9]]},
  moto:{up:[['Front flip',220,X,-1,.72]],down:[['Backflip',200,X,1,.7],['Double backflip',420,X,2,1.05]],side:[['Three-sixty',170,Y,1,.62],['Big whip',160,Z,0,.6,'lay']],any:[['Superman seat grab',300,Y,0,.7,'super'],['Heel clicker',220,Y,0,.6,'heel'],['Cordova',260,Y,0,.7,'cord'],['Corked flip',340,CB,1,.8],['Beach towel',240,Y,0,.7,'nohand']]},
  raft:{up:[['Whole crew front flip',420,X,-1,.95]],down:[['Raft backflip',420,X,1,.95]],side:[['Lazy Susan',220,Y,1,.7],['Barrel roll, everyone hold on',400,Z,1,.95]],any:[['Pancake spin',260,Y,1,.7],['Corked crew',520,CB,1,1]]},
@@ -393,7 +395,7 @@ const STAMPS=[
  {id:'splash',t:'Cliff dive into Watson Lake',h:'Off any dome, no chute',x:-430,z:52},
  {id:'lake',t:'eFoil round the granite islands',h:'Jump where the swells cross',need:'foil',kind:'gem',r:6,pts:[[-450,48],[-414,68],[-384,64],[-368,84],[-424,96]]},
  {id:'cactus',t:'Bike the saguaro forest',h:'Do not hug them',need:'ebike',kind:'gem',r:5,pts:[[62,272],[124,300],[104,332],[34,330],[14,304]]},
- {id:'lemmon',t:'Tow El Macho up Mount Lemmon',h:'Cactus at the bottom, pines at the top',x:440,z:262},
+ {id:'lemmon',t:'Drive up Mount Lemmon',h:'Cactus at the bottom, pines at the top',x:440,z:262},
  {id:'falls',t:'Hike the seven falls of Sabino',h:'Splash up the creek',x:346,z:282},
  {id:'rc',t:'RC car: gems on the flats',h:'The javelinas object',need:'rc',kind:'gem',r:3.4,pts:[[-187,240],[-140,250],[-104,240],[-116,286],[-150,284],[-184,288]]},
  {id:'herd',t:'Outrun the javelinas for 15 s',h:'RC car, on the flats',x:-140,z:265},
@@ -459,7 +461,7 @@ function animate(dt){const m=S.mode,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=me
  player.position.set(S.x,S.y,S.z);if(S.vert)player.quaternion.slerp(qB,Math.min(1,dt*18));else player.quaternion.copy(qB);
  if(S.climb){player.position.x-=S.climb.ux*.42;player.position.z-=S.climb.uz*.42;player.position.y-=.6}
  /* spin round the middle of the body */
- const mid=m==='car'||m==='truck'?1.4:m==='rover'?1.1:m==='raft'?.9:m==='jet'||m==='rc'?.4:m==='heli'?2:m==='balloon'?0:.95;{const tr=m==='car'&&S.trick,q=tr?clamp(S.trick.t/S.trick.dur,0,1):0;pivot.position.set(0,mid+(tr&&Math.abs(S.trick.ax.y)<.8?Math.sin(q*Math.PI)*2.4:0),tr?2.9:0);holder.position.set(0,-mid,tr?-2.9:0)}if(S.glide){/* the whole rig turns about the wing, so he swings under it */pivot.position.y=SW.R;holder.position.y=-SW.R}S.pop=Math.max(0,(S.pop||0)-dt);holder.scale.setScalar(1-S.pop/.28*.35);
+ const mid=m==='car'?.85:m==='truck'?1.4:m==='rover'?1.1:m==='raft'?.9:m==='jet'||m==='rc'?.4:m==='heli'?2:m==='balloon'?0:.95;{const tr=m==='car'&&S.trick,q=tr?clamp(S.trick.t/S.trick.dur,0,1):0;pivot.position.set(0,mid+(tr&&Math.abs(S.trick.ax.y)<.8?Math.sin(q*Math.PI)*.9:0),0);holder.position.set(0,-mid,0)}if(S.glide){/* the whole rig turns about the wing, so he swings under it */pivot.position.y=SW.R;holder.position.y=-SW.R}S.pop=Math.max(0,(S.pop||0)-dt);holder.scale.setScalar(1-S.pop/.28*.35);
  let pose=null,k=0;qT.identity();
  if(S.trick){const q=S.trick;q.t+=dt;k=clamp(q.t/q.dur,0,1);const ez=k<.5?2*k*k:1-2*(1-k)*(1-k);qT.setFromAxisAngle(q.ax,q.turns*6.2832*lerp(k,ez,.45));pose=q.pose;if(q.t>=q.dur){if(S.glide){S.combo.push([q.n,q.pts]);S.trick=null}else{endTrick(q);S.trick=null;if(S.queue)doTrick()}}}
  if(S.glide){SW.step(dt);pivot.rotation.set(SW.b,0,SW.a,'YXZ')}else{SW.rest(dt);pivot.rotation.set(0,0,S.bank)}pivot.quaternion.multiply(qT);{const a=S.sky&&S.air&&!S.glide&&m==='foot'?1:0;S.arch=lerp(S.arch||0,a,dt*4);if(S.arch>.02&&!S.trick){qT.setFromAxisAngle(X3,-S.arch*1.42);pivot.quaternion.multiply(qT)}}
@@ -497,7 +499,7 @@ function animate(dt){const m=S.mode,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=me
  const fl=floorAt(S.x,S.z,S.y+.3),wy=waterY(S.x,S.z),gy=wy!==null?Math.max(W.waveNow(S.x,S.z,S.t),fl):fl,hh=S.y-gy;blob.visible=!S.climb&&hh<(FLY(m)||S.sky||S.glide?260:90);if(blob.visible){const q=(m==='car'?1.7:m==='truck'||m==='rover'?1.8:m==='raft'?2.1:m==='heli'?2.6:m==='balloon'?2.4:m==='sled'?1.1:.75)*(1+clamp(hh*.03,0,1.6));blob.scale.set(q,m==='car'?q*1.6:m==='truck'||m==='raft'?q*1.2:q,1);blob.position.set(S.x,gy+.06,S.z);if(S.air||WATER(m)||FLY(m))blob.quaternion.setFromAxisAngle(X3,-1.5708);else{blob.quaternion.copy(player.quaternion);blob.rotateX(-1.5708)}blob.material.uniforms.uA.value=.45*(1-clamp(hh/90,0,.6))}
  trails(dt,m,fx,fz);towStep(dt);towAir(dt);
  if(m==='foil'&&!S.air&&S.speed>7&&Math.random()<dt*14*S.speed/18)puff(S.x-fx*.7,(S.wv||0)+.1,S.z-fz*.7,{s:.2,v:1.2+Math.abs(S.turn)*1.6,up:1.3,c:0xf6fbf8,l:.4,vx:-fx*2,vz:-fz*2});
- if(m==='car'&&S.boosting&&S.speed>18&&Math.random()<dt*24)puff(S.x-fx*3.6,S.y+.7,S.z-fz*3.6,{s:.3,v:.8,g:0,c:0xffd76a,l:.35,grow:.5});
+ if(m==='car'&&S.boosting&&S.speed>18&&Math.random()<dt*24)puff(S.x-fx*2.7,S.y+.5,S.z-fz*2.7,{s:.3,v:.8,g:0,c:0xffd76a,l:.35,grow:.5});
  drawGoals(t)}
 /* skis: knees and hips do the turning, poles touch on each turn */
 const env0=k=>Math.sin(Math.min(1,k*1.15)*Math.PI),SKH=[new THREE.Vector3(),new THREE.Vector3()];
@@ -539,7 +541,7 @@ function sound(dt,zone){if(!AC||!snd.wind)return;const t=AC.currentTime,to=(p,v,
 const camT=V(),camP=V();let camInit=false,zoomF=1;const ZOOMS=[['Close',1],['Mid',1.6],['Far',2.5],['Sky',4.4]];let zoomI=1;try{const z=localStorage.getItem('azzoom');if(z!==null&&ZOOMS[+z])zoomI=+z}catch(e){}
 $('zoom').onclick=()=>{zoomI=(zoomI+1)%4;zoomF=1;try{localStorage.setItem('azzoom',zoomI)}catch(e){}$('zoom').textContent='Zoom: '+ZOOMS[zoomI][0]};$('zoom').textContent='Zoom: '+ZOOMS[zoomI][0];
 function lens(){camera.fov=innerWidth<innerHeight?62:48;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}lens();
-const DIST={ebike:10.5,car:18,truck:14.5,moto:12.5,rc:9,foil:12.5,raft:16,jet:9.5,sled:13.5,ski:11.5,rover:15,heli:21,balloon:34,foot:10};let camD=14,carK=0,pitchK=0,hillK=0;
+const DIST={ebike:10.5,car:13.5,truck:14.5,moto:12.5,rc:9,foil:12.5,raft:16,jet:9.5,sled:13.5,ski:11.5,rover:15,heli:21,balloon:34,foot:10};let camD=14,carK=0,pitchK=0,hillK=0;
 /* lazy chase: eases round behind you, holds still on foot, in the air and on walls, and for a while after you move the view yourself */
 let chase=true,backT=0,swing=0;try{chase=localStorage.getItem('ramblerscam')!=='free'}catch(e){}
 const camLabel=()=>$('cam').textContent='Cam: '+(chase?'Follow':'Free');$('cam').onclick=()=>{chase=!chase;look0=-9;try{localStorage.setItem('ramblerscam',chase?'follow':'free')}catch(e){}camLabel()};camLabel();
@@ -547,7 +549,7 @@ function chaseCam(dt){const d=wrap(S.yaw-camYaw),go=S.speed>3&&!S.climb&&!S.vert
 function follow(dt){if(S.fpv){FPV.seat(dt);return}const m=S.mode,high=S.y-floorAt(S.x,S.z,S.y+1);if(chase)chaseCam(dt);if(look)look0=S.t;
  if(S.climb)camYaw+=wrap(S.yaw-camYaw)*Math.min(1,dt*2.4);
  if(S.sky&&S.air)pitchK+=(.35-pitchK)*dt*2;camD=lerp(camD,DIST[m]*(S.sky&&S.air?1.5:1)*(S.glide?1.6:S.climb?1.4:1)*(1+(S.air?0:Math.min(.20,S.speed/130))),Math.min(1,dt*2.5));const d=camD*ZOOMS[zoomI][1]*zoomF,cliff=m==='foot'&&(high>10||S.climb);pitchK=lerp(pitchK,S.climb?-.22:cliff?.22:0,Math.min(1,dt*2));/* tip with the hill: look up a climb, look down a descent */
- const cx=Math.sin(camYaw)*13,cz=Math.cos(camYaw)*13,hill=S.climb||high>14||FLY(m)||waterY(S.x,S.z)!==null||inPipe(S.x,S.z,4)?0:Math.atan((ground(S.x-cx,S.z-cz)-ground(S.x+cx,S.z+cz))/26);hillK=lerp(hillK,clamp(hill,-.5,.5),Math.min(1,dt*1.6));/* look over the camper */const pt=clamp(camPitch+pitchK+(carK=lerp(carK,m==='car'?.20:0,Math.min(1,dt*2)))-hillK*(hillK>0?.85:.35)+(ZOOMS[zoomI][1]>2?.16:0),S.climb?.08:-.2,1.35);
+ const cx=Math.sin(camYaw)*13,cz=Math.cos(camYaw)*13,hill=S.climb||high>14||FLY(m)||waterY(S.x,S.z)!==null||inPipe(S.x,S.z,4)?0:Math.atan((ground(S.x-cx,S.z-cz)-ground(S.x+cx,S.z+cz))/26);hillK=lerp(hillK,clamp(hill,-.5,.5),Math.min(1,dt*1.6));const pt=clamp(camPitch+pitchK+(carK=lerp(carK,m==='car'?.05:0,Math.min(1,dt*2)))-hillK*(hillK>0?.85:.35)+(ZOOMS[zoomI][1]>2?.16:0),S.climb?.08:-.2,1.35);
  const wet=WATER(m)&&!S.air;S.cy=S.cy===undefined||Math.abs(S.cy-S.y)>12?S.y:lerp(S.cy,S.y,1-Math.exp(-dt*(wet?1.6:S.air?16:22)));camT.set(S.x,S.cy+(m==='rc'?1.2:m==='car'||m==='truck'?2.2:m==='heli'||m==='rover'?2.2:m==='balloon'?8:1.5),S.z);const cp=Math.cos(pt)*d,ah=S.climb?0:d*.30*(1-sm(.5,1.1,pt)),up=S.climb?1:d*.085;camA.set(S.x-Math.sin(camYaw)*ah,camT.y+up,S.z-Math.cos(camYaw)*ah);camP.set(S.x+Math.sin(camYaw)*cp,camT.y+Math.sin(pt)*d,S.z+Math.cos(camYaw)*cp);
  /* rise over banks and hummocks; a cliff is not worth climbing for, the window through it does that */
  let y=camP.y;if(!S.climb)for(let i=3;i<=12;i++){const t=i/12,h=ground(lerp(camT.x,camP.x,t),lerp(camT.z,camP.z,t))+1.2;if(h<camT.y+9)y=Math.max(y,camT.y+(h-camT.y)/t)}camP.y=Math.min(y,camT.y+d*1.1);{const h=ground(camP.x,camP.z);if(h<camT.y+14)camP.y=Math.max(camP.y,h+1.4);if(waterY(camP.x,camP.z)!==null)camP.y=Math.max(camP.y,2.4+W.waveNow(camP.x,camP.z,S.t))}
