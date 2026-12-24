@@ -10,7 +10,7 @@
  document.head.append(css);document.querySelector('main').after(box);
  const btn=box.querySelector('button'),say=t=>{box.querySelector('p').textContent=t};
  const games=[...document.querySelectorAll('main a[href]')].map(a=>a.getAttribute('href'));
- const wanted=p=>!p.includes('/tools/')&&(p==='index.html'||p==='sw.js'||p.startsWith('shared/')||p.startsWith('thumbs/')||games.some(g=>p.startsWith(g)));
+ const wanted=p=>!p.includes('/tools/')&&(p==='index.html'||p==='sw.js'||p.startsWith('shared/')||p.startsWith('thumbs/')||p.startsWith('ship2/')||games.some(g=>p.startsWith(g)));
  const sha=async b=>{const h=new TextEncoder().encode(`blob ${b.byteLength}\0`),a=new Uint8Array(h.length+b.byteLength);a.set(h);a.set(new Uint8Array(b),h.length);return[...new Uint8Array(await crypto.subtle.digest('SHA-1',a))].map(v=>v.toString(16).padStart(2,'0')).join('')};
  const mine=async()=>{for(const n of await caches.keys())if(n.startsWith('games-')){const c=await caches.open(n),d=await c.match('done');if(d)return{name:n,c,...await d.json()}}return null};
  const files=async()=>{const r=await fetch(TREE);if(!r.ok)throw new Error('list');const t=await r.json();return t.tree.filter(f=>f.type==='blob'&&wanted(f.path))};
