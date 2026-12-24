@@ -1,5 +1,5 @@
 /* You: riding, tricks, camera, map, sound, headset */
-import{swell,THREE,U,Geo,Rig,ink}from'./engine.js';
+import{swell,THREE,U,Geo,Rig,ink,surf,openAt}from'./engine.js';import{pop}from'../../shared/surf.js';
 import*as L from'./layout.js';import*as W from'./world.js';import*as F from'./life.js';
 import{ghost,Rider,SKINS,R0,kiteGeo,wingGeo,canopyGeo}from'./models.js';
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
@@ -71,7 +71,7 @@ const segNear=(x,z)=>{let best=99,dx=1,dz=0,st=0,br=null,bi=0;for(const r of L.R
 const deckHere=()=>{for(const d of L.DECKS){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-(d.k==='burn'?.6:2.4)&&d.y(u)>ground(S.x,S.z)+.6)return d}return null};
 /* the ground decides what you ride */
 function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='plain'||dk.k==='truss'?'solar':S.mode==='solar'?'solar':'ebike';
- const w=waterY(x,z);if(w!==null&&y<w+(WATER(S.mode)?4:1.2)){if(w>0)return Math.abs(w-11)<.6?'swan':'foot';if(x<-366&&!(z<-205&&x>-385)||x<-330&&z>-200)return S.wc||'wing';if(Math.abs(x+165)<30&&z>-218)return'swan';return S.wc||'kite'}
+ const w=waterY(x,z);if(w!==null&&y<w+(w===0&&surf.live()?W.waveNow(x,z,S.t):0)+(WATER(S.mode)?4:1.2)){if(w>0)return Math.abs(w-11)<.6?'swan':'foot';if(x<-366&&!(z<-205&&x>-385)||x<-330&&z>-200)return S.wc||'wing';if(Math.abs(x+165)<30&&z>-218)return'swan';return S.wc||'kite'}
  if(L.inSkate(x,z,-.2))return'skate';if(L.inDog(x,z,S.mode==='rc'?7:-1)||S.mode==='rc'&&L.RCP.D(x,z)<1)return'rc';
  const near=S.mode==='foot'?2.5:0;for(const p of L.POOLS)if(Math.hypot(x-p.x,z-p.z)<p.r+5+near)return'foot';if(Math.hypot(x-L.BOWL.x,z-L.BOWL.z)<(y>20?40:28)+near||Math.abs(x-L.BOWL.x)<11&&z>-180&&z<-140)return'foot';
  const rd=segNear(x,z),city=L.inCity(x,z,1),al=Math.abs(-Math.sin(S.yaw)*rd.dx-Math.cos(S.yaw)*rd.dz);if(!city&&!rd.st&&(S.mode==='solar'?rd.d<9:rd.d<3.6&&al>.72))return'solar';if(S.mode==='solar'&&rd.d<5&&S.speed>9)return'solar';if(city)return'ebike';
@@ -169,14 +169,14 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
   let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;const w=waterY(nx,nz);if(w===null&&W.land(nx,nz)>(waterY(S.x,S.z)??0)+2.2){S.speed*=-.25;nx=S.x;nz=S.z;S.yaw+=dh>0?.05:-.05}[nx,nz]=W.bump(nx,nz,.8,S.y);S.x=nx;S.z=nz;edge();const wy=waterY(S.x,S.z);if(wy===null){S.y=Math.max(S.y,floorAt(S.x,S.z,S.y+2));auto();return}
   const h=wy===0?W.waveNow(S.x,S.z,S.t):wy,foil=S.mode==='wing';
   if(foil){/* the foil holds one height above the highest swell: the sea moves underneath and never touches the board */
-   if(S.fy===undefined){S.fy=S.y;S.fv=0}const tg=lerp(.35,1.55,sm(.5,3.5,S.speed)),n=Math.max(1,Math.ceil(dt/.009)),q=dt/n;for(let i=0;i<n;i++){S.fv+=((tg-S.fy)*9-S.fv*6)*q;S.fy+=S.fv*q}S.y=S.fy}
+   if(S.fy===undefined){S.fy=S.y-surf.at(S.x,S.z)*openAt(S.x,S.z)*swell.k;S.fv=0}const tg=lerp(.35,1.55,sm(.5,3.5,S.speed)),n=Math.max(1,Math.ceil(dt/.009)),q=dt/n;for(let i=0;i<n;i++){S.fv+=((tg-S.fy)*9-S.fv*6)*q;S.fy+=S.fv*q}S.y=S.fy+surf.at(S.x,S.z)*openAt(S.x,S.z)*swell.k}
   else{const up=S.mode==='swan'?-.32:.02;S.y=lerp(S.y,h+up,1-Math.exp(-dt*(S.mode==='swan'?4:11)))}
   const a=1.6,sl=(W.waveNow(S.x+fx*a,S.z+fz*a,S.t)-W.waveNow(S.x-fx*a,S.z-fz*a,S.t))/(2*a);S.sF=foil?0:lerp(S.sF,wy===0?sl*.8:0,Math.min(1,dt*6));
   /* surf a swell and its lip throws you */
-  if(wy===0&&(S.mode==='kite'||S.mode==='jetski')){S.speed+=clamp(-sl,-.3,.6)*9*dt;if(S.cool<=0&&S.boosting&&S.speed>15&&h>1.15&&S.psl>.10&&sl<=.10){launch(5.5+S.speed*.28+h*1.1);S.cool=.6;sfx.jump();toast('Wave launch',.9);burst(5,S.x-fx*1.4,S.y-.5,S.z-fz*1.4,{s:.26,v:3.4,c:0xf6fbf8,l:.45})}S.psl=sl}
+  if(wy===0&&(S.mode==='kite'||S.mode==='jetski'||foil&&surf.k>.3)){S.speed+=clamp(-sl,-.3,.6)*(foil?4:9)*dt;if(S.cool<=0&&(S.boosting&&S.speed>15&&h>1.15||surf.k>.3&&S.speed>8&&h>2)&&S.psl>.10&&sl<=.10){launch(5.5+S.speed*.28+h*1.1);S.cool=.6;sfx.jump();toast(surf.k>.3?'Off the set!':'Wave launch',.9);burst(5,S.x-fx*1.4,S.y-.5,S.z-fz*1.4,{s:.26,v:3.4,c:0xf6fbf8,l:.45})}S.psl=sl}
   S.bank=lerp(S.bank,clamp(S.turn*(S.mode==='swan'?-.08:.24)*Math.min(1,S.speed/8),-.75,.75),Math.min(1,dt*6));S.edge=lerp(S.edge,S.mode==='kite'?.34:0,dt*4);
   S.vg=0;auto();return}
- if(S.swim){S.yaw+=clamp(dh,-3.2*dt,3.2*dt);S.speed=lerp(S.speed,mag*(S.boosting?7:4.6),dt*4);let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;[nx,nz]=W.bump(nx,nz,.5,S.y);const w=waterY(nx,nz),wy0=waterY(S.x,S.z)??S.y;if(w===null){const g=floorAt(nx,nz,S.y+3);if(g>wy0+1.6){if(!tryClimb(nx,nz,fx,fz,mag)){S.speed*=.6;S.jam=(S.jam||0)+dt;if(S.jam>.3&&S.cool<=0){S.jam=0;const[gx,gz]=grad(nx+fx,nz+fz),s=Math.hypot(gx,gz)||1;S.swim=false;if((gx*fx+gz*fz)/s>.1&&s>.6){S.x+=gx/s*.8;S.z+=gz/s*.8;S.y=Math.max(wy0,Math.min(ground(S.x,S.z),wy0+3));startClimb(gx/s,gz/s,s)}else{S.yaw+=.9;S.stick=undefined}}}return}S.x=nx;S.z=nz;S.y=g;S.swim=false;return}S.x=nx;S.z=nz;S.y=lerp(S.y,w-.95,Math.min(1,dt*6));S.ph+=dt*(2+S.speed*1.1);auto();return}
+ if(S.swim){S.yaw+=clamp(dh,-3.2*dt,3.2*dt);S.speed=lerp(S.speed,mag*(S.boosting?7:4.6),dt*4);let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;[nx,nz]=W.bump(nx,nz,.5,S.y);const w=waterY(nx,nz),wy0=waterY(S.x,S.z)??S.y;if(w===null){const g=floorAt(nx,nz,S.y+3);if(g>wy0+1.6){if(!tryClimb(nx,nz,fx,fz,mag)){S.speed*=.6;S.jam=(S.jam||0)+dt;if(S.jam>.3&&S.cool<=0){S.jam=0;const[gx,gz]=grad(nx+fx,nz+fz),s=Math.hypot(gx,gz)||1;S.swim=false;if((gx*fx+gz*fz)/s>.1&&s>.6){S.x+=gx/s*.8;S.z+=gz/s*.8;S.y=Math.max(wy0,Math.min(ground(S.x,S.z),wy0+3));startClimb(gx/s,gz/s,s)}else{S.yaw+=.9;S.stick=undefined}}}return}S.x=nx;S.z=nz;S.y=g;S.swim=false;return}S.x=nx;S.z=nz;S.y=lerp(S.y,(w===0?W.waveNow(nx,nz,S.t):w)-.95,Math.min(1,dt*(surf.k>.2?12:6)));S.ph+=dt*(2+S.speed*1.1);auto();return}
  /* slopes under you, along the way you point and across */
  const e=S.mode==='skate'?.28:S.mode==='rc'?.5:.9,h0=floorAt(S.x,S.z,S.y+.5),hf=floorAt(S.x+fx*e,S.z+fz*e,S.y+1.5),hb=floorAt(S.x-fx*e,S.z-fz*e,S.y+1.5),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),hr=floorAt(S.x+rx*e,S.z+rz*e,S.y+1.5),hl=floorAt(S.x-rx*e,S.z-rz*e,S.y+1.5);
  const roll=S.mode==='skate',foot=S.mode==='foot';let sF=(hf-hb)/(2*e),sL=(hr-hl)/(2*e);if(roll){sF=Math.abs(hf-h0)>Math.abs(h0-hb)*3?(h0-hb)/e:sF}S.sF=sF;S.sL=sL;
@@ -467,7 +467,7 @@ let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
  F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);for(const[m,a,v]of W.spin)m.rotation[a]+=v*(wait?.008:dt);W.beam.visible=S.x<-250;W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);const inSk=S.mode==='skate'||L.inSkate(S.x,S.z,3)&&S.y<14;W.burnTop.visible=!inSk;for(const m of W.skateMeshes)m.visible=Math.hypot(S.x+104,S.z+96)<330;
- palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
+ palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();sets(dt);if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
  if(XR.on){const c=renderer.xr.getCamera();U.uEye.value.setFromMatrixPosition(c.matrixWorld)}else{camera.updateMatrixWorld();U.uEye.value.copy(camera.position)}W.lod(S.x,S.z);if(!wait){hud(dt);const w=weights(S.x,S.z);let b='valley';for(const k in w)if(w[k]>(w[b]||0))b=k;sound(dt,b)}renderer.render(scene,camera)}
 /* the title floats slowly past the kites with the mountain behind */
 let tt=0;function title(){tt+=.0016;if(S.started)return follow(.016);const a=.55+Math.sin(tt)*.22;const q=innerWidth<innerHeight?1.25:1;camera.position.set(S.x-Math.sin(a+2.3)*24*q,7.5,S.z-Math.cos(a+2.3)*27*q);camera.lookAt(S.x+(q>1?-1:3),q>1?4:7,S.z+(q>1?0:4))}
@@ -490,4 +490,6 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   {if(p.rx){look0=S.t;camYaw-=p.rx*2*p.dt}if(p.ry)zoomF=Math.max(.5,Math.min(5,zoomF*(1+p.ry*1.5*p.dt)))}
   if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)&&!FPV.toggle()&&!swapCraft()){swapSkin();}
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
-window.G={SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};
+/* now and then a big set builds ahead of you out on the open water */
+function deepAt(x,z){return x>L.X0+14&&x<L.X1-14&&z>L.Z0+14&&z<L.Z1-14&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt))toast('Big set coming',1.6)}
+window.G={surf,openAt,deepAt,SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};

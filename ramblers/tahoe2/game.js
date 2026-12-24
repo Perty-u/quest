@@ -1,5 +1,5 @@
 /* You: riding, climbing, jumping, camera, map, sound, headset */
-import{swell,THREE,U,Geo,Rig,ink}from'./engine.js';
+import{swell,THREE,U,Geo,Rig,ink,surf,openAt}from'./engine.js';import{pop}from'../../shared/surf.js';
 import*as L from'./layout.js';import*as W from'./world.js';import*as F from'./life.js';
 import{ghost,Rider,R0,wingGeo,canopyGeo,ferryLights,ferryWindows}from'./models.js';
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
@@ -222,6 +222,7 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
    if(S.cool<=0&&S.speed>14&&h>1.7&&S.psl>.05&&sl<=.05){launch(4.5+S.speed*.24+h*.8);S.cool=.8;sfx.whistle();sfx.splash(1);toast('Off the swell!',.9);burst(18,S.x+fx*9,S.y+.3,S.z+fz*9,{s:.9,v:7,c:0xf6fbf8,l:.8})}S.psl=sl;S.bank=lerp(S.bank,clamp(S.turn*-.07,-.10,.10),Math.min(1,dt*2));S.vg=0;return}
   /* the foil holds its height and the water moves underneath */
   if(S.fy===undefined){S.fy=S.y-wy;S.fv=0}const tg=S.craft===1?.03+.10*sm(4,16,S.speed):lerp(.30,1.25,sm(.5,3.5,S.speed)),n=Math.max(1,Math.ceil(dt/.009)),q=dt/n;for(let i=0;i<n;i++){S.fv+=((tg-S.fy)*9-S.fv*6)*q;S.fy+=S.fv*q}{const wv=L.inLake(S.x,S.z)?W.waveNow(S.x,S.z,S.t):0;if(S.wv===undefined)S.wv=wv;const o=S.wv;S.wv=lerp(S.wv,wv,Math.min(1,dt*10));S.wvv=lerp(S.wvv||0,(S.wv-o)/Math.max(dt,.004),Math.min(1,dt*12))}S.y=wy+S.fy+S.wv;
+  {surf.at(S.x,S.z);const v=pop(S,dt,surf.k,S.wvv,S.wv,surf.H*.45*swell.k);if(v){launch(v);S.cool=.6;sfx.jump();sfx.splash(.4);toast('Off the set!',.9);burst(12,S.x-fx*1.4,S.y-.4,S.z-fz*1.4,{s:.4,v:5,c:0xf6fbf8,l:.6});return}}
   S.bank=lerp(S.bank,clamp(S.turn*.26*Math.min(1,S.speed/8),-.75,.75),Math.min(1,dt*6));S.vg=0;auto();return}
  /* slopes under you, along the way you point and across */
  const e=S.mode==='rc'?.5:S.mode==='car'?1.8:S.mode==='truck'?1.5:.9,hf=floorAt(S.x+fx*e,S.z+fz*e,S.y+1.5),hb=floorAt(S.x-fx*e,S.z-fz*e,S.y+1.5),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),hr=floorAt(S.x+rx*e,S.z+rz*e,S.y+1.5),hl=floorAt(S.x-rx*e,S.z-rz*e,S.y+1.5);
@@ -557,7 +558,7 @@ let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
  skyStep(wait?dt*0:dt);F.lifeStep(wait?.008:dt,U.uT.value,S);if(!wait)F.fireworks(dt,S,palNow.n);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);
- palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
+ palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();sets(dt);if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
  if(XR.on){const c=renderer.xr.getCamera();U.uEye.value.setFromMatrixPosition(c.matrixWorld)}else{camera.updateMatrixWorld();U.uEye.value.copy(camera.position)}W.lod(S.x,S.z);porthole(wait?0:dt);if(!wait){hud(dt);const w=weights(S.x,S.z);let b='pines';for(const k in w)if(w[k]>(w[b]||0))b=k;sound(dt,b)}renderer.render(scene,camera)}
 /* the title looks down over Emerald Bay */
 let tt=0;function title(){tt+=.0016;if(S.started)return follow(.016);const q=innerWidth<innerHeight,a=Math.sin(tt)*.5;camera.position.set((q?-300:-318)+a*12,q?58:46,-186+a*6);camera.lookAt(q?-424:-412,q?4:4,q?-204:-206);U.uCut.value=0}
@@ -580,4 +581,6 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   {if(p.rx){look0=S.t;camYaw-=p.rx*2*p.dt}if(p.ry)zoomF=Math.max(.5,Math.min(5,zoomF*(1+p.ry*1.5*p.dt)))}
   if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)&&!FPV.toggle()&&!swapCraft()){}
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
-window.G={TOW,tow,SKY,SEA,SW,FP,dock,castOff,tod:i=>{tod=i;skyStep(0,1);todNow[0]=goalT[0];todNow[1]=goalT[1];palNow.n=goalT[1];palette(S.x,S.z,1,S)},season:i=>{sea=i;SEA.i=i===4?1:i;skyStep(0,1);palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+/* now and then a big set builds ahead of you out on the open water */
+function deepAt(x,z){return x>L.X0+14&&x<L.X1-14&&z>L.Z0+14&&z<L.Z1-14&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt))toast('Big set coming',1.6)}
+window.G={surf,openAt,deepAt,TOW,tow,SKY,SEA,SW,FP,dock,castOff,tod:i=>{tod=i;skyStep(0,1);todNow[0]=goalT[0];todNow[1]=goalT[1];palNow.n=goalT[1];palette(S.x,S.z,1,S)},season:i=>{sea=i;SEA.i=i===4?1:i;skyStep(0,1);palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

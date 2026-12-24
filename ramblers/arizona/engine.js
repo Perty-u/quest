@@ -1,4 +1,5 @@
 /* The look: a mid-century park poster. Flat bands of light, cool ink shadows, printed texture, layered mist. */
+import{SURF,Surf}from'../../shared/surf.js';
 import * as THREE from 'three';
 import {X0,Z0,X1,Z1,CELL,NX,NZ,SUN,LAKE,clamp,lerp} from './layout.js';
 export{THREE};
@@ -163,13 +164,14 @@ void main(){peek(vW);vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz
 /* ---------- water: cut-paper waves, foam rings along the shore ---------- */
 /* Watson Lake gets long swells that come in sets, and now and then a second swell crosses them.
    The rivers are laid along their own beds and step down through the rapids. Their waves stand still, the way river waves do: the raft moves, the water does not slide */
-export const WAVE=`
+export const surf=Surf(THREE,U,{H:3,gap:27,wide:42,reach:.5,every:[28,50]});
+export const WAVE=SURF+`
 float pk(float s){s=.5+.5*s;return s*s;}
 float wv0(vec2 p,float t){float l=1.-smoothstep(.55,.95,length((p-vec2(${F(LAKE.x)},${F(LAKE.z)}))/vec2(${F(LAKE.rx)},${F(LAKE.rz)})));
  float r=.030*sin(p.x*.62+sin(p.y*.21)*1.3-t*1.25)+.018*sin(p.x*.27-p.y*.55+t*.9);if(l<.001)return r;
  float set=.45+.85*pk(sin(t*.19+p.x*.006)),cr=smoothstep(.35,.9,sin(t*.13));
  float s=.95*set*pk(sin(p.x*.125+sin(p.y*.035)*.8+t*1.15))+1.05*cr*pk(sin(p.x*.055+p.y*.115-t*1.0))+.07*sin(p.x*.5-p.y*.3-t*1.7);
- return mix(r,s,l);}
+ vec2 q=surf(p);s=s*(1.-.8*q.y)+q.x;return mix(r,s,l);}
 float wv(vec2 p,float t){return wv0(p,t)*uSea;}
 float rw(float s,float u,float a,float t){return a*(.62*sin(s*.58+.45*sin(t*.9+s*.05)+u*.10)+.38*sin(s*.37-u*.22+1.2*sin(t*.6)));}`;
 const pk=s=>{s=.5+.5*s;return s*s};
@@ -177,8 +179,10 @@ export const crossNow=t=>{const c=clamp((Math.sin(t*.13)-.35)/.55,0,1);return c*
 /* a headset gets gentler water: the game sets this and the shader together */
 export const swell={k:1};export const waveAt=(x,z,t)=>wave0(x,z,t)*swell.k;
 export const rapidAt=(s,u,a,t)=>a*swell.k*(.62*Math.sin(s*.58+.45*Math.sin(t*.9+s*.05)+u*.10)+.38*Math.sin(s*.37-u*.22+1.2*Math.sin(t*.6)));
+/* 1 out on the open lake, 0 by the shore */
+export const openAt=(x,z)=>{const f=clamp((Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)-.55)/.40,0,1),l=1-f*f*(3-2*f);return l};
 function wave0(x,z,t){const f=clamp((Math.hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)-.55)/.40,0,1),l=1-f*f*(3-2*f),r=.030*Math.sin(x*.62+Math.sin(z*.21)*1.3-t*1.25)+.018*Math.sin(x*.27-z*.55+t*.9);if(l<.001)return r;
- const set=.45+.85*pk(Math.sin(t*.19+x*.006)),s=.95*set*pk(Math.sin(x*.125+Math.sin(z*.035)*.8+t*1.15))+1.05*crossNow(t)*pk(Math.sin(x*.055+z*.115-t*1.0))+.07*Math.sin(x*.5-z*.3-t*1.7);return r+(s-r)*l}
+ const set=.45+.85*pk(Math.sin(t*.19+x*.006)),s=.95*set*pk(Math.sin(x*.125+Math.sin(z*.035)*.8+t*1.15))+1.05*crossNow(t)*pk(Math.sin(x*.055+z*.115-t*1.0))+.07*Math.sin(x*.5-z*.3-t*1.7),q=surf.at(x,z);return r+(s*(1-.8*surf.k)+q-r)*l}
 /* river: attributes carry how far along (x), across (y), how rough (z) and how steep (w) each point is */
 export const waterMat=(river)=>new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:true,side:THREE.DoubleSide,defines:river?{RIVER:1}:{},vertexShader:`${GU}${WAVE}
 uniform sampler2D uDepth;varying vec3 vW;varying float vH;varying vec4 vR;varying vec3 vN;
@@ -194,7 +198,7 @@ void main(){vec4 w=modelMatrix*vec4(position,1.);float h=0.;vN=vec3(0.,1.,0.);
  if(k>0.){h=wv(w.xz,uT)*k;float e=1.2;vN=normalize(vec3((wv(w.xz-vec2(e,0.),uT)-wv(w.xz+vec2(e,0.),uT))*k,2.*e,(wv(w.xz-vec2(0.,e),uT)-wv(w.xz+vec2(0.,e),uT))*k));}
 #endif
  vH=h;w.y+=h;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${GLSL}
-uniform vec3 uDeep,uShal;uniform sampler2D uDepth;varying vec3 vW;varying float vH;varying vec4 vR;varying vec3 vN;
+uniform vec4 uSetB;uniform vec3 uDeep,uShal;uniform sampler2D uDepth;varying vec3 vW;varying float vH;varying vec4 vR;varying vec3 vN;
 void main(){peek(vW);vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)});float d=(texture2D(uDepth,((vW.xz-vec2(${F(X0)},${F(Z0)}))/${F(CELL)}+.5)/vec2(${F(NX+1)},${F(NZ+1)})).r-.3333)*12.;
  float dist=distance(vW,uEye);if(d<-.6)discard;
  /* one broad, quiet pattern that belongs to the place: it drifts very slowly, and in a headset it does not drift at all */
@@ -212,7 +216,7 @@ void main(){peek(vW);vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${
  float rough=smoothstep(.18,.8,vR.z),fall=smoothstep(.10,.34,vR.w),n1=texture2D(uNoise,vec2(vR.x*.022,vR.y*.075)+vec2(sin(uT*.35)*.006,0.)).r,n2=texture2D(uNoise,vec2(vR.x*.035-uT*.05*(1.-uCalm),vR.y*.21)).g;
  fo=max(fo,smoothstep(.62-.22*rough,.66-.22*rough,n1+vH*.16)*rough*.85);fo=max(fo,smoothstep(.36,.46,n2)*fall);
 #else
- float cr=smoothstep(1.55,1.8,vH+(b-.5)*1.3)*step(.8,d);fo=max(fo,cr*mix(.7,.45,uCalm));
+ float cr=smoothstep(1.55,1.8,vH-uSetB.w*(uSetB.x*uSea*.76-1.55)+(b-.5)*1.3)*step(.8,d);fo=max(fo,cr*mix(.7,.45,uCalm));
 #endif
  c=mix(c,vec3(.98,.98,.95)*mix(vec3(1.),uLight,.4),fo*.92);
  float al=mix(.60,.97,smoothstep(.0,4.5,d));al=mix(al,1.,max(fo,smoothstep(80.,160.,dist)));

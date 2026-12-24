@@ -134,13 +134,15 @@ each((i,x,z)=>{for(const d of L.DECKS)for(const e of[d.a,d.b]){const q=Math.hypo
  if(S.length*CELL*CELL>200)continue;if(S.some(e=>{const x=X0+(e%W)*CELL,z=Z0+((e/W)|0)*CELL;return L.waterSd(x,z)<3||L.bowlD(x,z)<2||L.cratD(x,z)<2||L.waveD(x,z)<1||L.baD(x,z)<0}))continue;for(const e of S)h[e]=f[e]}}
 /* ---------- light: sun shadows and soft occlusion ---------- */
 const slope=(x,z)=>Math.hypot(at(x+1.3,z)-at(x-1.3,z),at(x,z+1.3)-at(x,z-1.3))/2.6;
+/* the quarter pipes in the RC valley */
+each((i,x,z)=>{h[i]=L.RCP.on(x,z,h[i])});
 const ao=new Float32Array(N);each((i,x,z)=>{let o=0;for(let a=0;a<12;a++){let m=0;for(const r of[4,9,18,34])m=Math.max(m,(at(x+Math.cos(a*.5236)*r,z+Math.sin(a*.5236)*r)-h[i])/r);o+=Math.atan(m)/1.571}ao[i]=1-o/12});
 const SL=Math.hypot(SUN[0],SUN[2]),sunTan=SUN[1]/SL,sx=SUN[0]/SL,sz=SUN[2]/SL;
 /* ---------- what grows and lies where ---------- */
 const nearRoad=(x,z)=>roadD[clamp(Math.round((x-X0)/CELL),0,NX)+W*clamp(Math.round((z-Z0)/CELL),0,NZ)];
 const deckD=(x,z)=>{let d=99;for(const k of L.DECKS)d=Math.min(d,segD(x,z,k.a,k.b)-k.hw);return d};
 const runs=(x,z)=>{/* open ski runs: a fan of three down the west side */const P=L.PEAKS;for(const[a,b]of[[[196,-262],[122,-236]],[[200,-284],[130,-278]],[[190,-240],[134,-208]]])if(segD(x,z,a,b)<13)return true;return Math.hypot(x-182,(z+272)*.9)<40};
-const clear=(x,z,m)=>Math.abs(L.gobR(x,z)+2)<13||nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<(s.n==='South Rim'?17:8))||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<15||[L.TARGET,L.TARGET2,L.TARGET3].some(t=>Math.hypot(x-t.x,z-t.z)<14)||L.PADS.some(p=>Math.hypot(x-p.x,z-p.z)<12)||Math.hypot(x-L.DANCE.x,z-L.DANCE.z)<15||Math.hypot(x-L.LODGE.x,z-L.LODGE.z)<20||Math.hypot(x-L.LOWELL.x,z-L.LOWELL.z)<11||Math.abs(x-L.TOWN.x)<30&&Math.abs(z-L.TOWN.z)<26&&x>74||L.ARCHES.some(a=>Math.hypot(x-a.x,z-a.z)<a.w+6)||L.VORTEX.some(v=>Math.hypot(x-v.x,z-v.z)<5)||L.ART.some(a=>Math.hypot(x-a[0],z-a[1])<6)||L.peakD(x,z)<L.PEAKS.r+6&&runs(x,z)||Math.hypot(x-206,z+24)<0;
+const clear=(x,z,m)=>L.RCP.D(x,z)<2||Math.abs(L.gobR(x,z)+2)<13||nearRoad(x,z)<m+4||L.trailD(x,z)<m||deckD(x,z)<m+1||L.waveD(x,z)<5||L.humpD(x,z)<3||L.bowlD(x,z)<4||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<(s.n==='South Rim'?17:8))||Math.hypot(x-L.CAMP.x,z-L.CAMP.z)<15||[L.TARGET,L.TARGET2,L.TARGET3].some(t=>Math.hypot(x-t.x,z-t.z)<14)||L.PADS.some(p=>Math.hypot(x-p.x,z-p.z)<12)||Math.hypot(x-L.DANCE.x,z-L.DANCE.z)<15||Math.hypot(x-L.LODGE.x,z-L.LODGE.z)<20||Math.hypot(x-L.LOWELL.x,z-L.LOWELL.z)<11||Math.abs(x-L.TOWN.x)<30&&Math.abs(z-L.TOWN.z)<26&&x>74||L.ARCHES.some(a=>Math.hypot(x-a.x,z-a.z)<a.w+6)||L.VORTEX.some(v=>Math.hypot(x-v.x,z-v.z)<5)||L.ART.some(a=>Math.hypot(x-a[0],z-a[1])<6)||L.peakD(x,z)<L.PEAKS.r+6&&runs(x,z)||Math.hypot(x-206,z+24)<0;
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};const R=rng(77);
 const cells=new Map();const room=(x,z,r)=>{const a=Math.floor(x/8),b=Math.floor(z/8);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of cells.get((a+i)+','+(b+j))||[])if(Math.hypot(q[0]-x,q[1]-z)<r+q[2])return false;const k=a+','+b;(cells.get(k)||cells.set(k,[]).get(k)).push([x,z,r]);return true};
 {const st=5.0;for(let a=X0+7;a<X1-7;a+=st)for(let b=Z0+7;b<Z1-7;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R(),s=slope(x,z);const ws=L.waterSd(x,z);if(ws<1.5||s>(L.peakD(x,z)<100?1.6:1.25)||clear(x,z,3.2))continue;const n=fbm(x*.03+4,z*.03),north=L.rimZ(x)-z,pk=L.peakD(x,z)<L.PEAKS.r+10,cat=L.catK(x,z),f=sm(.42,.62,n);
@@ -204,6 +206,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  for(const[qx,qz,R]of L.WAVES){const d=Math.hypot(x-qx,z-qz);if(d<R){c=mix(c,mix(K.slick2,K.cream,sm(0,.5,Math.sin(y*2.1+noise(x*.12,z*.12)*3))*.8),sm(R,R-2.5,d));t=7}}
  for(const[qx,qz,R]of L.HUMPS){const d=Math.hypot(x-qx,z-qz)/R;if(d<1.1&&t!==9&&t!==8){c=mix(c,hex(0xd98a50),sm(1.1,.8,d)*.8);c=mix(c,mix(K.cream,K.slick,sm(.45,.65,n)),sm(.66,.40,d+(n2-.5)*.3));if(d<.95)t=2}}
  {const r=L.gobR(x,z);if(r>-L.GRIM.in+1.5&&r<1.5&&y>4){c=mix(c,hex(0xe2905e),.7);t=7}else if(L.gobD(x,z)<4){c=mix(c,mix(hex(0xe2ab72),hex(0xcf8d58),sm(.35,.6,n)),.8);t=1}}
+ {const q=L.RCP.at(x,z);if(q&&q.e>.4&&q.v>.8){const w=q.v<q.R?sm(.8,2.4,q.v):q.v<q.R+q.q.top?1:sm(q.R+q.q.top+3,q.R+q.q.top,q.v);c=mix(c,q.v<q.R?mix(hex(0xd8b48a),hex(0xe9cfa6),sm(.4,.6,noise(x*.9,z*.12))):hex(0xb98a5c),w*sm(.4,.8,q.e))}}
  /* under water, and at a distance the bed is all you see: paint it like water */
  {const d=L.waterSd(x,z);let lv=0;for(const o of L.RIVERS){const q=riverAt(o,x,z,30);if(q)lv=levelAt(o,q[1])}if(d<-.6&&y<lv+.2)c=mix(K.wet,K.bed,sm(-.6,-2.4,d))}
  const shade=.62+.38*Math.pow(ao[i],1.4);c=c.map((v,k)=>v*lerp(shade,1,.14-.05*k)*(.965+n2*.07));

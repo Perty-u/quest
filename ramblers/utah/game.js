@@ -1,5 +1,5 @@
 /* You: riding, climbing, jumping, camera, map, sound, headset */
-import{swell,THREE,U,Geo,Rig,ink}from'./engine.js';
+import{swell,THREE,U,Geo,Rig,ink,surf,openAt}from'./engine.js';import{pop}from'../../shared/surf.js';
 import*as L from'./layout.js';import*as W from'./world.js';import*as F from'./life.js';
 import{ghost,Rider,R0,wingGeo,canopyGeo}from'./models.js';
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
@@ -188,6 +188,7 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
   let nx=S.x+fx*S.speed*dt,nz=S.z+fz*S.speed*dt;if(waterY(nx,nz)===null&&W.land(nx,nz)>2.2){S.speed*=-.25;nx=S.x;nz=S.z;S.yaw+=dh>0?.05:-.05}[nx,nz]=W.bump(nx,nz,.8,S.y);S.x=nx;S.z=nz;edge();const wy=waterY(S.x,S.z);if(wy===null){S.y=Math.max(S.y,floorAt(S.x,S.z,S.y+2));auto();return}
   /* the foil holds its height and the water moves underneath */
   if(S.fy===undefined){S.fy=S.y;S.fv=0}const tg=S.craft===1?.03+.10*sm(4,16,S.speed):lerp(.30,1.25,sm(.5,3.5,S.speed)),n=Math.max(1,Math.ceil(dt/.009)),q=dt/n;for(let i=0;i<n;i++){S.fv+=((tg-S.fy)*9-S.fv*6)*q;S.fy+=S.fv*q}{const wv=L.inLake(S.x,S.z)?W.waveNow(S.x,S.z,S.t):0;if(S.wv===undefined)S.wv=wv;const o=S.wv;S.wv=lerp(S.wv,wv,Math.min(1,dt*10));S.wvv=lerp(S.wvv||0,(S.wv-o)/Math.max(dt,.004),Math.min(1,dt*12))}S.y=S.fy+S.wv;
+  {surf.at(S.x,S.z);const v=pop(S,dt,surf.k,S.wvv,S.wv,surf.H*.45*swell.k);if(v){launch(v);S.cool=.6;sfx.jump();sfx.splash(.4);toast('Off the set!',.9);burst(12,S.x-fx*1.4,S.y-.4,S.z-fz*1.4,{s:.4,v:5,c:0xf6fbf8,l:.6});return}}
   S.bank=lerp(S.bank,clamp(S.turn*.26*Math.min(1,S.speed/8),-.75,.75),Math.min(1,dt*6));S.vg=0;auto();return}
  /* slopes under you, along the way you point and across */
  const e=S.mode==='rc'?.5:S.mode==='car'?1.8:S.mode==='truck'||S.mode==='dino'?1.5:.9,hf=floorAt(S.x+fx*e,S.z+fz*e,S.y+1.5),hb=floorAt(S.x-fx*e,S.z-fz*e,S.y+1.5),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),hr=floorAt(S.x+rx*e,S.z+rz*e,S.y+1.5),hl=floorAt(S.x-rx*e,S.z-rz*e,S.y+1.5);
@@ -213,6 +214,8 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
   S.y=Math.max(S.y,h);S.speed=Math.max(S.speed*c,S.boosting?9:4.5);launch(vy);sfx.lip();return}
  /* does the ground fall away faster than you do */
  /* wave rock: at the lip you go straight up, swing round the curve and come back down it, facing the way you came */
+ if(S.mode==='rc'&&S.speed>4){/* the quarter pipes round the rim: straight up, turn, and back in */const q=L.RCP.at(S.x,S.z),ca=q?fx*q.nx+fz*q.nz:0;if(q&&ca>.22&&q.v>q.R*.82&&q.v<q.R+1.4&&q.e>.9){const tx=-q.nz,tz=q.nx,vy=clamp(S.speed*ca*1.02,9,22);S.vert={ux:q.nx,uz:q.nz,tx,tz,vt:clamp(S.speed*(fx*tx+fz*tz)*.8,-9,9),y0:S.y,yaw:S.yaw,T:2*vy/cfg.g,free:1};S.x-=q.nx*.5;S.z-=q.nz*.5;launch(vy);S.vert.t=0;sfx.lip();return}}
+ if(S.mode==='rc'&&S.speed>4){/* and the big rim round the outside does the same */const e=.6,r=L.gobR(S.x,S.z);if(r>-2.4&&r<1&&S.y>L.GRIM.H*.62){let ux=L.gobR(S.x+e,S.z)-L.gobR(S.x-e,S.z),uz=L.gobR(S.x,S.z+e)-L.gobR(S.x,S.z-e);const n=Math.hypot(ux,uz)||1;ux/=n;uz/=n;const ca=fx*ux+fz*uz;if(ca>.22){const tx=-uz,tz=ux,vy=clamp(S.speed*ca*1.02,9,22);S.vert={ux,uz,tx,tz,vt:clamp(S.speed*(fx*tx+fz*tz)*.8,-9,9),y0:S.y,yaw:S.yaw,T:2*vy/cfg.g,free:1};S.x-=ux*.5;S.z-=uz*.5;launch(vy);S.vert.t=0;sfx.lip();return}}}
  if(S.mode!=='foot'&&S.mode!=='foil'&&S.mode!=='racer'&&S.speed>5&&!onCurl(S.x,S.z))for(const b of L.BOWLS){const dx=S.x-b[0],dz=S.z-b[1],d=Math.hypot(dx,dz);if(d<b[2]*.70||d>b[2]+1.5||S.y<b[4]+b[3]*.50)continue;const ux=dx/d,uz=dz/d,ca=fx*ux+fz*uz;const oh=Math.atan2(-ux,-uz);if(ca<.3||Math.abs(wrap(oh-b[5]))<9/b[2]||Math.abs(wrap(oh-b[7]))<9/b[2])continue;
   /* boost clears the rim. So does asking for the same way out three times */
   S.outN=S.t-(S.outT||-99)<7&&Math.abs(wrap(oh-S.outH))<.9?S.outN+1:0;S.outT=S.t;S.outH=oh;if(S.boosting||S.outN>=2){S.outN=0;S.speed=Math.max(11,S.speed*.7);launch(13.5);S.hop=1;S.cool=.4;sfx.lip();toast('Over the rim',.9);return}
@@ -315,7 +318,7 @@ const STAMPS=[
  {id:'salt',t:'Break 200 mph on the salt',h:'Hold Boost and follow the black line',x:-300,z:-326},
  {id:'sky',t:'Salt to sky',h:'Hit the giant quarter pipe flat out',x:-500,z:-326},
  {id:'moto',t:'Backflip the e-moto at Factory Butte',h:'Hold the stick back as you trick',x:-126,z:-108},
- {id:'gob',t:'RC car: gems among the goblins',h:'The pup gives chase',need:'rc',kind:'gem',r:3.4,pts:[[-38,-60],[-6,-98],[14,-48],[34,-122],[52,-84],[-40,-124]]},
+ {id:'gob',t:'RC car: gems among the goblins',h:'The pup gives chase',need:'rc',kind:'gem',r:3.4,pts:[[-38,-60],[-6,-98],[-22,-50],[34,-106],[30,-74],[-40,-124]]},
  {id:'stars',t:'See the Milky Way over Goblin Valley',h:'Tap the time of day until it says Stars',x:10,z:-86},
  {id:'pup',t:'Say hello to the camp pup',h:'It is minding the tents',x:L.CAMP.x,z:L.CAMP.z-4},
 ];
@@ -521,7 +524,7 @@ let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
  F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);
- palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
+ palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();sets(dt);if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
  if(XR.on){const c=renderer.xr.getCamera();U.uEye.value.setFromMatrixPosition(c.matrixWorld)}else{camera.updateMatrixWorld();U.uEye.value.copy(camera.position)}W.lod(S.x,S.z);porthole(wait?0:dt);if(!wait){hud(dt);const w=weights(S.x,S.z);let b='desert';for(const k in w)if(w[k]>(w[b]||0))b=k;sound(dt,b)}renderer.render(scene,camera)}
 /* the title looks up out of the stone bowl at Delicate Arch */
 let tt=0;function title(){tt+=.0016;if(S.started)return follow(.016);const q=innerWidth<innerHeight,a=Math.sin(tt)*.5;camera.position.set(166+(q?6:14)+a*12,q?13:14,-140+a*6);camera.lookAt(q?170:176,q?19:15,-203)}
@@ -544,4 +547,6 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   {if(p.rx){look0=S.t;camYaw-=p.rx*2*p.dt}if(p.ry)zoomF=Math.max(.5,Math.min(5,zoomF*(1+p.ry*1.5*p.dt)))}
   if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)&&!FPV.toggle()&&!swapCraft()){}
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
-window.G={SW,woke,TOW,tow,tod:i=>{tod=i;todNow[0]=TOD[i][1];todNow[1]=TOD[i][2];palNow.n=TOD[i][2];palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+/* now and then a big set builds ahead of you out on the open water */
+function deepAt(x,z){return x>L.X0+14&&x<L.X1-14&&z>L.Z0+14&&z<L.Z1-14&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt))toast('Big set coming',1.6)}
+window.G={surf,openAt,deepAt,SW,woke,TOW,tow,tod:i=>{tod=i;todNow[0]=TOD[i][1];todNow[1]=TOD[i][2];palNow.n=TOD[i][2];palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

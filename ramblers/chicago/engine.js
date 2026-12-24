@@ -1,4 +1,5 @@
 /* The look: a mid-century park poster. Flat bands of light, cool ink shadows, printed texture, layered mist. */
+import{SURF,Surf}from'../../shared/surf.js';
 import * as THREE from 'three';
 import {X0,Z0,X1,Z1,CELL,NX,NZ,SUN,clamp,lerp} from './layout.js';
 export{THREE};
@@ -153,7 +154,8 @@ void main(){vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz-vec2(${F
  gl_FragColor=vec4(mist(o,vW),1.);}`});
 
 /* ---------- water: cut-paper waves, foam rings along the shore ---------- */
-export const WAVE=`
+export const surf=Surf(THREE,U,{H:6.2,gap:42,wide:85,way:[-1,0]});
+export const WAVE=SURF+`
 float ampO(float x){return smoothstep(128.,225.,x)*.82;}
 float ampR(float x){return .13;}
 /* a patch of open lake where the swells stand up tall */
@@ -164,14 +166,17 @@ float wv(vec2 p,float t){float o=ampO(p.x),r=(1.-o)*ampR(p.x);
  float a=1.9*set*pk(sin(p.x*.105+sin(p.y*.021)*1.1-t*1.25))+.28*pk(sin(p.x*.17+p.y*.10-t*1.7))+1.5*cr*pk(sin(p.x*.06+p.y*.085-t*1.05));
  float b=1.05*pk(sin(p.x*.30+sin(p.y*.09)*1.2-t*2.2))+.35*pk(sin(p.x*.17-p.y*.33-t*1.9));
  float g=big(p);if(g>.001)a=mix(a,5.9*pk(sin(p.x*.098+sin(p.y*.017)*.9+t*.92))+.5*pk(sin(p.x*.23+p.y*.10-t*1.7)),g);
- return (o*a+r*b)*uSea;}`;
+ vec2 q=surf(p);a=a*(1.-.8*q.y)+q.x;return (o*a+r*b)*uSea;}`;
 export const pk=s=>{s=.5+.5*s;return s*s*s};
 export const bigAt=(x,z)=>{const f=clamp((Math.hypot((x-405)/1.05,z+62)-45)/90,0,1);return 1-f*f*(3-2*f)};
 /* a headset gets a gentler lake: the game sets this and the shader together */
 export const sea={k:1};
+/* 1 out on the open lake, 0 in the harbour */
+export const openAt=(x,z)=>{const f=clamp((x-128)/97,0,1);return f*f*(3-2*f)};
 export function waveAt(x,z,t){const f=clamp((x-128)/97,0,1),o=f*f*(3-2*f)*.82,r=(1-o)*.13,c=clamp((Math.sin(t*.105)-.55)/.4,0,1);
  let a=0,b=0;if(o>.001)a=1.9*(.72+.28*Math.sin(t*.21))*pk(Math.sin(x*.105+Math.sin(z*.021)*1.1-t*1.25))+.28*pk(Math.sin(x*.17+z*.10-t*1.7))+1.5*c*c*(3-2*c)*pk(Math.sin(x*.06+z*.085-t*1.05));
  const g=x>250&&z<90?bigAt(x,z):0;if(g>.001)a+=(5.9*pk(Math.sin(x*.098+Math.sin(z*.017)*.9+t*.92))+.5*pk(Math.sin(x*.23+z*.10-t*1.7))-a)*g;
+ if(o>.001){const q=surf.at(x,z);a=a*(1-.8*surf.k)+q}
  if(r>.001)b=1.05*pk(Math.sin(x*.30+Math.sin(z*.09)*1.2-t*2.2))+.35*pk(Math.sin(x*.17-z*.33-t*1.9));return(o*a+r*b)*sea.k}
 export const waterMat=(still)=>new THREE.ShaderMaterial({uniforms:Object.assign({},U,{uC:{value:new THREE.Vector2()}}),transparent:true,depthWrite:true,vertexShader:`${GU}${WAVE}
 uniform sampler2D uDepth;uniform vec2 uC;varying vec3 vW;varying float vH,vFl;varying vec3 vN;attribute float flow;
@@ -196,7 +201,7 @@ void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)}
  float g=texture2D(uNoise,wp*vec2(.045,.17)).r;vec3 hv=normalize(v+uSun);float sp=smoothstep(.80,.97,hv.y);c=mix(c,vec3(1.,.97,.86),smoothstep(.80-.12*sp,.84-.12*sp,g)*(.03+.15*sp)*(1.-uCalm)*(1.-smoothstep(200.,420.,dist)));
  /* foam */
  float ring=sin(d*2.6-uT*.30*(1.-uCalm)+a*3.)*.5+.5;float fo=smoothstep(.72,.80,ring)*(1.-smoothstep(1.2,2.6,d));fo=max(fo,1.-smoothstep(.10,.30,d));
- float bg=${still?'0.':'big(vW.xz)'};float cr=smoothstep(mix(1.22,4.35,bg),mix(1.42,4.65,bg),vH+(b-.5)*1.5)*step(.8,d);fo=max(fo,cr*mix(.7,.45,uCalm));
+ float bg=${still?'0.':'big(vW.xz)'};float cr=smoothstep(mix(1.22,4.35,bg),mix(1.42,4.65,bg),vH-uSetB.w*max(0.,uSetB.x*uSea*.82*.76-mix(1.22,4.35,bg))+(b-.5)*1.5)*step(.8,d);fo=max(fo,cr*mix(.7,.45,uCalm));
  ${still?'':'float riv=(1.-smoothstep(108.,126.,vW.x));c=mix(c,vec3(.10,.78,.30)*(.55+.75*dot(c,vec3(.3,.5,.2))*1.3),uGreen*riv*.86);c=mix(c,mix(vec3(1.,.66,.30),vec3(.95,.35,.45),step(.6,a)),uNight*smoothstep(.66,.70,g)*(1.-smoothstep(120.,190.,vW.x))*step(-100.,vW.x)*.75);'}
  ${still?'float st=texture2D(uNoise,vec2(vW.x*.10,vW.z*.05-uT*vFl*.35)).g;fo=max(fo,smoothstep(.60,.66,st)*clamp(vFl,0.,1.)*.55);':''}
  c=mix(c,vec3(.98,.98,.95)*mix(vec3(1.),uLight,.4),fo*.92);

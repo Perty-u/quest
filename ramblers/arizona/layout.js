@@ -2,6 +2,7 @@
    +x is east, -z is north, one unit is about a metre. The real state, squeezed hard, and lying the way it really does:
    the Grand Canyon in the north west, Flagstaff and the San Francisco Peaks up on the plateau, the crater out east,
    Sedona in the middle under the Mogollon Rim, Prescott's granite in the west, Tucson and the sky islands in the south. */
+import{pipes}from'../../shared/pipes.js';
 export const X0=-560,Z0=-390,CELL=2.6,NX=430,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;
 export const SUN=(()=>{const v=[.50,.76,.44],l=Math.hypot(...v);return v.map(a=>a/l)})();
@@ -88,6 +89,8 @@ export const CAT={x:428,z:262,rx:128,rz:104,h:118};
 export const catK=(x,z)=>Math.hypot((x-CAT.x)/CAT.rx,(z-CAT.z)/CAT.rz);
 export const TMTN=[[54,300,42,30],[10,282,32,22],[98,312,28,18]];                              /* the Tucson Mountains, all saguaros */
 /* the RC car's playground, and the javelinas' */
+/* RC skate park: three wide quarter pipes facing in, and a spine in the middle */
+export const RCP=pipes([{a:[-178,241],b:[-142,241],top:4,back:4},{a:[-128,289],b:[-170,289],top:4,back:4},{a:[-109,252],b:[-109,278],top:4,back:4},{a:[-148.5,258],b:[-148.5,272],R:7,H:4.2,top:3,back:.4},{a:[-131.5,272],b:[-131.5,258],R:7,H:4.2,top:3,back:.4}]);
 export const GOB={x0:-203,x1:-77,z0:210,z1:320};
 export const gobD=(x,z)=>{const x0=Math.max(GOB.x0-x,x-GOB.x1),z0=Math.max(GOB.z0-z,z-GOB.z1);return x0>0&&z0>0?Math.hypot(x0,z0):Math.max(x0,z0)};
 export const gobR=(x,z)=>{const qx=Math.abs(x+140)-37,qz=Math.abs(z-265)-29;return Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-26},GRIM={H:8,in:11,top:13};
@@ -155,7 +158,7 @@ export const TOWN={x:90,z:-190};
 export const WAVES=[[-118,-46,13,7.5],[4,28,12,7],[-6,176,14,8.5],[-116,172,14,9],[68,76,12,7],[136,176,13,8],[-222,34,13,8],[24,-14,10,5.5],[352,40,14,9],[420,44,13,8],[440,-50,14,9],[200,216,13,8],[-28,232,14,8.5],[24,214,12,7],[472,-316,13,8],[-240,-40,14,8.5],[-170,130,13,8],[300,206,13,8],[416,116,13,8]];
 /* natural humps to jump from any side: x, z, reach, height. Snow ones first, then strung along the trails */
 export const HUMPS=[[146,-246,10,3.4],[158,-226,10,3.6],[138,-270,10,3.4],[164,-286,9,3.2],[172,-206,9,3.2],[150,-206,10,3.6],[128,-250,9,3],
- [-160,252,8,2.4],[-126,246,8,2.4],[-112,276,8,2.4],[-152,286,8,2.4],[-170,268,8,2.4],
+ [-164,258,8,2.4],[-126,246,8,2.4],[-108,292,8,2.4],[-112,230,8,2.4],[-181,272,8,2.4],
  [420,-352,10,3.4],[446,-318,10,3.6],[486,-344,10,3.4],[520,-330,9,3.2],
  [130,20,9,2.6],[200,92,9,3],[246,92,9,2.8],[296,46,9,3]];
 {const r=rng(12);const skip=['airport','bright','sabino','arrow','schnebly','boynton','milagrosa','rim'];for(const t of TRAILS){if(skip.includes(t.n))continue;let run=18+r()*14,w=0;for(let i=1;i<t.p.length;i++){const a=t.p[i-1],b=t.p[i];w+=Math.hypot(b[0]-a[0],b[1]-a[1]);if(w<run)continue;const[x,z]=b;
@@ -181,5 +184,5 @@ export const SPOTS=[
  {n:'Saguaro Country',l:[0,16],s:'Bike among the giants',x:26,z:238,yaw:2.6,k:'sonora'},
  {n:'Sabino Canyon',l:[-44,30],s:'Hike the seven falls',x:300,z:350,yaw:-.6,k:'cat'},
  {n:'Mount Lemmon',l:[36,0],s:'Pines on a sky island',x:446,z:262,yaw:-1.2,k:'cat'},
- {n:'Javelina Flats',l:[-20,16],s:'RC car versus the herd',x:-140,z:300,yaw:0,k:'sonora'},
+ {n:'Javelina Flats',l:[-20,16],s:'RC car versus the herd',x:-160,z:280,yaw:-.4,k:'sonora'},
 ];

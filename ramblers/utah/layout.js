@@ -1,6 +1,7 @@
 /* Ramblers Utah: where everything is. Used by the game and by tools/bake.mjs.
    +x is east, -z is north, one unit is about a metre. The real state, squeezed hard: Zion in the south west, the salt in the north west,
    dinosaurs in the north east, Moab in the east, Monument Valley in the south east corner. */
+import{pipes}from'../../shared/pipes.js';
 export const X0=-560,Z0=-390,CELL=2.6,NX=430,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;
 export const SUN=(()=>{const v=[.50,.76,.44],l=Math.hypot(...v);return v.map(a=>a/l)})();
@@ -53,6 +54,8 @@ export const SALT={x0:-548,x1:-256,z0:-380,z1:-268};
 export const saltD=(x,z)=>{const dx=Math.max(SALT.x0-x,x-SALT.x1),dz=Math.max(SALT.z0-z,z-SALT.z1);return Math.max(dx,dz)+(noise(x*.03,z*.03)-.5)*12+(noise(x*.012+4,z*.012)-.5)*22+6};
 export const FACT={x:-168,z:-142,r:34,h:96,rx:78,rz:74};
 export const factD=(x,z)=>(Math.hypot((x-FACT.x)/FACT.rx,(z-FACT.z)/FACT.rz)-1)*FACT.rz;
+/* RC skate park: three wide quarter pipes facing in, and a spine in the middle */
+export const RCP=pipes([{a:[-5,-111],b:[41,-111],top:4,back:4},{a:[22,-63],b:[-14,-63],top:4,back:4},{a:[42,-100],b:[42,-74],top:4,back:4},{a:[2.5,-94],b:[2.5,-80],R:7,H:4.2,top:3,back:.4},{a:[19.5,-80],b:[19.5,-94],R:7,H:4.2,top:3,back:.4}]);
 export const GOB={x0:-52,x1:74,z0:-142,z1:-32};
 export const gobD=(x,z)=>{const x0=Math.max(GOB.x0-x,x-GOB.x1),z0=Math.max(GOB.z0-z,z-GOB.z1);return x0>0&&z0>0?Math.hypot(x0,z0):Math.max(x0,z0)};
 /* the RC valley has a rounded rim all the way round, curled like a skatepark wall inside, flat on top */
@@ -137,7 +140,7 @@ export const WAVES=[[334,64,13,7.5],[408,100,15,9],[284,108,13,8],[418,-2,13,8],
 /* natural humps to jump from any side: x, z, reach, height. Some by hand, the rest strung along the trails */
 export const HUMPS=[[312,4,9,2.8],[336,112,9,3],[276,40,9,2.8],[424,40,9,3],[360,88,8,2.4],
  [-126,-108,10,3.6],[-138,-84,10,3.4],[-190,-84,10,3.6],[-222,-140,10,3.6],[-228,-172,10,3.4],[-166,-206,10,3.6],[-110,-160,9,3.2],[-206,-168,9,3],
- [-34,-84,8,2.4],[6,-60,8,2.4],[56,-104,8,2.4],[20,-126,8,2.4],[438,268,9,3],[500,196,10,3.2],[538,304,10,3.2],[-462,140,9,3],[-452,128,9,3]];
+ [-34,-84,8,2.4],[-14,-84,8,2.4],[54,-116,8,2.4],[-26,-68,8,2.4],[438,268,9,3],[500,196,10,3.2],[538,304,10,3.2],[-462,140,9,3],[-452,128,9,3]];
 {const r=rng(12);for(const t of TRAILS){if(['queens','navajo','angels','riverwalk'].includes(t.n))continue;let run=18+r()*14,w=0;for(let i=1;i<t.p.length;i++){const a=t.p[i-1],b=t.p[i];w+=Math.hypot(b[0]-a[0],b[1]-a[1]);if(w<run)continue;const[x,z]=b;
   if(roadDist(x,z)<20||waterSd(x,z)<20||bowlD(x,z)<12||DECKS.some(d=>segD(x,z,d.a,d.b)<18)||WAVES.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+11)||HUMPS.some(q=>Math.hypot(q[0]-x,q[1]-z)<26)||ARCHES.some(q=>Math.hypot(q.x-x,q.z-z)<18)||BUTTES.some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2]+9)||Math.abs(x-RIBS.x)<30&&Math.abs(z-RIBS.z)<12||waveK(x,z)>.1||x<-345&&(x<zW(z)+14||x>zE(z)-14))continue;
   HUMPS.push([+x.toFixed(1),+z.toFixed(1),9+r()*1.5,2.7+r()*.9]);w=0;run=34+r()*22}}}

@@ -138,6 +138,9 @@ let seaK=-1;export function lod(x,z){{const k=L.lakeSd(x,z)<150?1:0;if(k!==seaK)
 
 /* ---------- things people built, gathered per tile ---------- */
 const stillGeo=new Map();export const at=(x,z)=>{const t=tileOf(x,z);let g=stillGeo.get(t);if(!g)stillGeo.set(t,g=new Geo());return g};
+for(const q of L.RCP.list)for(let u=0,i=0;u<q.L-.1;u+=2.6,i++){const e=Math.min(q.L,u+2.6),X=v=>q.a[0]+q.tx*v+q.nx*q.R,Z=v=>q.a[1]+q.tz*v+q.nz*q.R;at(X(u),Z(u)).rod([X(u),land(X(u),Z(u))+.06,Z(u)],[X(e),land(X(e),Z(e))+.06,Z(e)],.17,i%2?0xfbeee0:0xe5574a,.17,6)}
+/* the same painted lip right round the rim, except where the trails come through */
+{const c=k=>{const a=k/150*6.2832,G=L.GOB,x0=(G.x0+G.x1)/2,z0=(G.z0+G.z1)/2,s=Math.sin(a),o=Math.cos(a);let lo=0,hi=90;for(let i=0;i<18;i++){const m=(lo+hi)/2;L.gobR(x0+s*m,z0+o*m)<0?lo=m:hi=m}const x=x0+s*lo,z=z0+o*lo;return[x,land(x,z)+.06,z]};for(let k=0;k<150;k++){const a=c(k),b=c(k+1);if(Math.min(a[1],b[1])>L.GRIM.H*.8&&Math.abs(a[1]-b[1])<.8)at(a[0],a[2]).rod(a,b,.17,k%2?0xfbeee0:0xe5574a,.17,6)}}
 /* a building with windows gets its own ink */
 const winMat=(()=>{const m=ink({cut:1});m.fragmentShader=m.fragmentShader.replace('vec3 o=lit(c,l,0.);',`vec3 o=lit(c,l,0.);if(abs(n.y)<.4){vec2 q=(abs(n.x)>.6?vW.zy:vW.xy)/vec2(1.45,2.25);vec2 f=fract(q),id=floor(q);float w=fwidth(q.x)+fwidth(q.y);float on=step(.20,f.x)*step(f.x,.80)*step(.26,f.y)*step(f.y,.78)*(1.-smoothstep(.25,.7,w));float r=fract(sin(dot(id,vec2(12.9,78.2))+floor(vC.r*40.))*4375.5);vec3 g=r>.62?vec3(1.,.82,.46):mix(uShade*.9,uSky1,.30);o=mix(o,g,on*.92);}`);return m})();
 const winGeo=new Geo();
