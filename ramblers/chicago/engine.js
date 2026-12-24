@@ -184,7 +184,7 @@ float dep(vec2 p){return (texture2D(uDepth,((p-vec2(${F(X0)},${F(Z0)}))/${F(CELL
 void main(){vec4 w=modelMatrix*vec4(position,1.);float h=0.;vN=vec3(0.,1.,0.);
  ${still?'vFl=flow;':`vFl=0.;w.xz+=uC;float k=smoothstep(0.,3.,dep(w.xz))*(1.-smoothstep(118.,150.,distance(w.xz,uC)));
  if(k>0.){h=wv(w.xz,uT)*k;float e=1.2;vN=normalize(vec3((wv(w.xz-vec2(e,0.),uT)-wv(w.xz+vec2(e,0.),uT))*k,2.*e,(wv(w.xz-vec2(0.,e),uT)-wv(w.xz+vec2(0.,e),uT))*k));}`}
- vH=h;w.y+=h;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${GLSL}${still?'':WAVE}
+ vH=h;w.y+=h;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${GLSL}${still?'uniform vec4 uSetB;':WAVE}
 uniform vec3 uDeep,uShal;uniform sampler2D uDepth;varying vec3 vW;varying float vH,vFl;varying vec3 vN;
 void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)});float d=8.;if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.)d=(texture2D(uDepth,((vW.xz-vec2(${F(X0)},${F(Z0)}))/${F(CELL)}+.5)/vec2(${F(NX+1)},${F(NZ+1)})).r-.3333)*12.;
  float dist=distance(vW,uEye),near=1.-smoothstep(90.,240.,dist);
