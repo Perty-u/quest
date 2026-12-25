@@ -408,6 +408,16 @@ function view(dt){const t=gt;
  const on=yours&&mode=='play'&&P.act=='charge'&&!(P.fx.lotus>0);meter.visible=on;if(on){const w=winW(P)*2,sc=1.15,y=v=>-3+6*clamp(v/sc,0,1);meter.position.set(P.x+3,P.y+4.2,P.z);green.scale.y=6*w/sc;green.position.y=y(win0+w/2);mark.position.y=y(P.ch)}}
 
 const lampC=lamps.map(l=>l.material.uniforms.uC.value.clone()),lampOn=new T.Vector3(1,.85,.35);
+/* Christmas: strings of bulbs along every eave, up the peaks and round the spruces; they twinkle */
+const xmas=(()=>{const P=[],run=(a,b,gap=1.1,sag=0)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.max(1,Math.round(d/gap));for(let i=0;i<=n;i++){const t=i/n;P.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)-sag*Math.sin((t*d/6%1)*PI),lerp(a[2],b[2],t)])}};
+ run([-13.2,8.5,1.45],[13.2,8.5,1.45],1.05,.35);run([-13.2,8.9,1.2],[-13.2,15.4,-14],1.1);run([13.2,8.9,1.2],[13.2,15.4,-14],1.1);run([-13,18.4,-12.4],[10,18.4,-12.4],1.1,.3);run([9.6,19.3,-6.6],[32.4,19.3,-6.6],1.1,.35);run([9.8,19.6,-6.8],[9.8,26,-23],1.2);run([32.2,19.6,-6.8],[32.2,26,-23],1.2);run([12.8,8.9,1.1],[25.4,8.9,1.1],1,.3);
+ for(const x of[-11.1,0,11.1])run([x,.6,.85],[x,6,.85],.8);for(const x of[-10,10])run([x,7.4,.3],[x,8,.3],.5);
+ for(const[x,z,h]of[[-25,16,38],[-33,4,30],[37,10,36],[30,22,24]])for(let i=0;i<46;i++){const f=i/46,a=i*.82,r=h*.235*(1-f*.8)*1.02;P.push([x+Math.cos(a)*r,h*(.12+f*.7),z+Math.sin(a)*r])}
+ /* a row down each side of the drive */
+ run([-12.6,.5,3],[-12.6,.5,37],2.2);run([12.6,.5,23],[12.6,.5,37],2.2);
+ const m=new T.InstancedMesh(new T.IcosahedronGeometry(.27,0),new T.MeshBasicMaterial({fog:false}),P.length),o=new T.Object3D(),c=new T.Color(),C=['#ff3b30','#2ecc55','#3a8bff','#ffd23f','#fff4d6'];
+ P.forEach((p,i)=>{o.position.set(...p);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(C[i%5]))});m.userData.live=1;m.frustumCulled=false;group.add(m);
+ let t=0,ph=0;return dt=>{if((t-=dt)>0)return;t=.55;ph++;for(let i=0;i<P.length;i++){const dim=(i*7+ph)%9<2;m.setColorAt(i,c.set(C[i%5]).multiplyScalar(dim?.45:1.15))}m.instanceColor.needsUpdate=true}})();
 keep.add(van);for(const l of lamps)keep.add(l);keep.add(ballM);keep.add(rim);keep.add(net);keep.add(ring);keep.add(lineM);
 weld(group);
 const camP=new T.Vector3(),camL=new T.Vector3(),want=new T.Vector3(),at=new T.Vector3();let camOn=false;
@@ -421,7 +431,7 @@ return{group,roster:R,name:i=>nameOf(R[i]),get sel(){return sel},get playing(){r
  label(){if(!yours||mode!='play')return'Play on';const has=ball.h===P;return has?P.fx.lotus>0?'Sure shot':P.clear?'Clear':dh(P)<dunkR(P)&&!(P.fx.lotus>0)?'Dunk!':'Shoot':ball.st!='held'||F.act=='charge'||F.act=='dunk'?'Jump':'Steal'},
  spLabel(){return yours&&P?{n:P.r.sp[0],k:P.pow}:{n:'',k:0}},
  /* near: simulate and draw. far: asleep */
- step(dt,d){const see=d<190||yours;group.visible=see;if(!see){if(mode!='idle')rest();return}
+ step(dt,d){const see=d<190||yours;group.visible=see;if(!see){if(mode!='idle')rest();return}xmas(dt);
   if(!yours){if(d>95){if(mode!='idle')rest();return}if(mode=='idle'){const[a,b]=two();startGame(a,b,false)}}
   if(mode=='play'){step(dt)}else if(mode=='end'){gt+=dt;if((wait-=dt)<=0&&!yours){const[a,b]=two();startGame(a,b,false)}}
   if(mode!='idle'){view(mode=='end'?dt:dt);ballM.visible=mode=='play'}},

@@ -127,9 +127,10 @@ export const CAPITOL={x:-438,z:102};
 export const MDOCK={x0:-456.6,x1:-453.4,z0:34,z1:61,y:8};
 export const inMadison=(x,z,m=0)=>x>-540-m&&x<-414+m&&z>58-m&&z<122+m;
 /* ---- Wisconsin Dells, north of Devil's Lake: a kart track and a wooden coaster on level ground ---- */
-export const DELLS={x0:-566,x1:-376,z0:-492,z1:-336,y:17};
-export const KART={w:4.4,start:{x:-535,z:-404},pts:curve([[-545,-404],[-545,-440],[-536,-464],[-515,-470],[-500,-452],[-503,-430],[-521,-420],[-522,-402],[-505,-393],[-488,-402],[-478,-388],[-488,-373],[-515,-369],[-538,-372],[-545,-385],[-545,-404]],3).slice(0,-1)};
-export const COASTER=(()=>{const Y=DELLS.y,src=[[-455,1.6,-352],[-432,1.6,-352],[-408,2.5,-353],[-394,7,-364],[-389,15,-386],[-389,25,-412],[-391,28,-426],[-397,23,-442],[-407,6,-456],[-423,3,-468],[-440,14,-470],[-457,16,-462],[-464,6,-446],[-455,3,-431],[-438,12,-421],[-423,14,-406],[-421,5,-390],[-433,4,-378],[-450,10,-381],[-466,9,-373],[-471,3,-359],[-466,1.6,-353]],
+export const DELLS={x0:-566,x1:-376,z0:-538,z1:-382,y:17};
+const DZ=-46;
+export const KART={w:4.4,start:{x:-535,z:-404+DZ},pts:curve([[-545,-404],[-545,-440],[-536,-464],[-515,-470],[-500,-452],[-503,-430],[-521,-420],[-522,-402],[-505,-393],[-488,-402],[-478,-388],[-488,-373],[-515,-369],[-538,-372],[-545,-385],[-545,-404]].map(p=>[p[0],p[1]+DZ]),3).slice(0,-1)};
+export const COASTER=(()=>{const Y=DELLS.y,src=[[-455,1.6,-352],[-432,1.6,-352],[-408,2.5,-353],[-394,7,-364],[-389,15,-386],[-389,25,-412],[-391,28,-426],[-397,23,-442],[-407,6,-456],[-423,3,-468],[-440,14,-470],[-457,16,-462],[-464,6,-446],[-455,3,-431],[-438,12,-421],[-423,14,-406],[-421,5,-390],[-433,4,-378],[-450,10,-381],[-466,9,-373],[-471,3,-359],[-466,1.6,-353]].map(p=>[p[0],p[1],p[2]+DZ]),
   P=[],n=src.length,cr=(a,b,q,d,t)=>.5*(2*b+(q-a)*t+(2*a-5*b+4*q-d)*t*t+(3*b-a-3*q+d)*t*t*t);
  for(let i=0;i<n;i++){const a=src[(i+n-1)%n],b=src[i],q=src[(i+1)%n],d=src[(i+2)%n],m=Math.max(2,Math.ceil(Math.hypot(q[0]-b[0],q[1]-b[1],q[2]-b[2])/1.4));for(let k=0;k<m;k++){const p=[0,1,2].map(j=>cr(a[j],b[j],q[j],d[j],k/m));p[1]+=Y;P.push(p)}}
  const N=P.length,S=[0];for(let i=1;i<=N;i++){const a=P[i-1],b=P[i%N];S.push(S[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]))}
@@ -138,17 +139,24 @@ export const COASTER=(()=>{const Y=DELLS.y,src=[[-455,1.6,-352],[-432,1.6,-352],
  for(let r=0;r<4;r++){const c=U;U=c.map((u,i)=>u.map((v,j)=>(c[(i+N-1)%N][j]+v*2+c[(i+1)%N][j])/4))}
  U=U.map((u,i)=>{const a=P[(i+N-1)%N],b=P[(i+1)%N],t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...t);t.forEach((v,j)=>t[j]=v/l);const k=u[0]*t[0]+u[1]*t[1]+u[2]*t[2],q=u.map((v,j)=>v-t[j]*k),m=Math.hypot(...q)||1;return q.map(v=>v/m)});
  const near=p=>{let b=0,bd=1e9;P.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-Y-p[1],q[2]-p[2]);if(d<bd){bd=d;b=i}});return S[b]};
- return{n:'The Lumberjack',P,U,S,N,L:S[N],st:near([-448,1.6,-352]),lift:[near([-408,2.5,-353]),near([-390,25,-416])],station:{x:-448,z:-352}}})();
+ return{n:'The Lumberjack',P,U,S,N,L:S[N],st:near([-448,1.6,-352+DZ]),lift:[near([-408,2.5,-353+DZ]),near([-390,25,-416+DZ])],station:{x:-448,z:-352+DZ}}})();
 export function coastAt(c,s){s=((s%c.L)+c.L)%c.L;let a=0,b=c.N;while(b-a>1){const m=(a+b)>>1;if(c.S[m]<=s)a=m;else b=m}const f=(s-c.S[a])/(c.S[a+1]-c.S[a]||1),n=c.N,p=c.P[a],q=c.P[(a+1)%n],u=c.U[a],v=c.U[(a+1)%n],r=c.P[(a+2)%n],o=c.P[(a+n-1)%n];
  const t=[0,1,2].map(j=>lerp(q[j]-o[j],r[j]-p[j],f)),l=Math.hypot(...t)||1;return{p:p.map((k,j)=>lerp(k,q[j],f)),t:t.map(k=>k/l),u:u.map((k,j)=>lerp(k,v[j],f))}}
 /* ---- House on the Rock: a house up a stone chimney, and the Infinity Room reaching out over the valley ---- */
-export const HOTR={x:-548,z:132,y:33,base:9,a:[-576,182],b:[-556,141],reach:48,valley:{x0:-534,x1:-490,z0:108,z1:156}};
-export const inHOTR=(x,z,m=0)=>x>-584-m&&x<-486+m&&z>104-m&&z<188+m;
-export function hotrH(x,z){const H=HOTR;if(x<-580||x>-484||z<118||z>186)return null;
+export const HOTR=(()=>{const x=-512,z=-340,base=17;return{x,z,base,y:base+24,a:[x-28,z+50],b:[x-8,z+9],reach:48,valley:{x0:x+14,x1:x+58,z0:z-24,z1:z+24}}})();
+export const inHOTR=(x,z,m=0)=>x>HOTR.x-36-m&&x<HOTR.x+62+m&&z>HOTR.z-28-m&&z<HOTR.z+56+m;
+export function hotrH(x,z){const H=HOTR;if(x<H.x-32||x>H.x+64||z<H.z-14||z>H.z+54)return null;
  if(Math.abs(x-H.x)<12.5&&Math.abs(z-H.z)<10.5)return H.y;
  {const u=x-(H.x+12);if(u>=0&&u<=H.reach&&Math.abs(z-H.z)<3.1*(1-u/H.reach*.86))return H.y}
  {const dx=H.b[0]-H.a[0],dz=H.b[1]-H.a[1],l=Math.hypot(dx,dz),u=((x-H.a[0])*dx+(z-H.a[1])*dz)/l,v=((x-H.a[0])*-dz+(z-H.a[1])*dx)/l;if(u>-1&&u<l+1&&Math.abs(v)<2.3)return lerp(H.base,H.y,clamp(u/l,0,1))}
  return null}
+/* ---- where the Rock used to be: the eclipse simulator, on a still lake that doubles it ---- */
+export const ECL={x:-502,z:132,y:8,lake:{x:-546,z:132,rx:35,rz:27},seat:{x:-503,z:132},elev:.29};
+export const eclD=(x,z)=>(Math.hypot((x-ECL.lake.x)/ECL.lake.rx,(z-ECL.lake.z)/ECL.lake.rz)-1)*Math.min(ECL.lake.rx,ECL.lake.rz);
+export const inECL=(x,z,m=0)=>x>-598&&x<-474+m&&z>100-m&&z<164+m;
+/* ---- cross country: a wide loop through the woods, out from the driveway and home again ---- */
+export const XC={w:4.8,pts:curve([[-196,-204],[-176,-202],[-158,-212],[-150,-232],[-156,-254],[-172,-268],[-196,-272],[-220,-268],[-244,-258],[-260,-240],[-266,-214],[-258,-188],[-240,-176],[-218,-180],[-208,-196],[-196,-204]],4).slice(0,-1)};
+export const xcD=(x,z)=>{if(x<-274||x>-142||z<-280||z>-168)return 99;const P=XC.pts;let d=99;for(let i=0;i<P.length;i++)d=Math.min(d,segD(x,z,P[i],P[(i+1)%P.length]));return d};
 /* ---- the fly-in at Oshkosh, between the Chain and Superior: one long runway, a flight line, tents and a tower ---- */
 export const AIR={x0:-336,x1:-40,z0:-524,z1:-398,y:8,rz:-484,rx0:-326,rx1:-54,hw:9};
 export const inAIR=(x,z,m=0)=>inR(AIR,x,z,m);
@@ -157,7 +165,7 @@ export const onRunway=(x,z)=>x>AIR.rx0-2&&x<AIR.rx1+2&&Math.abs(z-AIR.rz)<AIR.hw
 export const PLANES=[{k:'cub',n:'Yellow taildragger',x:-246,z:-446},{k:'bip',n:'Stunt biplane',x:-222,z:-446},{k:'kit',n:'Kit plane',x:-198,z:-446},{k:'war',n:'Warbird',x:-172,z:-446},{k:'jet',n:'Fighter jet',x:-144,z:-446}];
 export const FLIGHTLINE={x:-196,z:-432};
 /* open country where the pickup can go anywhere it likes */
-export const openLand=(x,z)=>x<-62&&!inCity(x,z,3)&&dlU(x,z).d>104&&chainSd(x,z)>12&&duneK(x,z)<.4&&!inLot(x,z,2)&&mendD(x,z)>9&&!inMadison(x,z)&&!inR(DELLS,x,z,6)&&!inHOTR(x,z,4)&&!inAIR(x,z,2)&&z>-520;
+export const openLand=(x,z)=>x<-62&&!inCity(x,z,3)&&dlU(x,z).d>104&&chainSd(x,z)>12&&duneK(x,z)<.4&&!inLot(x,z,2)&&mendD(x,z)>9&&!inMadison(x,z)&&!inR(DELLS,x,z,6)&&!inHOTR(x,z,4)&&!inAIR(x,z,2)&&!inECL(x,z)&&xcD(x,z)>7&&z>-520;
 export const PARKED={x:-203,z:44,yaw:.5};
 /* ---- roads: kind 0 highway, 1 street ---- */
 export const ROADS=[
@@ -178,9 +186,10 @@ for(const z of[160,184,208,234])ROADS.push({n:'st',st:1,p:[[-54,z],[36,z]]});
 for(const x of[-146,-120])ROADS.push({n:'st',st:1,p:[[x,-52],[x,160]]});ROADS.push({n:'st',st:1,p:[[-94,8],[-94,160]]});
 for(const z of[-36,-12,12,44,66,88,112,136,158])ROADS.push({n:'st',st:1,p:[[-148,z],[z===-36?-96:z===-12?-88:-87,z]]});
 ROADS.push({n:'sup',p:curve([[40,-352],[30,-392],[34,-440],[10,-496],[-30,-530],[-58,-552]])});
-ROADS.push({n:'dells',p:curve([[-262,-276],[-296,-291],[-336,-300],[-366,-314],[-404,-332],[-452,-336]])});
+ROADS.push({n:'dells',p:curve([[-262,-276],[-296,-291],[-336,-300],[-374,-322],[-398,-354],[-420,-378],[-446,-388]])});
 ROADS.push({n:'air',p:curve([[34,-440],[8,-424],[-20,-410],[-60,-408]])});
 export const TRAILS=[
+ {n:'xc',p:[...XC.pts,XC.pts[0]]},
  {n:'lake',p:curve([[60,-300],[84,-252],[98,-206],[106,-160],[113,-130],[119.5,-112],[120.5,-92],[119.5,-70],[116,-50]],5)},
  {n:'dog',p:curve([[18,-212],[24,-224],[40,-232],[52,-248],[30,-250],[20,-238],[24,-224]])},
  {n:'park',p:curve([[66,-170],[64,-190],[64,-214],[72,-236],[90,-226],[94,-200],[88,-176],[66,-170]])},
@@ -271,8 +280,9 @@ export const SPOTS=[
  {n:'Green Bay',s:'Run one back at Lambeau Field',l:[52,8],x:150,z:-386,yaw:0,k:'mke'},
  {n:'Lake Mendota',s:'Sail school, the Terrace, the Capitol',l:[24,34],x:-470,z:22,yaw:-1.6,k:'devil',boat:'tech'},
  {n:'Lake Superior',s:'Kayak the painted cliffs and arches',l:[-30,44],x:-72,z:-592,yaw:1.5708,k:'lake'},
- {n:'Wisconsin Dells',s:'Go-karts and a wooden coaster',l:[10,-6],x:-462,z:-340,yaw:0,k:'farm'},
- {n:'House on the Rock',s:'Walk out on the Infinity Room',l:[52,30],x:-572,z:186,yaw:-.45,k:'farm'},
+ {n:'Wisconsin Dells',s:'Go-karts and a wooden coaster',l:[10,-6],x:-462,z:-386,yaw:0,k:'farm'},
+ {n:'House on the Rock',s:'Walk out on the Infinity Room',l:[52,30],x:-536,z:-286,yaw:-.45,k:'farm'},
+ {n:'Eclipse Lake',s:'Watch a total eclipse, twice over',l:[46,26],x:-489,z:146,yaw:1.2,k:'farm'},
  {n:'Oshkosh Fly-In',s:'Planes and jets to fly',l:[-46,4],x:-196,z:-420,yaw:0,k:'farm'},
  {n:'Back Forty',s:'Farm pickup by the corn maze',l:[-14,-6],x:-195,z:44,yaw:1.5708,k:'farm'},
  {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},

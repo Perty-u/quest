@@ -11,7 +11,7 @@ export const U={...YEARU(THREE),
  uSky0:{value:new THREE.Color()},uSky1:{value:new THREE.Color()},uSky2:{value:new THREE.Color()},
  uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uShade:{value:new THREE.Color()},uLight:{value:new THREE.Color()},
  uDeep:{value:new THREE.Color()},uShal:{value:new THREE.Color()},
- uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uLift:{value:.45},uPa:{value:new THREE.Vector3()},uPb:{value:new THREE.Vector3()},uSunV:{value:new THREE.Vector3(...SUN)},uLay:{value:0},uSea:{value:1},uCalm:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uBeat:{value:0},
+ uFog:{value:new THREE.Vector2(70,430)},uMap:{value:null},uDepth:{value:null},uNoise:{value:null},uWet:{value:0},uBow:{value:0},uP:{value:new THREE.Vector3()},uCut:{value:0},uLift:{value:.45},uPa:{value:new THREE.Vector3()},uPb:{value:new THREE.Vector3()},uSunV:{value:new THREE.Vector3(...SUN)},uLay:{value:0},uSea:{value:1},uCalm:{value:0},uStar:{value:0},uNight:{value:0},uGreen:{value:0},uEcl:{value:0},uTot:{value:0},uDia:{value:0},uMoon:{value:new THREE.Vector2(-.2,-.1)},uEclDir:{value:new THREE.Vector3(-1,.29,0).normalize()},uBeat:{value:0},
 };
 /* a small tiling texture: R soft blotches, G vertical strokes, B fine grain */
 {const S=256,d=new Uint8Array(S*S*4),h=(x,y,p,s)=>{x=((x%p)+p)%p;y=((y%p)+p)%p;let n=x*374761393+y*668265263+s*144269;n=(n^(n>>>13))*1274126177;n=n^(n>>>16);return(n>>>0)/4294967296};
@@ -33,6 +33,24 @@ float way(vec3 w,float lift){vec3 d=w-uEye;float L=length(d);d/=L;return min(alo
 vec3 mist(vec3 c,vec3 w){float d=distance(w,uEye);float f=smoothstep(uFog.x,uFog.y,d);
  float hi=smoothstep(26.,120.,w.y);f*=1.-.42*hi;f+=(1.-f)*.13*smoothstep(260.,900.,d)*(1.-smoothstep(0.,22.,w.y));
  return mix(c,mix(uFogA,uFogB,clamp(d/uFog.y,0.,1.)*(1.-.5*hi)),clamp(f,0.,1.));}
+/* a total eclipse laid over whatever sky is already there. n: the way you are looking */
+uniform float uEcl,uTot,uDia;uniform vec2 uMoon;uniform vec3 uEclDir;
+vec3 eclipse(vec3 c,vec3 n){
+ float front=dot(n,uEclDir);if(front<.45)return c;vec3 rt=normalize(cross(uEclDir,vec3(0.,1.,0.))),up=cross(rt,uEclDir);vec2 p=vec2(dot(n,rt),dot(n,up))/front;
+ float d=length(p),sr=.056,mr=.059,aa=fwidth(d)*.9+.0005,a=atan(p.y,p.x);vec3 sky=c;
+ /* the corona: pale streamers, longest along the sun's equator */
+ float s1=texture2D(uNoise,vec2(a*.318+.13,d*.35)).r,s2=texture2D(uNoise,vec2(a*1.27,d*.9)).g,len=.022+.075*pow(s1,2.2)+.050*pow(abs(cos(a-.35)),6.);
+ float cor=exp(-max(d-sr,0.)/len)*(.55+.75*s2)+exp(-max(d-sr,0.)/.006)*.8;c+=vec3(.86,.91,1.)*cor*uTot;
+ c+=vec3(1.,.88,.62)*(exp(-d/.085)*.8+exp(-d/.30)*.18)*(1.-uTot)*(1.-uDia*.6);
+ c=mix(c,vec3(1.,.97,.86)*(1.-.12*smoothstep(sr*.6,sr,d)),1.-smoothstep(sr-aa,sr+aa,d));
+ float md=length(p-uMoon);/* off the sun a new moon is all but invisible; over it, it is black */float on=max(uTot,1.-smoothstep(sr-aa,sr+aa,d));c=mix(c,mix(sky*.93,mix(sky*.16,vec3(.012,.012,.03),.6),on),1.-smoothstep(mr-aa,mr+aa,md));
+ /* little red tongues at the limb once the sun is hidden */
+ float pr=exp(-abs(d-mr-.0012)/.0016)*(smoothstep(.985,.999,cos(a-2.3))+smoothstep(.990,.999,cos(a+.7))+smoothstep(.992,.999,cos(a-.6)));c+=vec3(1.,.30,.34)*pr*uTot;
+ /* the diamond ring: one blazing bead at the edge the moon has yet to cover */
+ if(uDia>0.){vec2 e=p+normalize(uMoon+vec2(1e-5,1e-5))*mr;float l=length(e);c+=vec3(1.,.97,.90)*uDia*(exp(-l/.010)*1.8+exp(-l/.045)*.5+exp(-abs(e.x)/.0016)*exp(-abs(e.y)/.075)*.7+exp(-abs(e.y)/.0016)*exp(-abs(e.x)/.075)*.7+exp(-abs(d-mr)/.0022)*.35);}
+ /* two planets come out */
+ c+=vec3(1.,.96,.85)*uTot*(1.-smoothstep(.002,.0045,length(p-vec2(-.24,.10))))+vec3(1.,.80,.60)*uTot*(1.-smoothstep(.0015,.0035,length(p-vec2(.31,-.05))))*.8;
+ return c;}
 /* light in three flat bands; shade is a wash of cool ink */
 vec3 lit(vec3 c,float ndl,float sh){float l=ndl*(1.-sh);float w=.03+fwidth(l)*.7;
  float a=smoothstep(.10-w,.10+w,l),b=smoothstep(.52-w,.52+w,l);
@@ -242,19 +260,30 @@ export const sky=()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),n
  void main(){vec3 n=normalize(v);float y=n.y;float a=atan(n.z,n.x);
   float g=clamp(y*1.55,0.,1.);float q=g*11.,e=fwidth(q)+.10;g=mix(g,(floor(q)+smoothstep(.5-e,.5+e,fract(q)))/11.,.75);
   vec3 c=mix(uSky2,uSky1,smoothstep(0.,.36,g));c=mix(c,uSky0,smoothstep(.30,.95,g));
-  float s=dot(n,uSunV);c=mix(c,mix(uSky2,vec3(1.,.95,.80),.55),smoothstep(.930,.935,s)*.40*(1.-uWet)*(1.-uNight*.85));c=mix(c,vec3(1.,.96,.84),smoothstep(.9850,.9858,s)*(1.-uWet*.9));
+  float s=dot(n,uSunV);c=mix(c,mix(uSky2,vec3(1.,.95,.80),.55),smoothstep(.930,.935,s)*.40*(1.-uWet)*(1.-uNight*.85)*(1.-uEcl));c=mix(c,vec3(1.,.96,.84),smoothstep(.9850,.9858,s)*(1.-uWet*.9)*(1.-uEcl));
   if(uNight>.2){vec2 sp=vec2(a*38.,y*46.),si=floor(sp);float sr=fract(sin(dot(si,vec2(41.3,289.1)))*4583.5);c=mix(c,vec3(1.,.97,.88),(uNight-.2)*1.2*step(.955,sr)*(1.-smoothstep(.05,.11,length(fract(sp)-.5)))*smoothstep(.08,.3,y));}
   /* cloud bars */
   vec2 p=vec2(a/6.28319,y*3.1);float w=textureGrad(uNoise,p*vec2(2.,.95)+vec2(uT*.0011,.13),vec2(.002),vec2(.002)).r*.62+textureGrad(uNoise,p*vec2(5.,2.6)+vec2(uT*.0018,.4),vec2(.002),vec2(.002)).r*.38;
-  float band=smoothstep(.02,.16,y)*(1.-smoothstep(.50,.80,y));float th=mix(.60,.44,uWet);float f=min(fwidth(w),.03)+.012;
+  float band=smoothstep(.02,.16,y)*(1.-smoothstep(.50,.80,y))*(1.-uEcl*.86);float th=mix(.60,.44,uWet);float f=min(fwidth(w),.03)+.012;
   vec3 lo=mix(uSky1,uSky2,.55)*mix(1.,.93,uWet),hi=mix(uSky2,vec3(1.),.55);
   c=mix(c,lo,smoothstep(th-f,th+f,w)*band);c=mix(c,hi,smoothstep(th+.055-f,th+.055+f,w)*band*(1.-uWet*.75));
+  if(uEcl>0.)c=eclipse(c,n);
   /* far ridges */
   for(int i=0;i<3;i++){float k=float(i);float r=.020-.007*k+.004*sin(a*(4.+k*3.)+k*2.1)+.0022*sin(a*(17.+k*9.)+k)+.0014*sin(a*(57.+k*19.));float ef=fwidth(y)+.0008;
    c=mix(c,mix(mix(uSky2,uFogB,.6),uFogA*vec3(.80,.86,.92),.34+.30*k),smoothstep(r+ef,r-ef,y)*.9);}
   if(uBow>0.){float o=dot(n,normalize(vec3(-uSunV.x,-.30,-uSunV.z)));float b=(o-.735)/.040;if(b>0.&&b<1.&&y>-.02){vec3 rc=clamp(vec3(1.6-abs(b-.02)*3.6,1.5-abs(b-.45)*4.2,1.6-abs(b-.92)*3.6),0.,1.);c=mix(c,rc*.55+c*.62,uBow*.55*smoothstep(0.,.12,b)*smoothstep(1.,.88,b));}}
   gl_FragColor=vec4(c,1.);}`}));m.frustumCulled=false;m.renderOrder=-10;return m};
 
+/* a still lake: the sky turned over in it, the eclipse too, with the faintest ripple */
+export const mirrorMat=()=>new THREE.ShaderMaterial({uniforms:U,vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`${GLSL}
+uniform vec3 uDeep;varying vec3 vW;
+void main(){vec3 v=normalize(vW-cameraPosition);vec2 q=vW.xz*.055;float a=texture2D(uNoise,q+vec2(uT*.006,0.)).r-.5,b=texture2D(uNoise,q*1.9-vec2(0.,uT*.008)).g-.5;
+ vec3 r=normalize(vec3(v.x+a*.010+b*.004,-v.y+b*.003,v.z+a*.006+b*.010));float g=clamp(r.y*1.55,0.,1.);vec3 c=mix(uSky2,uSky1,smoothstep(0.,.36,g));c=mix(c,uSky0,smoothstep(.30,.95,g));
+ float s=dot(r,uSunV);c=mix(c,vec3(1.,.96,.84),smoothstep(.985,.987,s)*(1.-uEcl)*(1.-uNight));if(uEcl>0.)c=eclipse(c,r);
+ /* the far shore's trees, dark along the bottom of the reflection */
+ float az=atan(r.z,r.x),tl=.055+.030*texture2D(uNoise,vec2(az*2.3,.7)).r+.014*abs(sin(az*95.));c=mix(c,uDeep*.45,1.-smoothstep(tl-.004,tl+.004,r.y));
+ float fr=.62+.38*pow(1.-clamp(-v.y,0.,1.),3.);c=mix(uDeep*.7,c,fr);
+ gl_FragColor=vec4(mist(c,vW),1.);}`});
 /* ---------- building shapes ---------- */
 const V=new THREE.Vector3(),NM=new THREE.Matrix3(),COL=new THREE.Color();
 const cache={};const base=(k,f)=>cache[k]||(cache[k]=(()=>{const g=f();return g.index?g.toNonIndexed():g})());
