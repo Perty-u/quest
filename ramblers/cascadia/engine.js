@@ -1,11 +1,12 @@
 /* The look: a mid-century park poster. Flat bands of light, cool ink shadows, printed texture, layered mist. */
+import{YEARU,YEARGL}from'../../shared/year.js';
 import{SURF,Surf}from'../../shared/surf.js';
 import * as THREE from 'three';
 import {X0,Z0,X1,Z1,CELL,NX,NZ,SUN,clamp,lerp} from './layout.js';
 export{THREE};
 const F=v=>{const s=v.toFixed(4);return s.indexOf('.')<0?s+'.':s};
 /* everything every material shares */
-export const U={
+export const U={...YEARU(THREE),uNight:{value:0},
  uT:{value:0},uSun:{value:new THREE.Vector3(...SUN)},uEye:{value:new THREE.Vector3()},
  uSky0:{value:new THREE.Color()},uSky1:{value:new THREE.Color()},uSky2:{value:new THREE.Color()},
  uFogA:{value:new THREE.Color()},uFogB:{value:new THREE.Color()},uShade:{value:new THREE.Color()},uLight:{value:new THREE.Color()},
@@ -22,7 +23,7 @@ export const U={
  const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;U.uNoise.value=t}
 
 const GU=`
-uniform float uSea,uCalm,uT,uWet,uBow,uStar;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;
+uniform float uSea,uCalm,uT,uWet,uBow,uStar;uniform vec3 uSun,uSky0,uSky1,uSky2,uFogA,uFogB,uShade,uLight,uEye,uP;uniform vec2 uFog;uniform sampler2D uNoise;uniform float uNight;${YEARGL()}
 `;
 export const GLSL=GU+`/* haze: long and smooth, a little thicker in the valleys, thin around high ground so peaks stand clear. No steps: rings that crawl over the land with you are hard on the stomach */
 vec3 mist(vec3 c,vec3 w){float d=distance(w,uEye);float f=smoothstep(uFog.x,uFog.y,d);
@@ -37,7 +38,7 @@ vec3 lit(vec3 c,float ndl,float sh){float l=ndl*(1.-sh);float w=.03+fwidth(l)*.7
 const defs=o=>Object.assign({},o);
 const VERT=`
 ${GU}
-attribute vec3 color;varying vec3 vC,vW,vN;
+attribute vec4 color;varying vec3 vC,vW,vN;varying float vLf;
 #ifdef RIG
  attribute float part;uniform mat4 uB[16];
 #endif
@@ -47,7 +48,13 @@ attribute vec3 color;varying vec3 vC,vW,vN;
 #ifdef SWAY
  varying float vS;
 #endif
-void main(){vC=color;vec4 p=vec4(position,1.);vec3 n=normal;
+void main(){vC=color.rgb;
+#ifdef BROAD
+ vLf=step(.7,color.g);
+#else
+ vLf=1.-color.a;
+#endif
+ vec4 p=vec4(position,1.);vec3 n=normal;
  #ifdef RIG
   mat4 b=uB[int(part+.5)];p=b*p;n=mat3(b)*n;
  #endif
@@ -67,6 +74,7 @@ void main(){vC=color;vec4 p=vec4(position,1.);vec3 n=normal;
  vW=w.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FRAG=`
 ${GLSL}
+varying float vLf;
 varying vec3 vC,vW,vN;
 #ifdef SWAY
  varying float vS;
@@ -77,6 +85,9 @@ void main(){vec3 n=normalize(vN);
   gl_FragColor=vec4(mist(uShade*.30,vW),1.);
  #else
  vec3 c=vC*uTint;float l=dot(n,uSun);
+ #ifndef RIG
+  c=yearLeaf(c,vW,vLf);{float sk=snowK(vW)*smoothstep(.12,.42,n.y)*(1.-uGlow);c=mix(c,vec3(.89,.92,.97)*mix(1.,.74,uNight),sk);}
+ #endif
  #ifdef STONE
   float st=texture2D(uNoise,vec2((vW.x+vW.z)*.09,vW.y*.05)).g;c*=mix(.93,1.05,smoothstep(.45,.55,st));
  #endif
@@ -89,7 +100,7 @@ void main(){vec3 n=normalize(vN);
  #endif
 }`;
 export function ink(o={}){const u=Object.assign({},U,{uGlow:{value:o.glow||0},uTint:{value:new THREE.Color(1,1,1)}}),d={};
- if(o.rig){d.RIG=1;u.uB={value:o.rig}}if(o.hull){d.HULL=1;u.uHull={value:o.hull}}if(o.sway)d.SWAY=1;if(o.stone)d.STONE=1;
+ if(o.rig){d.RIG=1;u.uB={value:o.rig}}if(o.hull){d.HULL=1;u.uHull={value:o.hull}}if(o.sway)d.SWAY=1;if(o.broad)d.BROAD=1;if(o.stone)d.STONE=1;
  return new THREE.ShaderMaterial({uniforms:u,defines:d,vertexShader:VERT,fragmentShader:FRAG,side:o.hull?THREE.BackSide:o.double?THREE.DoubleSide:THREE.FrontSide})}
 
 /* ---------- the land ---------- */
@@ -100,6 +111,7 @@ uniform sampler2D uMap;varying vec3 vC,vW,vN;varying float vK;
 void main(){vec3 n=normalize(vN);vec3 c=vC;vec3 m=texture2D(uMap,(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)})).rgb;
  float d=distance(vW,uEye),near=1.-smoothstep(120.,260.,d);
  float steep=1.-smoothstep(.52,.70,n.y),snow=smoothstep(.66,.76,min(c.r,min(c.g,c.b)));
+ {float sy=snowK(vW)*smoothstep(.40,.62,n.y+(texture2D(uNoise,vW.xz*.09).r-.5)*.2);c=mix(yearLand(c,vW),mix(vec3(.80,.86,.95),vec3(.885,.91,.955),smoothstep(.40,.60,texture2D(uNoise,vW.xz*vec2(.012,.021)).r))*mix(1.,.74,uNight),sy);snow=max(snow,sy);}
  /* printed ground: two tones of the same ink */
  float a=texture2D(uNoise,vW.xz*.021).r,b=texture2D(uNoise,vW.xz*.093).r,e=.02+fwidth(a)*1.2;
  float pat=smoothstep(.50-e,.50+e,a*.55+b*.45);
@@ -189,12 +201,13 @@ export const sky=()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),n
  void main(){vec3 n=normalize(v);float y=n.y;float a=atan(n.z,n.x);
   float g=clamp(y*1.55,0.,1.);float q=g*11.,e=fwidth(q)+.10;g=mix(g,(floor(q)+smoothstep(.5-e,.5+e,fract(q)))/11.,.75);
   vec3 c=mix(uSky2,uSky1,smoothstep(0.,.36,g));c=mix(c,uSky0,smoothstep(.30,.95,g));
-  float s=dot(n,uSun);c=mix(c,mix(uSky2,vec3(1.,.95,.80),.55),smoothstep(.930,.935,s)*.40*(1.-uWet));c=mix(c,vec3(1.,.96,.84),smoothstep(.9850,.9858,s)*(1.-uWet*.9));
+  float s=dot(n,uSunV);c=mix(c,mix(uSky2,vec3(1.,.95,.80),.55),smoothstep(.930,.935,s)*.40*(1.-uWet)*(1.-uNight*.9));c=mix(c,mix(vec3(1.,.96,.84),vec3(.95,.96,1.),uNight),smoothstep(.9850,.9858,s)*(1.-uWet*.9));
+  if(uNight>.2){vec2 sp=vec2(a*38.,y*46.),si=floor(sp);float sr=fract(sin(dot(si,vec2(41.3,289.1)))*4583.5);c=mix(c,vec3(1.,.97,.88),(uNight-.2)*1.25*step(.90,sr)*(1.-smoothstep(.03+.06*fract(sr*91.),.05+.08*fract(sr*91.),length(fract(sp)-.5)))*smoothstep(.06,.25,y));float mw=abs(dot(n,normalize(vec3(.45,.35,-.82)))),mn=texture2D(uNoise,n.xy*.9+n.z*.4).r;c+=vec3(.30,.27,.40)*uNight*smoothstep(.30,.0,mw+(mn-.5)*.34)*smoothstep(.02,.3,y);}
   /* cloud bars */
   vec2 p=vec2(a*.95,y*3.1);float w=texture2D(uNoise,p*vec2(.32,.95)+vec2(uT*.0011,.13)).r*.62+texture2D(uNoise,p*vec2(.9,2.6)+vec2(uT*.0018,.4)).r*.38;
   float band=smoothstep(.02,.16,y)*(1.-smoothstep(.50,.80,y));float th=mix(.60,.44,uWet);float f=fwidth(w)+.012;
   vec3 lo=mix(uSky1,uSky2,.55)*mix(1.,.93,uWet),hi=mix(uSky2,vec3(1.),.55);
-  c=mix(c,lo,smoothstep(th-f,th+f,w)*band);c=mix(c,hi,smoothstep(th+.055-f,th+.055+f,w)*band*(1.-uWet*.75));
+  c=mix(c,lo,smoothstep(th-f,th+f,w)*band*(1.-uNight*.9));c=mix(c,hi,smoothstep(th+.055-f,th+.055+f,w)*band*(1.-uNight*.9)*(1.-uWet*.75));
   /* far ridges */
   for(int i=0;i<3;i++){float k=float(i);float r=.082-.026*k+(.030-.005*k)*sin(a*(4.+k*3.)+k*2.1)+.012*sin(a*(13.+k*7.)+k)+.004*sin(a*(41.+k*9.));float ef=fwidth(y)+.0008;
    c=mix(c,mix(mix(uSky2,uFogB,.6),uFogA*vec3(.80,.86,.92),.34+.30*k),smoothstep(r+ef,r-ef,y)*.9);}

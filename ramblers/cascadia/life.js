@@ -126,7 +126,7 @@ function ballStep(dt,S){const b=ball,F=L.FIELD,d0=Math.hypot(b.x-S.x,b.z-S.z);if
  const h=W.land(b.x,b.z)+b.r;if(b.y<h){b.y=h;if(b.vy<-3)b.vy*=-.55;else b.vy=0;const q=1.2;b.vx-=(W.land(b.x+q,b.z)-W.land(b.x-q,b.z))/(2*q)*9*dt;b.vz-=(W.land(b.x,b.z+q)-W.land(b.x,b.z-q))/(2*q)*9*dt;const f=Math.exp(-dt*.55);b.vx*=f;b.vz*=f}
  const v=Math.hypot(b.vx,b.vz);if(v>.05){BA.set(b.vz/v,0,-b.vx/v);BQ.setFromAxisAngle(BA,v*dt/b.r);b.m.quaternion.premultiply(BQ)}b.m.position.set(b.x,b.y,b.z);
  if(!b.wait||b.wait<=0){if((px>F.x0&&b.x<=F.x0||px<F.x1&&b.x>=F.x1)&&Math.abs(b.z-F.z)<3.9&&b.y<W.land(b.x,b.z)+3.6){b.wait=1.8;b.vx*=.15;b.vz*=.15;ev.go('goal',b);cheerT=1.6}else if(b.idle>15&&!L.inR(F,b.x,b.z,1))home()}}
-/* The pup: beside you on land, along for the ride in the car, the swan and the sled */
+/* The pup: beside you on land, never on the snowmobile: he waits for you at the bottom */
 function pupStep(dt,t,S){const b=pup,o={ph:b.ph,go:b.sp>4?2:b.sp>.4?1:0,t,wag:9};if(Math.hypot(b.x-S.x,b.z-S.z)>40||b.y===0){b.x=S.x+2;b.z=S.z+2;b.y=W.floorAt(b.x,b.z,S.y+2)}
  if(b.seat){b.go=0;o.go=0;o.ph=0;o.hd=Math.sin(t*1.7)*.12;o.hy=Math.sin(t*.8)*.4;b.x=b.seat.x;b.z=b.seat.z;if(!b.g)dogDraw(b,o);b.g.visible=true;b.g.position.copy(b.seat);b.g.quaternion.copy(b.sq);b.m.pose(b.rig,o);return}
  if(b.g)b.g.rotation.set(0,b.yaw,0,'YXZ');if(b.hide){if(b.g)b.g.visible=false;b.x=S.x;b.z=S.z;b.y=S.y;return}

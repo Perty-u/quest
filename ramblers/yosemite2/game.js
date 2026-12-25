@@ -1,5 +1,5 @@
 /* You: riding, climbing, jumping, camera, map, sound, headset */
-import{swell,THREE,U,Geo,Rig,ink}from'./engine.js';
+import{swell,THREE,U,Geo,Rig,ink}from'./engine.js';import{Year}from'../../shared/year.js';
 import*as L from'./layout.js';import*as W from'./world.js';import*as F from'./life.js';
 import{ghost,Rider,R0,canopyGeo}from'./models.js';
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
@@ -22,12 +22,16 @@ const PAL={
 function weights(x,z){const w={valley:.3};const g=(k,v)=>{if(v>.002)w[k]=v};
  g('river',(1-sm(14,40,Math.abs(z-L.rz(x))))*.8);g('falls',Math.max(1-sm(10,70,Math.hypot(x-70,z+104)),1-sm(10,60,Math.hypot(x+256,z-106)))*1.8);g('grove',(1-sm(40,90,Math.hypot(x-L.GROVE.x,z-L.GROVE.z)))*2);
  g('walls',Math.max((1-sm(70,130,Math.hypot(x-L.HALF.x,z-L.HALF.z)))*.9,1-sm(50,120,Math.hypot(x-L.ELCAP.cx,z+128)))*1.5);g('tunnel',(1-sm(40,100,Math.hypot(x-L.VIEW.x,z-L.VIEW.z)))*2.4);return w}
+const DUSK=H(0x3f56a4,0xe8968c,0xffd08a,0xecb8a0,0xd49a9e,0x7268a4,0xffdfae,0x2c5c90,0x86a4b4),DARK=H(0x070d2a,0x172250,0x4a4684,0x2b3468,0x1d2650,0x2f3a78,0x8f9fdc,0x0d2246,0x23486c);
+/* a day lasts about four minutes, and each new morning is the next season (shared/year.js) */
+const YEAR=Year(THREE,U,{key:'yos',dusk:DUSK,dark:DARK,L:[86,1e4,136,16],say:['The falls are roaring', 'Long warm evenings', 'Oaks and dogwoods turn', 'Snow in the valley'],round:[[['clear',60],['rain',24],['clear',60],['cloud',26]],[['clear',160],['cloud',20]],[['clear',90],['cloud',26],['rain',18]],[['snow',42],['clear',66],['snow',30],['clear',60]]],tell:(a,b)=>{toast(a,1.6);banner(a,b)},note:t=>{toast(t,1.4);sfx.swap()}});
 const palNow={c:PAL.valley.c.map(c=>[...c]),fog:[120,520]};const PU=['uSky0','uSky1','uSky2','uFogA','uFogB','uShade','uLight','uDeep','uShal'];
 function palette(x,z,k,S){const w=weights(x,z);let t=0;for(const n in w)t+=w[n];const c=PAL.valley.c.map(()=>[0,0,0]);let f0=0,f1=0;for(const n in w){const p=PAL[n],q=w[n]/t;p.c.forEach((v,i)=>{for(let j=0;j<3;j++)c[i][j]+=v[j]*q});f0+=p.fog[0]*q;f1+=p.fog[1]*q}
  /* climb high and the haze clears */
  const up=S?sm(20,100,S.y):0;f0*=1+.5*up;f1*=1+.35*up;
+ f1*=YEAR.paint(c,k);
  palNow.c.forEach((v,i)=>{for(let j=0;j<3;j++)v[j]+=(c[i][j]-v[j])*k});palNow.fog[0]+=(f0-palNow.fog[0])*k;palNow.fog[1]+=(f1-palNow.fog[1])*k;
- PU.forEach((n,i)=>U[n].value.setRGB(...palNow.c[i],THREE.LinearSRGBColorSpace));U.uFog.value.set(palNow.fog[0]*1.9,palNow.fog[1]*2.5);U.uWet.value=0;U.uBow.value=lerp(U.uBow.value,Math.hypot(x+256,z-90)<70?1:0,k*.5);W.rain.visible=false}
+ PU.forEach((n,i)=>U[n].value.setRGB(...palNow.c[i],THREE.LinearSRGBColorSpace));U.uFog.value.set(palNow.fog[0]*1.9,palNow.fog[1]*2.5);U.uWet.value=0;U.uBow.value=lerp(U.uBow.value,Math.hypot(x+256,z-90)<70?1:0,k*.5);W.rain.visible=false;YEAR.sky(W.rain,k)}
 /* ================= you and everything you ride ================= */
 const player=new THREE.Group(),pivot=new THREE.Group(),holder=new THREE.Group();scene.add(player);player.add(pivot);pivot.add(holder);
 const me=new Rider('peter',true);holder.add(me.g);
@@ -414,12 +418,14 @@ addEventListener('resize',()=>{lens();renderer.setSize(innerWidth,innerHeight)})
 GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.toggle(false),items(){const on=id=>$(id)&&!$(id).hidden,press=id=>({label:$(id).textContent.trim(),run(){$(id).click()}});return[
  {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
  {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
- ...['tod','fit','swap','mute'].filter(on).map(press)]}});
-const GM=GameShell.menu({title:'Ramblers Yosemite',vr:()=>$('vr')});
+ ...['tod','sea','fit','swap','mute'].filter(on).map(press)]}});
+/* your place, kept for Continue */
+const KEEP=GameShell.keep({key:'ramblersyosemite2',save,store,spot:()=>S.air||S.climb||S.glide||S.swim||S.vert||S.grind||S.sky>0||MAP.open||['heli','balloon','train','ride','rocket'].includes(S.mode)?null:{x:+S.x.toFixed(1),z:+S.z.toFixed(1),yaw:+S.yaw.toFixed(2),...YEAR.keep()},go(a){YEAR.back(a);L.SPOTS.push({n:'',x:a.x,z:a.z,yaw:a.yaw||0,k:''});travel(L.SPOTS.length-1);L.SPOTS.pop();S.speed=Math.min(S.speed,8)}});
+const GM=GameShell.menu({keep:KEEP,title:'Ramblers Yosemite',vr:()=>$('vr')});
 let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
- F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);
+ YEAR.step(wait?0:dt);F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);
  palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
  if(XR.on){const c=renderer.xr.getCamera();U.uEye.value.setFromMatrixPosition(c.matrixWorld)}else{camera.updateMatrixWorld();U.uEye.value.copy(camera.position)}W.lod(S.x,S.z);{const k=1-Math.exp(-dt*5);route(1,6,U.uPb.value,k);route(-1,4,U.uPa.value,k)}if(!wait){hud(dt);const w=weights(S.x,S.z);let b='valley';for(const k in w)if(w[k]>(w[b]||0))b=k;sound(dt,b)}renderer.render(scene,camera)}
 /* the title looks up the valley from the meadow toward Half Dome */
@@ -443,4 +449,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   {if(p.rx){look0=S.t;camYaw-=p.rx*2*p.dt}if(p.ry)zoomF=Math.max(.5,Math.min(5,zoomF*(1+p.ry*1.5*p.dt)))}
   if(p.hit(0))doJump();if(p.hit(3))$('goal').click();if(p.hit(8))MAP.toggle();if(p.hit(11))$('cam').click();if(p.hit(4)&&!FPV.toggle()&&!swapCraft()){}
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
-window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},SW,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+window.G={KEEP,YEAR,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},SW,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

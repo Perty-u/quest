@@ -79,6 +79,7 @@ window.GameShell=(()=>{
  #gs-over h2{margin:0 0 18px;font-size:34px;text-shadow:0 3px 0 rgba(0,0,0,.5)}
  .gs-play{width:min(340px,100%);background:#fff;color:#1b1430;border:3px solid #fff;padding:12px}
  #gs-over[hidden],#gs-btn[hidden]{display:none}
+ @media (max-height:480px) and (min-width:560px){#gs-over{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}#gs-over .gs-play,#gs-over .gs-row{width:min(580px,100%)!important}#gs-over .gs-play{padding-top:8px!important;padding-bottom:8px!important}#gs-over .gs-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#gs-over .gs-row>*{grid-column:1/-1}#gs-over .gs-new:not([hidden]),#gs-over .gs-new:not([hidden])~a.gs-all{grid-column:auto}#gs-over .gs-row .gs-all{padding-top:7px!important;padding-bottom:7px!important}#gs-over .gs-tools{grid-template-columns:repeat(3,1fr)}#gs-over .gs-tools>*{grid-column:auto}}
  #gs-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:150;border:2px solid #fff;border-radius:999px;padding:8px 18px;background:rgba(27,20,48,.85);color:#fff;font:800 14px system-ui,sans-serif;cursor:pointer}`;
  document.head.appendChild(css);
  /* The Quest can report bare hands as well as, or instead of, the controllers, in any order, and swaps them
@@ -109,21 +110,26 @@ window.GameShell=(()=>{
  function row(parent,vr){const d=document.createElement('div');d.className='gs-row';
   const b=document.createElement('button');b.type='button';b.className='gs-vr';b.textContent='Enter VR';b.hidden=!canVR;b.onclick=e=>{e.stopPropagation();const t=vr();if(t)t.click()};vrButtons.push(b);
   const a=document.createElement('a');a.className='gs-all';a.href=home;a.textContent='All games';const r=document.createElement('div');r.className='gs-rev';r.dataset.rev='';const t=tools();d.append(b,a,t);if(!silent)d.append(volume());d.append(r);stamp(r);parent.appendChild(d);return d}
+ /* Continue and New game. o: key (where the game keeps its save), save (the object), store() writes it, spot() says where you are or null when it is a bad moment, go(at) puts you back there.
+    New game loads the page afresh, so nothing of the old one is left lying about; NEW says that has just happened. */
+ let NEW=false;try{const k=sessionStorage.getItem('gs-new');if(k){sessionStorage.removeItem('gs-new');localStorage.removeItem(k);NEW=true}}catch(e){}
+ function keep(o){let on=false,gone=false;const note=()=>{if(!on||gone)return;let a=null;try{a=o.spot()}catch(e){}if(a){o.save.at=a;o.store()}};setInterval(note,4000);addEventListener('pagehide',note);document.addEventListener('visibilitychange',()=>{if(document.hidden)note()});
+  const n=()=>Object.keys(o.save.st||{}).length;return{note,has:()=>!!(o.save.at||n()||o.save.score),stamps:n,begin(){if(on)return;on=true;const a=o.save.at;if(a&&isFinite(a.x)&&isFinite(a.z))try{o.go(a)}catch(e){console.warn(e)}},wipe(){gone=true;try{localStorage.removeItem(o.key);sessionStorage.setItem('gs-new',o.key)}catch(e){}location.reload()}}}
  /* for games with no menu of their own: a start screen, a Menu button and a pause screen */
  function menu(o){let n=0;const over=document.createElement('div');over.id='gs-over';
   const h=document.createElement('h2');h.textContent=o.title;const play=document.createElement('button');play.type='button';play.className='gs-play';play.textContent='Play';
-  over.append(h,play);row(over,o.vr);const btn=document.createElement('button');btn.type='button';btn.id='gs-btn';btn.textContent='Menu';
-  const show=v=>{over.hidden=!v;btn.hidden=v||!!(o.hideButton&&o.hideButton())};
+  over.append(h,play);const K=o.keep;let fresh=null;if(K){if(K.has())play.textContent='Continue';fresh=document.createElement('button');fresh.type='button';fresh.className='gs-all gs-new';let sure=0;const say=()=>{const n=K.stamps();fresh.textContent=sure?(n?'Erase '+n+' stamp'+(n>1?'s':'')+'? Tap again':'Start over? Tap again'):'New game'};say();fresh.hidden=!K.has();fresh.onclick=()=>{if(sure){K.wipe();return}sure=setTimeout(()=>{sure=0;say()},4000);say()}}row(over,o.vr);if(fresh)over.querySelector('.gs-all').before(fresh);const btn=document.createElement('button');btn.type='button';btn.id='gs-btn';btn.textContent='Menu';
+  const show=v=>{if(!v&&K)K.begin();if(fresh&&v&&h.textContent==='Paused')fresh.hidden=false;over.hidden=!v;btn.hidden=v||!!(o.hideButton&&o.hideButton())};
   const open=()=>{if(session||(o.hideButton&&o.hideButton()))return;h.textContent='Paused';play.textContent='Resume';show(true)};
   play.onclick=()=>{show(false);play.blur()};btn.onclick=()=>{btn.blur();open()};
-  document.body.append(over,btn);show(!o.closed);power.paused=()=>!over.hidden&&h.textContent==='Paused';
+  document.body.append(over,btn);show(!o.closed&&!(NEW&&K));power.paused=()=>!over.hidden&&h.textContent==='Paused';
   starts.push(()=>show(false));ends.push(open);
   addEventListener('keydown',e=>{if(e.code==='Escape'){if(over.hidden)open();else show(false)}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!(o.hideButton&&o.hideButton()))open()});
   return{open,show,button:btn,
    /* call once per frame; true means hold the game still */
    frozen(){return !over.hidden&&!session&&++n>3}}}
- return{power,row,menu,fullButton,isHand,pads,readHands,inVR:()=>!!session,onVRExit:f=>ends.push(f),onSession:f=>sessions.push(f),
+ return{power,row,menu,keep,fullButton,isHand,pads,readHands,inVR:()=>!!session,onVRExit:f=>ends.push(f),onSession:f=>sessions.push(f),
   /* what the left menu button does in the headset, where the browser hands it to the page */
   onMenuButton:f=>{if(onMenu!=='vrmenu')onMenu=f},
   /* the shared headset menu (shared/vrmenu.js reads the button itself) */

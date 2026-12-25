@@ -5,8 +5,8 @@ import{ghost,Rider,R0,wingGeo,canopyGeo,bubble}from'./models.js';
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
 const $=id=>document.getElementById(id),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),rand=(a,b)=>a+(b-a)*Math.random();
 /* ================= renderer ================= */
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:GameShell.power.phone?'default':'high-performance'});
+renderer.setPixelRatio(GameShell.power.sharp(1.75));renderer.setSize(innerWidth,innerHeight);renderer.xr.enabled=true;document.body.prepend(renderer.domElement);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.3,3200);
 /* ================= the colours of each place ================= */
 const H=(...a)=>a.map(h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255]);
@@ -509,7 +509,7 @@ function animate(dt){const m=S.mode,held=m==='ride'||m==='rocket',fx=-Math.sin(S
    if(S.ff>.3&&S.dive<=.3){const w=Math.sin(t*13)*.025;p.hip.set(0,1,.08);p.lean=-.16;p.hp=-.55;p.hl.set(-.50,1.78+w,.04);p.hr.set(.50,1.78-w,.04);p.el.set(-1,-.45,.25);p.er.set(1,-.45,.25);p.fl.set(-.27,.40-w,.50);p.fr.set(.27,.40+w,.50);p.kl.set(-.35,0,-1);p.kr.set(.35,0,-1);rate=10}
    if(pose==='tuck'){p.hip.y=1;p.lean=.9;p.fl.set(-.12,.72,-.40);p.fr.set(.12,.72,-.40);p.hl.set(-.2,.85,-.48);p.hr.set(.2,.85,-.48)}if(pose==='pike'){p.lean=1.7*env;p.fl.set(-.09,.1,-.1);p.fr.set(.09,.1,-.1);p.hl.set(-.1,.3,-.3);p.hr.set(.1,.3,-.3)}if(pose==='swan'){p.lean=-.15;p.hl.set(-.95,1.55,0);p.hr.set(.95,1.55,0);p.fl.set(-.06,.02,.05);p.fr.set(.06,.02,.05)}}
   else{const s=Math.sin(a*1.5),c=Math.cos(a*1.5),L1=.18+r*.34;p.hip.set(0,.97-r*.06+Math.abs(c)*.05*r,0);p.lean=.05+r*.28;if(v<.4){p.fl.set(-.13,0,0);p.fr.set(.13,0,0);p.hl.set(-.28,.78,-.04);p.hr.set(.28,.78,-.04);p.hip.y=.985+Math.sin(t*2)*.006}else{p.fl.set(-.10,Math.max(0,c)*(.14+r*.30),-s*L1);p.fr.set(.10,Math.max(0,-c)*(.14+r*.30),s*L1);p.hl.set(-.30,.88+r*.16+Math.max(0,s)*.1,s*(.2+r*.25)-.06);p.hr.set(.30,.88+r*.16+Math.max(0,-s)*.1,-s*(.2+r*.25)-.06);rate=30}}}
- me.ease(dt,rate);
+ me.ease(dt,rate);F.deckhand(m==='foil'&&S.craft===1&&!S.climb&&!S.glide,holder,t,S);
  canopy.group.visible=S.glide||SW.away>0;SW.draw(dt);
  if(m==='foot')S.bank=0;
  /* shadow and wake */
@@ -645,9 +645,12 @@ $('vr').onclick=async()=>{wake();try{const ses=await navigator.xr.requestSession
 /* headset detail: starts lush, and trims itself a step at a time if the frame rate sags */
 const QUAL=[[34,0,430,1,1,.5],[34,0,360,.7,.6,.75],[30,0,300,.45,.3,1]];
 function quality(q){if(XR.q===q)return;XR.q=q;const a=QUAL[q];W.lodCfg.near=a[0];renderer.xr.setFoveation(a[5]);W.thin(a[3]);F.crowd.k=a[4];XR.low=0}
-function pace(now){XR.n=(XR.n||0)+1;if(!XR.t0){XR.t0=now;return}if(now-XR.t0<1000)return;XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now;XR.age=(XR.age||0)+1;XR.low=XR.fps<65&&XR.age>4?(XR.low||0)+1:0;if(XR.on){if(XR.low>=3&&XR.q<2){quality(XR.q+1);XR.age=1}}else{FLAT.bad=XR.fps<40&&XR.age>4&&!document.hidden&&S.started?FLAT.bad+1:0;if(FLAT.bad>=4&&FLAT.q<2){FLAT.q++;FLAT.bad=0;XR.age=1;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.75,1.3,1][FLAT.q]));W.thin([1,.7,.5][FLAT.q]);F.crowd.k=[1,.7,.4][FLAT.q]}}
- $('fps').textContent=`${XR.fps} fps${(XR.on?XR.q:FLAT.q)?' · trimmed '+(XR.on?XR.q:FLAT.q):''}\n${S.x|0}, ${S.z|0}`}
-const FLAT={q:0,bad:0};
+function pace(now){XR.n=(XR.n||0)+1;if(!XR.t0){XR.t0=now;return}if(now-XR.t0<1000)return;XR.fps=Math.round(XR.n*1000/(now-XR.t0));XR.n=0;XR.t0=now;XR.age=(XR.age||0)+1;XR.low=XR.fps<65&&XR.age>4?(XR.low||0)+1:0;if(XR.on){if(XR.low>=3&&XR.q<2){quality(XR.q+1);XR.age=1}}else{FLAT.bad=XR.fps<(GameShell.power.rate||60)*.66&&XR.age>4&&!document.hidden&&S.started&&!wait0()?FLAT.bad+1:0;if(FLAT.bad>=4&&FLAT.q<2){trim(FLAT.q+1)}}
+ $('fps').textContent=`${XR.fps} fps${(XR.on?XR.q:FLAT.q)?(XR.on?' · trimmed '+XR.q:GameShell.power.saver?' · saver':FLAT.q>GameShell.power.q?' · trimmed '+FLAT.q:''):''}\n${S.x|0}, ${S.z|0}`}
+const FLAT={q:0,bad:0},wait0=()=>!!document.querySelector('#gs-over:not([hidden]),#map:not([hidden])');
+/* how much to draw on a flat screen: 0 all of it, 1 mobile, 2 battery saver (shared/shell.js) */
+function trim(q){FLAT.q=q;FLAT.bad=0;XR.age=1;renderer.setPixelRatio(Math.min(devicePixelRatio,[1.75,1.4,1.05][q]));W.thin([1,.7,.5][q]);F.crowd.k=[1,.7,.4][q]}
+trim(GameShell.power.q);GameShell.power.on(q=>{if(!XR.on)trim(q)});
 /* ================= every frame ================= */
 $('mute').onclick=()=>{mute=!mute;try{localStorage.setItem('flmute',mute?'1':'0')}catch(e){}wake();if(out)out.gain.value=mute?0:.8;$('mute').textContent=mute?'Sound off':'Sound on'};$('mute').textContent=mute?'Sound off':'Sound on';
 addEventListener('resize',()=>{lens();renderer.setSize(innerWidth,innerHeight)});
@@ -655,7 +658,9 @@ GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.t
  {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
  {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
  ...['tod','sea','radio','who','mute'].filter(on).map(press)]}});
-const GM=GameShell.menu({title:'Ramblers Florida',vr:()=>$('vr')});
+/* your place, kept for Continue */
+const KEEP=GameShell.keep({key:'ramblersflorida',save,store,spot:()=>S.air||S.climb||S.glide||S.swim||S.vert||S.grind||S.sky>0||MAP.open||['heli','balloon','train','ride','rocket'].includes(S.mode)?null:{x:+S.x.toFixed(1),z:+S.z.toFixed(1),yaw:+S.yaw.toFixed(2),c:+SKY.c.toFixed(3)},go(a){SKY.c=a.c||0;skyStep(0,1);L.SPOTS.push({n:'',x:a.x,z:a.z,yaw:a.yaw||0,k:''});travel(L.SPOTS.length-1);L.SPOTS.pop();S.speed=Math.min(S.speed,8)}});
+const GM=GameShell.menu({keep:KEEP,title:'Ramblers Florida',vr:()=>$('vr')});
 let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
@@ -685,4 +690,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
 /* now and then a big set builds ahead of you out on the open water */
 function deepAt(x,z){return W.area.inside(x,z)&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt,S.speed))toast('Big set coming',1.6)}
-window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,TOW,tow,SW,FP,dock,castOff,post,fame,setCar,swapCraft,boardCoaster,boardRocket,board,bail,down:v=>downHeld=!!v,feet:()=>under(),SKY,stn:i=>stn=i,tod:i=>{tod=i;skyStep(0,1);todNow[0]=goalT[0];todNow[1]=goalT[1];palNow.n=goalT[1];palette(S.x,S.z,1,S)},surfSet:i=>{sea=i;skyStep(0,1)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+window.G={KEEP,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,TOW,tow,SW,FP,dock,castOff,post,fame,setCar,swapCraft,boardCoaster,boardRocket,board,bail,down:v=>downHeld=!!v,feet:()=>under(),SKY,stn:i=>stn=i,tod:i=>{tod=i;skyStep(0,1);todNow[0]=goalT[0];todNow[1]=goalT[1];palNow.n=goalT[1];palette(S.x,S.z,1,S)},surfSet:i=>{sea=i;skyStep(0,1)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

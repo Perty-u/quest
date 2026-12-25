@@ -58,13 +58,14 @@ function palette(x,z,k,S){const w=weights(x,z);let t=0;for(const n in w)t+=w[n];
 /* ================= you and everything you ride ================= */
 const player=new THREE.Group(),pivot=new THREE.Group(),holder=new THREE.Group();scene.add(player);player.add(pivot);pivot.add(holder);
 const me=new Rider('peter',true);holder.add(me.g);
-const FSC=1.12,ferryGlow=ink({glow:1}),bulbs=ferryLights(),winG=ferryWindows(),winM=ink({glow:1}),dress=g=>{g.add(new THREE.Mesh(bulbs,ferryGlow));const w=new THREE.Mesh(winG,winM);w.onBeforeRender=()=>{};winL.push(w);g.add(w)},winL=[];const rides={};for(const[k,s]of[['ebike',1.12],['car',1.12],['truck',1.05],['sled',1.12],['ferry',FSC],['rc',1.25],['foil',1.12],['jetski',1.12]]){const d=R0[k==='car'?'rav4':k==='truck'?'rig4':k]();const r=new Rig(d.g,d.bones,{hull:['car','truck','ferry'].includes(k)?.024:.016,ghost});r.anim=d.anim;r.group.scale.setScalar(s);r.group.visible=false;holder.add(r.group);rides[k]=r;if(k==='ferry')dress(r.group)}
-const RIDE_OF={ebike:'ebike',car:'car',truck:'truck',sled:'sled',ferry:'ferry',rc:'rc',foil:'foil',foot:null};
+const FSC=1.12,ferryGlow=ink({glow:1}),bulbs=ferryLights(),winG=ferryWindows(),winM=ink({glow:1}),dress=g=>{g.add(new THREE.Mesh(bulbs,ferryGlow));const w=new THREE.Mesh(winG,winM);w.onBeforeRender=()=>{};winL.push(w);g.add(w)},winL=[];const rides={};for(const[k,s]of[['ebike',1.12],['car',1.12],['truck',1.05],['sled',1.12],['ski',1.12],['ferry',FSC],['rc',1.25],['foil',1.12],['jetski',1.12]]){const d=R0[k==='car'?'rav4':k==='truck'?'rig4':k]();const r=new Rig(d.g,d.bones,{hull:['car','truck','ferry'].includes(k)?.024:.016,ghost});r.anim=d.anim;r.group.scale.setScalar(s);r.group.visible=false;holder.add(r.group);rides[k]=r;if(k==='ferry')dress(r.group)}
+const RIDE_OF={ebike:'ebike',car:'car',truck:'truck',sled:'sled',ski:'ski',ferry:'ferry',rc:'rc',foil:'foil',foot:null};
 /* open water: change craft whenever you like. It is all one ride to the rest of the game, only the shape and the handling differ */
 const CRAFTS=[{n:'eFoil',v:17,b:25,a:7,t:2.5,j:11.5,k:6},{n:'Jet ski',v:23,b:33,a:11,t:2.6,j:9.8,k:6},{n:'Wing foil',v:15,b:22,a:5.5,t:2.3,j:12.5,k:6}],rideOf=m=>m==='foil'?(S.craft===1?'jetski':'foil'):RIDE_OF[m];
 const wing=new Rig(wingGeo(),1,{hull:.02});wing.set(0,0,0,0);wing.group.scale.setScalar(1.05);wing.group.visible=false;holder.add(wing.group);
-const openWater=()=>S.mode==='foil'&&(L.inLake(S.x,S.z)||L.baySd(S.x,S.z)<0||L.fallenSd(S.x,S.z)<0||L.tarnSd(S.x,S.z,L.TARNS[4])<0),nextCraft=()=>openWater()&&!S.air?CRAFTS[((S.craft||0)+1)%3].n:'';
-function swapCraft(){if(!nextCraft())return false;const c=CRAFTS[S.craft=((S.craft||0)+1)%3];NAME.foil=c.n;for(const k of['v','b','a','t','j','k'])M.foil[k]=c[k];setMode('foil',true);S.pop=.28;toast(c.n,1.4);sfx.swap();burst(12,S.x,S.y+.5,S.z,{s:.3,v:4.4,c:0xf6fbf8,l:.5});return true}
+const openWater=()=>S.mode==='foil'&&(L.inLake(S.x,S.z)||L.baySd(S.x,S.z)<0||L.fallenSd(S.x,S.z)<0||L.tarnSd(S.x,S.z,L.TARNS[4])<0),SNOW=m=>m==='sled'||m==='ski',nextCraft=()=>SNOW(S.mode)?S.climb||S.glide?'':S.mode==='sled'?'Skis':'Snowmobile':openWater()&&!S.air?CRAFTS[((S.craft||0)+1)%3].n:'';
+function swapSnow(){S.snow=S.mode==='sled'?'ski':'sled';const v=S.speed,a=S.air,vy=S.vy;setMode(S.snow);S.speed=v;S.air=a;S.vy=vy;if(S.snow==='ski'&&!S.skied){S.skied=1;toast('Point them downhill. Boost to tuck',2)}return true}
+function swapCraft(){if(!nextCraft())return false;if(SNOW(S.mode))return swapSnow();const c=CRAFTS[S.craft=((S.craft||0)+1)%3];NAME.foil=c.n;for(const k of['v','b','a','t','j','k'])M.foil[k]=c[k];setMode('foil',true);S.pop=.28;toast(c.n,1.4);sfx.swap();burst(12,S.x,S.y+.5,S.z,{s:.3,v:4.4,c:0xf6fbf8,l:.5});return true}
 /* El Macho: parked at home on Tahoe Mountain, or hitched up and following whenever you take the road */
 const tow=new THREE.Group(),towP=new THREE.Group(),macho=(()=>{const d=R0.macho(),r=new Rig(d.g,d.bones,{hull:.022});r.anim=d.anim;r.group.scale.setScalar(1.12);return r})();scene.add(tow);tow.add(towP);towP.position.y=1.3;macho.group.position.y=-1.3;towP.add(macho.group);tow.rotation.order='YXZ';
 const TOW={x:0,z:0,y:0,p:0,roll:0,on:0},HITCH=2.98,DRAW=2.9,PARK=[-15,20,1.1];
@@ -97,12 +98,13 @@ const M={
  car:{v:22,b:32,a:9,t:1.9,h:.12,l:1.0,j:13,g:17,k:17},
  truck:{v:19,b:29,a:12,t:2.3,h:.16,l:2.6,j:12,g:19,k:9},
  sled:{v:26,b:39,a:14,t:2.5,h:.34,l:2.4,j:11,g:19,k:7},
+ ski:{v:8,b:11,a:6,t:2.8,h:.8,l:1.9,j:11,g:19,k:5.5},
  ferry:{v:13,b:25,a:5,t:1.0,h:0,l:0,j:9.5,g:12.5,k:6},
  rc:{v:11,b:17,a:11,t:3.6,h:.3,l:1.4,j:11,g:22,k:6},
  foil:{v:17,b:25,a:7,t:2.5,h:0,l:0,j:11.5,g:19,k:6},
  foot:{v:9,b:14,a:30,t:12,h:0,l:1.7,j:11,g:23,k:30},
 };
-const NAME={ebike:'eMTB',car:'RAV4 and El Macho',truck:'Rock crawler',sled:'Snowmobile',ferry:'Paddle wheeler',rc:'RC car',foil:'eFoil',foot:'On foot'};
+const NAME={ebike:'eMTB',car:'RAV4 and El Macho',truck:'Rock crawler',sled:'Snowmobile',ski:'Skis',ferry:'Paddle wheeler',rc:'RC car',foil:'eFoil',foot:'On foot'};
 const segNear=(x,z)=>{let best=99,dx=1,dz=0,st=0,br=null,bi=0;for(const r of L.ROADS){const p=r.p;if(r.bb===undefined){r.bb=[1e9,-1e9,1e9,-1e9];for(const q of p){r.bb[0]=Math.min(r.bb[0],q[0]);r.bb[1]=Math.max(r.bb[1],q[0]);r.bb[2]=Math.min(r.bb[2],q[1]);r.bb[3]=Math.max(r.bb[3],q[1])}}if(x<r.bb[0]-12||x>r.bb[1]+12||z<r.bb[2]-12||z>r.bb[3]+12)continue;for(let i=1;i<p.length;i++){const d=L.segD(x,z,p[i-1],p[i]);if(d<best){best=d;br=r;bi=i;const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);dx=(p[i][0]-p[i-1][0])/l;dz=(p[i][1]-p[i-1][1])/l;st=r.st||0}}}return{d:best,dx,dz,st,r:br,i:bi}};
 const deckHere=()=>{for(const d of L.DECKS){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-1.6&&d.y(u)>ground(S.x,S.z)+.5)return d}return null};
 /* the ground decides what you ride */
@@ -112,11 +114,13 @@ const rimIn=(x,z)=>{const e=L.rimAt(x,z)[0];return e<L.RIM.foot-3&&!lakeEdge(x,z
 /* on or beside a wave rock, in a bowl, or on the rim */
 const inPipe=(x,z,m=0)=>L.pipeD(x,z)<m||rimIn(x,z);
 /* country that rides like a skatepark: nothing is too steep, lips throw you up, and every slope is a landing */
-const parkAt=(m,x,z)=>m==='rc'||m==='sled';
+const parkAt=(m,x,z)=>m==='rc'||SNOW(m);
 /* deep enough to swap to the sled? It takes real snow to get on it, and real dirt to get off */
-const snowy=(x,z)=>{const a=W.snowAt(x,z),fx=-Math.sin(S.yaw)*5,fz=-Math.cos(S.yaw)*5,b=W.snowAt(x+fx,z+fz);return S.mode==='sled'?Math.max(a,b)>.22:a>.5&&b>.4};
-function pick(x,z,y){const w=waterY(x,z);if(S.mode==='ferry'&&w!==null)return'ferry';
- const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='car'?'car':S.mode==='truck'||S.mode==='sled'||S.mode==='foot'?S.mode:'ebike';
+const snowy=(x,z)=>{const a=W.snowAt(x,z),fx=-Math.sin(S.yaw)*5,fz=-Math.cos(S.yaw)*5,b=W.snowAt(x+fx,z+fz);return SNOW(S.mode)?Math.max(a,b)>.22:a>.5&&b>.4};
+/* the ground still says snowmobile; you choose whether that means skis */
+function pick(x,z,y){const r=pick0(x,z,y);return r==='sled'&&S.snow==='ski'?'ski':r}
+function pick0(x,z,y){const w=waterY(x,z);if(S.mode==='ferry'&&w!==null)return'ferry';
+ const dk=deckHere();if(dk)return dk.k==='road'&&S.mode==='car'?'car':S.mode==='truck'||SNOW(S.mode)||S.mode==='foot'?S.mode:'ebike';
  if(w!==null&&(S.mode==='foil'||y<w+1.2))return'foil';
   if(W.topAt(x,z)&&!snowy(x,z))return'foot';
  if((L.kivaD(x,z)<(S.mode==='rc'?1.5:-2)||S.mode==='rc'&&L.RCP.D(x,z)<1)&&y<13)return'rc';
@@ -155,6 +159,7 @@ const T={
  car:{up:[['Camper front flip',300,X,-1,.7]],down:[['Road trip backflip',300,X,1,.68]],side:[['Trailer 360',180,Y,1,.55],['Barrel roll',220,Z,1,.62]],any:[['Corked camper flip',360,CB,1,.72],['Double cork road trip',520,DB,2,.88]]},
  truck:{up:[['Bumper over bumper',280,X,-1,.85]],down:[['Rock rig backflip',280,X,1,.82]],side:[['Barrel roll',240,Z,1,.75],['Flat 360',180,Y,1,.7]],any:[['Corkscrew crawler',380,CB,1,.9]]},
  sled:{up:[['Front flip',220,X,-1,.72]],down:[['Backflip',200,X,1,.7],['Double backflip',420,X,2,1.05]],side:[['Three-sixty',170,Y,1,.62],['Whip',150,Z,.0,.6,'whip']],any:[['Superman seat grab',300,Y,0,.7,'super'],['Heel clicker',220,Y,0,.6,'heel'],['Corked flip',340,CB,1,.8],['Hart attack',360,Y,0,.72,'hart']]},
+ ski:{up:[['Front flip',200,X,-1,.68]],down:[['Backflip',190,X,1,.66],['Double backflip',420,X,2,1.0]],side:[['Three-sixty',150,Y,1,.55],['Seven-twenty',330,Y,2,.88]],any:[['Daffy',160,Y,0,.7,'daffy'],['Spread eagle',150,Y,0,.65,'eagle'],['Mute grab',170,Y,0,.65,'mute'],['Corked seven',420,CB,2,.98],['Backscratcher',150,Y,0,.6,'scratch']]},
  ferry:{up:[['Bow over paddle wheel',520,X,-1,1.15]],down:[['Full steam backflip',520,X,1,1.15]],side:[['Riverboat roll',560,Z,1,1.1],['Steamboat pirouette',380,Y,1,1.0]],any:[['Corked steamboat',680,CB,1,1.25],['Riverboat roll',560,Z,1,1.1]]},
  rc:{up:[['Front flip',120,X,-1,.46]],down:[['Backflip',110,X,1,.46]],side:[['Barrel roll',130,Z,1,.44],['Flat spin',100,Y,1,.42]],any:[['Double cork',320,DB,2,.72],['Corked flip',190,CB,1,.52]]},
  foil:{up:[['Front flip',220,X,-1,.85]],down:[['Backflip',210,X,1,.85]],side:[['Three-sixty',160,Y,1,.72],['Back roll',190,Z,1,.8]],any:[['Method grab',150,Y,0,.7,'method'],['Tweaked air',140,Y,0,.65,'indy'],['Corked foil',330,CB,1,.95]]},
@@ -170,7 +175,7 @@ function payout(base){if(!S.combo.length)return;const n=S.combo.length,p=Math.ro
 function launch(vy){S.fell=S.y;S.air=true;S.vy=vy;S.airT=0;S.high=0;S.y+=.05;S.grind=null;S.pumped=0;S.loop=0;S.tk=0}
 function land(hard){const k=S.trick;S.trick=null;S.queue=0;S.vert=null;if(k){if(k.t/k.dur>.72)endTrick(k);else{S.speed*=.6;toast('Sketchy',.9);sfx.thud();burst(8,S.x,S.y+.4,S.z,{s:.4,c:dustC()})}}
  if(!S.combo.length&&S.airT>1.7)S.combo.push([S.airT>2.8?'Huge air':'Big air',Math.round(S.airT*60)]);if(S.airT>.5)ev('air',{t:S.airT,h:S.high,mode:S.mode});payout()}
-const dustC=()=>WATER(S.mode)?0xf6fbf8:S.mode==='sled'||W.snowAt(S.x,S.z)>.4?0xffffff:S.y<-.05?0xe6f6f4:({1:0xf0dcb0,3:0xd4d0cc,6:0xc6cc88,7:0xe2ddd6,8:0xd9d4ce,9:0xffffff})[W.kindAt(S.x,S.z)]||0xcdb58a;
+const dustC=()=>WATER(S.mode)?0xf6fbf8:SNOW(S.mode)||W.snowAt(S.x,S.z)>.4?0xffffff:S.y<-.05?0xe6f6f4:({1:0xf0dcb0,3:0xd4d0cc,6:0xc6cc88,7:0xe2ddd6,8:0xd9d4ce,9:0xffffff})[W.kindAt(S.x,S.z)]||0xcdb58a;
 /* ================= input ================= */
 const input={x:0,y:0,boost:false},keys={};let joy=null,look=null,camYaw=S.yaw,camPitch=.40,boostHeld=false;
 const kx=()=>(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=()=>(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
@@ -228,7 +233,10 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
  const e=S.mode==='rc'?.5:S.mode==='car'?1.8:S.mode==='truck'?1.5:.9,hf=floorAt(S.x+fx*e,S.z+fz*e,S.y+1.5),hb=floorAt(S.x-fx*e,S.z-fz*e,S.y+1.5),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw),hr=floorAt(S.x+rx*e,S.z+rz*e,S.y+1.5),hl=floorAt(S.x-rx*e,S.z-rz*e,S.y+1.5);
  const foot=S.mode==='foot',pipe=inPipe(S.x,S.z,2),pk=parkAt(S.mode,S.x,S.z);let sF=(hf-hb)/(2*e),sL=(hr-hl)/(2*e);S.sF=sF;S.sL=sL;
  const cs=1/Math.sqrt(1+sF*sF);
- if(foot){S.yaw+=clamp(dh,-cfg.t*dt,cfg.t*dt);S.speed=lerp(S.speed,mag*top*(sF>.6?.7:1),Math.min(1,dt*8))}
+ if(S.mode==='ski'){/* gravity does the work. Turning scrubs speed, Boost is a tuck, pulling back is a snowplough */
+  const tuck=S.boosting,r_=clamp(dh*3,-cfg.t,cfg.t)*(tuck?.55:1)*Math.min(1,.4+S.speed/8);S.turn=lerp(S.turn,mag>.12?r_:0,Math.min(1,dt*6));S.yaw+=S.turn*dt;S.speed-=11.5*sF*cs*dt;S.speed-=S.speed*((tuck?.10:.20)+Math.abs(S.turn)*.13)*dt;const want=mag>.12?(tuck?cfg.b:cfg.v):0;if(S.speed<want&&sF<.5)S.speed+=cfg.a*dt;if(mag>.12&&Math.abs(dh)>2)S.speed-=S.speed*1.8*dt;if(mag<=.12&&Math.abs(sF)<.12)S.speed-=S.speed*.5*dt;if(sF>.45&&S.speed<1&&mag>.12)S.speed=1.6;S.speed=clamp(S.speed,0,54);S.bank=lerp(S.bank,clamp(S.turn*.26*Math.min(1,S.speed/10),-.75,.75),Math.min(1,dt*8));
+  if(S.speed>7&&Math.random()<dt*(10+Math.abs(S.turn)*30))puff(S.x+fx*.3,S.y+.1,S.z+fz*.3,{s:.26+Math.abs(S.turn)*.09,v:1.6,up:1.6,c:0xffffff,l:.6,vx:rx*S.turn*2.6,vz:rz*S.turn*2.6})}
+ else if(foot){S.yaw+=clamp(dh,-cfg.t*dt,cfg.t*dt);S.speed=lerp(S.speed,mag*top*(sF>.6?.7:1),Math.min(1,dt*8))}
  else{const lim=cfg.t*(S.mode==='car'?lerp(1.2,.7,sm(8,30,S.speed)):1);if(mag>.12){const r=clamp(dh*3.4,-lim,lim)*Math.min(1,.35+S.speed/7);S.turn=lerp(S.turn,r,Math.min(1,dt*7));S.yaw+=S.turn*dt}else S.turn=lerp(S.turn,0,dt*8);
   const want=mag*top*(Math.abs(dh)>2.1&&S.speed>6?.35:1);if(S.speed<want)S.speed+=Math.min(want-S.speed,cfg.a*(S.boosting?1.6:1)*dt);else S.speed-=(S.speed-want)*dt*(mag>.12?(S.speed>cfg.b*1.03?.13:.55):S.speed>cfg.b*1.03?.3:1.3);S.speed-=(pipe||pk?.12:cfg.h)*cfg.g*sF*cs*dt;if(S.speed<0)S.speed=mag>.1?1.2:0;if((pipe||pk&&Math.abs(sF)>.3)&&mag>.3&&S.speed<9)S.speed+=(S.mode==='rc'?22:16)*dt;if(pk&&mag<=.3&&S.speed<1.5&&sF>.7){S.yaw+=Math.PI;S.speed=4}S.bank=lerp(S.bank,clamp(S.turn*(S.mode==='car'||S.mode==='truck'?-.05:S.mode==='rc'?-.06:S.mode==='sled'?.12:.20)*Math.min(1,S.speed/9),-.6,.6),Math.min(1,dt*8))}
  fx=-Math.sin(S.yaw);fz=-Math.cos(S.yaw);const run=S.speed*(S.mode==='truck'?Math.max(cs,.62):cs)*dt;let nx=S.x+fx*run,nz=S.z+fz*run,hit;if(S.slide){nx+=S.slide[0]*6*dt;nz+=S.slide[1]*6*dt;if((S.slide[2]-=dt)<0)S.slide=null}[nx,nz,hit]=W.bump(nx,nz,S.mode==='car'||S.mode==='truck'?1.5:.55,S.y+.3);if(hit&&S.mode==='rc'&&S.speed>4&&-(fx*hit[0]+fz*hit[1])>.35){launch(15);S.hop=.6;S.over=.8;sfx.jump();return}if(hit&&S.speed>7){const b=-(fx*hit[0]+fz*hit[1]);if(b>.5){S.speed*=.35;sfx.thud();F.ev.go('bonk')}}
@@ -257,7 +265,7 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
  if(S.mode!=='foot'&&S.mode!=='foil'&&S.speed>5)for(const q of L.WAVES){const dx=q[0]-S.x,dz=q[1]-S.z,d=Math.hypot(dx,dz);q.top=q.top??W.land(q[0],q[1]);if(d>q[2]*.35||d<.3||S.y<q.top-q[3]*.6||S.y>q.top+6)continue;const ux=dx/d,uz=dz/d,ca=fx*ux+fz*uz;if(ca<.3)continue;
   const tx=-uz,tz=ux,vt=clamp(S.speed*(fx*tx+fz*tz)*.5,-7,7),vy=clamp(S.speed*ca*.95,10,24);S.vert={ux,uz,tx,tz,vt,y0:S.y,yaw:S.yaw,T:2*vy/cfg.g,c:q,r:d+.5};S.x-=ux*.5;S.z-=uz*.5;launch(vy);S.vert.t=0;S.pipeK='rock';sfx.lip();return}
  /* humps: cross the top from any side and you fly */
- if(S.mode!=='foot'&&S.mode!=='foil'&&S.mode!=='car'&&S.speed>6)for(const q of L.HUMPS){if(Math.hypot(q[0]-S.x,q[1]-S.z)>q[2]*.6)continue;if((q[0]-px)*fx+(q[1]-pz)*fz>0&&(q[0]-S.x)*fx+(q[1]-S.z)*fz<=0){const vy=clamp(S.speed*(S.mode==='rc'?.56:S.mode==='truck'?.52:S.mode==='sled'?.50:.48),5,S.mode==='sled'?17:13);if(vy>6)sfx.jump();launch(vy);return}}
+ if(S.mode!=='foot'&&S.mode!=='foil'&&S.mode!=='car'&&S.speed>6)for(const q of L.HUMPS){if(Math.hypot(q[0]-S.x,q[1]-S.z)>q[2]*.6)continue;if((q[0]-px)*fx+(q[1]-pz)*fz>0&&(q[0]-S.x)*fx+(q[1]-S.z)*fz<=0){const vy=clamp(S.speed*(S.mode==='rc'?.56:S.mode==='truck'?.52:S.mode==='sled'?.50:S.mode==='ski'?.40:.48),5,SNOW(S.mode)?17:13);if(vy>6)sfx.jump();launch(vy);return}}
  if(S.vg-vg>cfg.k&&S.speed>(foot?2:4)||(!(pk||pipe)||S.vg>-3)&&(S.y-h>1.1||S.speed>2&&(S.y-h)/Math.max(run,.02)>(foot?1.6:2.4))){let vy=clamp(Math.min(S.vg,S.speed*.8),foot?-2:-6,30);
   if(S.mode!=='foot'&&vy>3)sfx.jump();launch(vy);return}
  if(unjam(dt,mag,head,px,pz,run,hit))return;
@@ -266,7 +274,7 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
  if(S.mode==='truck'&&S.speed>3&&Math.random()<dt*(3+S.speed*.5))puff(S.x-fx*1.8+rand(-1,1),S.y+.2,S.z-fz*1.8+rand(-1,1),{s:.42,v:1.4,up:1,c:dustC(),l:.8,vx:-fx*2,vz:-fz*2});
  if(S.mode==='sled'&&S.speed>4&&Math.random()<dt*34)puff(S.x-fx*1.1,S.y+.15,S.z-fz*1.1,{s:.34,v:2.2,c:0xffffff,l:.55,vx:-fx*S.speed*.2,vz:-fz*S.speed*.2});
  if(S.y<-.04&&S.speed>2&&Math.random()<dt*S.speed*3)puff(S.x+rand(-.4,.4),.05,S.z+rand(-.4,.4),{s:.2,v:1.8,up:1.6,c:0xf2faf8,l:.4,vx:fx*2,vz:fz*2});
- if(S.speed>9&&!['foot','car','truck','sled'].includes(S.mode)&&S.y>0){const k=W.kindAt(S.x,S.z);if(k!==7&&k!==3)if(Math.random()<dt*15)puff(S.x-fx,S.y+.15,S.z-fz,{s:.24,v:2.2,c:dustC(),l:.5,vx:-fx*S.speed*.2,vz:-fz*S.speed*.2})}
+ if(S.speed>9&&!['foot','car','truck','sled','ski'].includes(S.mode)&&S.y>0){const k=W.kindAt(S.x,S.z);if(k!==7&&k!==3)if(Math.random()<dt*15)puff(S.x-fx,S.y+.15,S.z-fz,{s:.24,v:2.2,c:dustC(),l:.5,vx:-fx*S.speed*.2,vz:-fz*S.speed*.2})}
  auto()}
 /* pushing but not moving? hop the ledge, climb the bank, slide round the wall, or as a last resort go back a few metres */
 const crumbs=[];
@@ -292,7 +300,7 @@ function airStep(dt,mag,dh,top,cfg){S.airT+=dt;const foot=S.mode==='foot';
  S.x=nx;S.z=nz;edge();
  if(S.glide)S.vy=lerp(S.vy,S.boosting?-9:-2.4-3.4*Math.abs(SW.a)+(S.flare||0)*.9,dt*2.6);else{S.vy-=cfg.g*dt;if(foot)S.vy=Math.max(S.vy,-28)}
  S.y+=S.vy*dt;if(S.hop>0&&S.vy>0&&S.y<h)S.y=Math.min(h,S.y+dt*34);const w=waterY(S.x,S.z),wy=w===null?-99:(S.mode==='foil'&&S.craft!==1?.9:0)+(S.mode==='foil'&&!L.inLake(S.x,S.z)?w:W.waveNow(S.x,S.z,S.t)),fl=Math.max(h,wy);S.high=Math.max(S.high,S.y-fl);S.fell=Math.max(S.fell||0,S.y);
- if((foot||S.mode==='ebike'||S.mode==='rc'||S.mode==='sled')&&!S.glide&&!S.vert&&S.vy<-9&&S.y-fl<16&&S.high>18&&w===null&&S.y-fl>4){let safe=false;for(let q=1;q<=3;q++)if(waterY(S.x+fx*S.speed*q*.25,S.z+fz*S.speed*q*.25)!==null)safe=true;if(!safe&&!parkAt(S.mode,S.x,S.z)){if(!foot)setMode('foot',true);S.glide=true;S.trick=null;S.vy=-6;SW.open();sfx.chute();toast('Auto glider',1)}}
+ if((foot||S.mode==='ebike'||S.mode==='rc'||SNOW(S.mode))&&!S.glide&&!S.vert&&S.vy<-9&&S.y-fl<16&&S.high>18&&w===null&&S.y-fl>4){let safe=false;for(let q=1;q<=3;q++)if(waterY(S.x+fx*S.speed*q*.25,S.z+fz*S.speed*q*.25)!==null)safe=true;if(!safe&&!parkAt(S.mode,S.x,S.z)){if(!foot)setMode('foot',true);S.glide=true;S.trick=null;S.vy=-6;SW.open();sfx.chute();toast('Auto glider',1)}}
  if(S.glide)S.gT=(S.gT||0)+dt;else S.gT=0;
  if(S.y<=fl&&S.vy<=.5){const vy=S.vy;if(foot&&!S.glide&&w!==null&&wy>=h&&Math.max(S.high,S.fell-wy)>8)ev('dive',Math.max(S.high,S.fell-wy));S.y=fl;S.wv=L.inLake(S.x,S.z)?W.waveNow(S.x,S.z,S.t):0;S.fy=fl-S.wv-(w||0);S.fv=clamp(vy*.16,-2,0);S.air=false;S.vy=0;S.vg=0;S.psF=0;const chute=S.glide;
   if(chute){S.glide=false;S.trick=null;S.combo.push(['Smooth landing',120+Math.round((S.gT||0)*12)]);S.cool=.6}
@@ -371,14 +379,14 @@ const near=(x,z,r)=>Math.hypot(S.x-x,S.z-z)<r;
 function ev(k,d){if(k==='combo'){if(S.pipeT>0&&(S.pipeK==='rock'||S.pipeK==='rim'))stamp(S.pipeK);if(S.mode==='ferry')stamp('roll')}
  if(k==='top'&&Math.hypot(d.x+272,d.z-66)<34&&S.y>92)stamp('tallac');
  if(k==='dive'){score(Math.round(d*8));banner('Cliff dive',`${Math.round(d)} m`);if(L.tarnSd(S.x,S.z,L.TARNS[3])<3)stamp('leap')}
- if(k==='air'){if(d.mode==='foil'&&d.h>7&&S.jw>2.2)stamp('double');if(d.mode==='sled'&&d.t>=2.5)stamp('air')}
+ if(k==='air'){if(d.mode==='foil'&&d.h>7&&S.jw>2.2)stamp('double');if(SNOW(d.mode)&&d.t>=2.5)stamp('air')}
  if(k==='glide'){const q=Math.min(...[L.TARGET,L.TARGET2].map(t=>Math.hypot(S.x-t.x,S.z-t.z)));if(q<10){stamp('target');const p=q<2.5?500:q<6?300:150;score(p);banner(q<2.5?'Bullseye!':'On target','+'+p)}}}
 /* places you have to get to yourself: arriving by map does not count */
 function checks(dt){S.gone=(S.gone||0)+Math.min(30,S.speed||0)*dt;S.pipeT=Math.max(0,(S.pipeT||0)-dt);if(S.vert)S.pipeT=.6;
  if(!S.waveTip&&S.started&&S.mode!=='foot'&&L.waveD(S.x,S.z)<1){S.waveTip=1;toast('Wave rock: ride straight up it',2.2)}
  for(const s of STAMPS){if(!s.pts||has(s.id))continue;const got=save.got[s.id]||{};for(let i=0;i<s.pts.length;i++){if(got[i])continue;const p=s.m[i].position,d=Math.hypot(p.x-S.x,p.z-S.z);if(d>s.r)continue;const dy=Math.abs(p.y-S.y-1);if(dy>(s.air?s.r:s.kind==='flag'?6:8))continue;
-   if(s.air&&!S.glide)continue;if(s.need&&S.mode!==s.need){if(toastT<=0)toast({rc:'The RC car gets these',car:'Bring the camper',truck:'Bring the 4x4',sled:'Get these on the sled',foil:'Get these on the water'}[s.need],1.4);continue}collect(s,i)}}
- if(S.mode==='foot'&&!S.air&&S.y>102&&near(-272,66,26))stamp('tallac');if(S.mode==='sled'&&L.iceD(S.x,S.z)<0&&S.speed*2.237>=60)stamp('ice');if(S.mode==='truck'&&!S.air&&near(L.CAD.x,L.CAD.z,16))stamp('cad');
+   if(s.air&&!S.glide)continue;if(s.need&&(S.mode==='ski'?'sled':S.mode)!==s.need){if(toastT<=0)toast({rc:'The RC car gets these',car:'Bring the camper',truck:'Bring the 4x4',sled:'Get these on the sled',foil:'Get these on the water'}[s.need],1.4);continue}collect(s,i)}}
+ if(S.mode==='foot'&&!S.air&&S.y>102&&near(-272,66,26))stamp('tallac');if(SNOW(S.mode)&&L.iceD(S.x,S.z)<0&&S.speed*2.237>=60)stamp('ice');if(S.mode==='truck'&&!S.air&&near(L.CAD.x,L.CAD.z,16))stamp('cad');
  if(SEA.i===2&&L.taylorSd(S.x,S.z)<5)stamp('salmon');if(palNow.n>.75&&L.near(S.x,S.z,L.ANGORA,20)<16)stamp('stars');
  if(S.gone>25){save.sea=save.sea||{};if(!save.sea[SEA.i]){save.sea[SEA.i]=1;store()}if(Object.keys(save.sea).length>3)stamp('year')}
  if((S.bearT=(S.bearT||0)-dt)<0){S.bearT=.4;if(SEA.i!==3)for(const b of F.beasts)if(b.k==='bear'&&near(b.x,b.z,13)){if(!has('bear'))toast('Hello, bear',1.6);stamp('bear')}}
@@ -405,13 +413,14 @@ function animate(dt){const m=S.mode,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=me
  if(S.trick){const q=S.trick;q.t+=dt;k=clamp(q.t/q.dur,0,1);const ez=k<.5?2*k*k:1-2*(1-k)*(1-k);qT.setFromAxisAngle(q.ax,q.turns*6.2832*lerp(k,ez,.45));pose=q.pose;if(q.t>=q.dur){if(S.glide){S.combo.push([q.n,q.pts]);S.trick=null}else{endTrick(q);S.trick=null;if(S.queue)doTrick()}}}
  if(S.glide){SW.step(dt);pivot.rotation.set(SW.b,0,SW.a,'YXZ')}else{SW.rest(dt);pivot.rotation.set(0,0,S.bank)}pivot.quaternion.multiply(qT);if(S.air&&m==='foot'&&!S.glide&&!S.trick&&S.vy<-8){const w=waterY(S.x+fx*3,S.z+fz*3);S.dive=lerp(S.dive,w!==null?1:.35,dt*3)}else S.dive=lerp(S.dive,0,dt*9);if(S.dive>.02){qT.setFromAxisAngle(X3,-S.dive*2.45);pivot.quaternion.multiply(qT)}
  const env=Math.sin(Math.min(1,k*1.15)*Math.PI);
- const steer=clamp(S.turn*.22,-.5,.5);for(const r in rides){const R=rides[r];if(!R.group.visible)continue;R.group.position.set(0,0,0);R.group.rotation.set(0,0,0);R.anim(R,r==='truck'?crawl(dt,steer,t):r==='ferry'?{roll:S.roll,pitch:S.air?0:clamp(S.boosting?.03:0,0,.05)}:{roll:S.roll,steer,crank:S.crank,lean:0,pitch:0,whip:0})}
+ const steer=clamp(S.turn*.22,-.5,.5);for(const r in rides){const R=rides[r];if(!R.group.visible)continue;R.group.position.set(0,0,0);R.group.rotation.set(0,0,0);R.anim(R,r==='truck'?crawl(dt,steer,t):r==='ski'?skiPose(dt,p,t,pose,env0(k)):r==='ferry'?{roll:S.roll,pitch:S.air?0:clamp(S.boosting?.03:0,0,.05)}:{roll:S.roll,steer,crank:S.crank,lean:0,pitch:0,whip:0})}
  const bd=rides[RIDE_OF[m]]&&rides[RIDE_OF[m]].group;S.ph+=S.air&&m==='foot'?dt*4:0;
  p.twist=0;p.roll=0;p.hp=0;p.hy=0;p.ftl=p.ftr=0;p.kl.set(-.12,0,-1);p.kr.set(.12,0,-1);p.el.set(-.6,-.5,.5);p.er.set(.6,-.5,.5);let rate=16,sq=S.air?-.10:0;if(!S.air&&S.wasAir)S.crouch=1;S.wasAir=S.air;S.crouch=Math.max(0,(S.crouch||0)-dt*4);sq-=S.crouch*.16;me.g.rotation.set(0,0,0);me.g.position.set(0,0,0);
  if(m==='ebike'){const c=S.crank,b=1.12,stand=S.air||S.boosting;p.hip.set(0,(stand?1.26:1.165)+sq,stand?.20:.33);p.lean=stand?.62:.36;p.hp=-.1;const hs=Math.sin(steer),hc=Math.cos(steer);for(const s of[-1,1]){const h=s<0?p.hl:p.hr;h.set((s*.31*hc+.18*hs)*b,1.235*b,(-.47+.18*hc-s*.31*hs)*b)}for(const s of[-1,1]){const f=s<0?p.fl:p.fr,a=c+(s<0?Math.PI:0);f.set(s*.15*b,(.33+Math.cos(a)*.17)*b,(.06+Math.sin(a)*-.17)*b)}if(S.air||S.speed<1){p.fl.set(-.17,.40,-.12);p.fr.set(.17,.40,.24)}
   if(pose==='super'){p.hip.lerp(v1.set(0,1.75,.75),env);p.lean=lerp(p.lean,1.45,env);p.fl.lerp(v1.set(-.16,1.85,1.75),env);p.fr.lerp(v1.set(.16,1.85,1.75),env)}if(pose==='nohand'){p.hl.lerp(v1.set(-.95,1.8,.1),env);p.hr.lerp(v1.set(.95,1.8,.1),env);p.lean*=1-env}if(pose==='whip'){bd.rotation.y=6.2832*k;p.fl.lerp(v1.set(-.2,.75,.1),env);p.fr.lerp(v1.set(.2,.75,.1),env)}
  }
  else if(m==='truck'){const q=steer;me.g.position.set(-.40,1.12+CR.b,.18);me.g.rotation.set(CR.p,0,CR.l);p.hip.set(0,.72,.10);p.lean=-.02;p.roll=clamp(-CR.l*3,-.3,.3);p.fl.set(-.13,.30,-.58);p.fr.set(.13,.30,-.58);p.hl.set(-.19*Math.cos(q*2),1.12-Math.sin(q*2)*.13,-.46);p.hr.set(.19*Math.cos(q*2),1.12+Math.sin(q*2)*.13,-.46);p.hy=q*.5;if(S.air&&S.trick)p.hr.lerp(v1.set(.4,1.95,-.1),env)}
+ else if(m==='ski')rate=18;/* posed with the skis */
  else if(m==='sled'){p.hip.set(0,(S.boosting||S.air?1.18:1.02)+sq,.42);p.lean=S.boosting?.60:.38;p.fl.set(-.34,.47,.20);p.fr.set(.34,.47,.20);const g=steer*.3;p.hl.set(-.36,1.21,-.18+g);p.hr.set(.36,1.21,-.18-g);if(pose==='super'){p.hip.lerp(v1.set(0,1.8,1.2),env);p.lean=lerp(p.lean,1.5,env);p.fl.lerp(v1.set(-.16,1.95,2.2),env);p.fr.lerp(v1.set(.16,1.95,2.2),env);p.hl.lerp(v1.set(-.12,1.0,.75),env);p.hr.lerp(v1.set(.12,1.0,.75),env)}if(pose==='heel'){p.fl.lerp(v1.set(-.05,1.55,-.55),env);p.fr.lerp(v1.set(.05,1.55,-.55),env)}if(pose==='hart'){p.hip.lerp(v1.set(0,1.75,.7),env);p.lean=lerp(p.lean,2.4,env);p.fl.lerp(v1.set(-.12,2.9,.6),env);p.fr.lerp(v1.set(.12,2.9,.6),env);p.hl.lerp(v1.set(-.12,1.0,.7),env);p.hr.lerp(v1.set(.12,1.0,.7),env)}if(pose==='whip')pivot.rotateZ(-.9*env),pivot.rotateY(.5*env)}
  else if(m==='ferry'){/* on the bridge, at the big wheel */me.g.position.set(0,6.05*FSC,-3.35*FSC);p.hip.set(0,.98,0);p.lean=.06;const q=steer*2.2;p.hl.set(-.42*Math.cos(q),1.18-Math.sin(q)*.4,-.50);p.hr.set(.42*Math.cos(q),1.18+Math.sin(q)*.4,-.50);p.fl.set(-.18,0,0);p.fr.set(.18,0,0);if(S.air){p.hr.set(.5,2.1,0);p.hl.set(-.5,2.1,0)}else if(S.boosting)p.hr.set(.32,2.05,-.1)}
  else if(m==='foil'&&S.craft===1||m==='jetski'){const up_=S.boosting||S.air;p.hip.set(S.bank*-.22,(up_?1.42:1.06)+sq,up_?.30:.34);p.lean=(up_?.62:.30)-sq*.4;p.hp=-.15;p.roll=-S.bank*.35;p.el.set(-.95,-.2,.4);p.er.set(.95,-.2,.4);p.fl.set(-.42,.44,.20);p.fr.set(.42,.44,.20);const g=clamp(S.turn*.22,-.5,.5)*.3;p.hl.set(-.34,1.24,-.28+g);p.hr.set(.34,1.24,-.28-g);if(pose==='method')p.fr.lerp(v1.set(-.75,1.5,-.2),env);if(pose==='indy'){p.hl.lerp(v1.set(-.95,1.9,.1),env);p.hr.lerp(v1.set(.95,1.9,.1),env)}}
@@ -422,7 +431,7 @@ function animate(dt){const m=S.mode,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=me
   else if(S.air){const fl=Math.sin(t*9)*.12;p.hip.set(0,1.0,0);p.lean=.1;p.hl.set(-.65,1.5+fl,0);p.hr.set(.65,1.5-fl,0);p.fl.set(-.16,.15,.12);p.fr.set(.16,.22,-.2);if(S.dive>.3){p.hl.set(-.07,2.05,-.05);p.hr.set(.07,2.05,-.05);p.fl.set(-.07,.02,.03);p.fr.set(.07,.02,.03);p.lean=0}
    if(pose==='tuck'){p.hip.y=1;p.lean=.9;p.fl.set(-.12,.72,-.40);p.fr.set(.12,.72,-.40);p.hl.set(-.2,.85,-.48);p.hr.set(.2,.85,-.48)}if(pose==='pike'){p.lean=1.7*env;p.fl.set(-.09,.1,-.1);p.fr.set(.09,.1,-.1);p.hl.set(-.1,.3,-.3);p.hr.set(.1,.3,-.3)}if(pose==='swan'){p.lean=-.15;p.hl.set(-.95,1.55,0);p.hr.set(.95,1.55,0);p.fl.set(-.06,.02,.05);p.fr.set(.06,.02,.05)}}
   else{const s=Math.sin(a*1.5),c=Math.cos(a*1.5),L1=.18+r*.34;p.hip.set(0,.97-r*.06+Math.abs(c)*.05*r,0);p.lean=.05+r*.28;if(v<.4){p.fl.set(-.13,0,0);p.fr.set(.13,0,0);p.hl.set(-.28,.78,-.04);p.hr.set(.28,.78,-.04);p.hip.y=.985+Math.sin(t*2)*.006}else{p.fl.set(-.10,Math.max(0,c)*(.14+r*.30),-s*L1);p.fr.set(.10,Math.max(0,-c)*(.14+r*.30),s*L1);p.hl.set(-.30,.88+r*.16+Math.max(0,s)*.1,s*(.2+r*.25)-.06);p.hr.set(.30,.88+r*.16+Math.max(0,-s)*.1,-s*(.2+r*.25)-.06);rate=30}}}
- me.ease(dt,rate);
+ me.ease(dt,rate);friend(m==='sled'&&!S.climb&&!S.glide,dt,t);
  canopy.group.visible=S.glide||SW.away>0;SW.draw(dt);
  if(m==='foot')S.bank=0;
  /* shadow and wake */
@@ -433,10 +442,35 @@ function animate(dt){const m=S.mode,fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),p=me
  if(m==='ferry'){/* steam from the stacks, white water off the wheel */const c=Math.cos(S.yaw),q=-Math.sin(S.yaw),k=1+S.speed*.05;if(!S.air&&Math.random()<dt*3.2*k)for(const o of[-1.5,1.5]){v2.set(o,12.6,-2.8);holder.localToWorld(v2.divideScalar(1));puff(v2.x,v2.y,v2.z,{s:.55,v:.4,vy:2.6,g:-.8,c:0xf4f0ea,a:.42,l:1.5,grow:1.6,vx:fx*S.speed*.3,vz:fz*S.speed*.3})}
   if(!S.air&&S.speed>1.5)for(let i=0;i<2;i++)if(Math.random()<dt*(6+S.speed*1.3)){const o=rand(-2.4,2.4);puff(S.x-fx*13+c*o,W.waveNow(S.x-fx*13,S.z-fz*13,t)+.3,S.z-fz*13+q*o,{s:.5,v:1.5,vy:2.2,c:0xf8fcfa,l:.6,vx:-fx*2,vz:-fz*2})}}
  lamp(m,fx,fz);drawGoals(t)}
-const LAMP={ebike:[1.3,.5,1],car:[1.1,2.4,1.25],truck:[1.7,2.2,1.35],sled:[.9,1.2,1.1],ferry:[8,9,1.6],rc:[.6,.5,.6],foil:[1.4,.5,.5],foot:[1.6,.2,.45]};
+const LAMP={ebike:[1.3,.5,1],car:[1.1,2.4,1.25],truck:[1.7,2.2,1.35],sled:[.9,1.2,1.1],ski:[1.2,.4,.6],ferry:[8,9,1.6],rc:[.6,.5,.6],foil:[1.4,.5,.5],foot:[1.6,.2,.45]};
 function lamp(m,fx,fz){const l=LAMP[m],k=S.climb||S.glide?0:l[2]*sm(.25,.8,palNow.n);U.uLampK.value=k;U.uLampP.value.set(S.x+fx*l[1],S.y+l[0],S.z+fz*l[1]);U.uLampD.value.set(F0.x,F0.y-(m==='ferry'?.34:.16),F0.z).normalize()}
 
 /* the crawler's axles find the rock on their own while the body lags behind and leans */
+/* skis: knees and hips do the turning, poles touch on each turn */
+const env0=k=>Math.sin(Math.min(1,k*1.15)*Math.PI),SKH=[new THREE.Vector3(),new THREE.Vector3()];
+function skiPose(dt,p,t,pose,env){const c=clamp(S.turn*.42,-1,1),tuck=S.boosting&&!S.air?1:0;S.tk_=lerp(S.tk_||0,tuck,Math.min(1,dt*6));S.cv=lerp(S.cv||0,c,Math.min(1,dt*7));const T_=S.tk_,sq=S.air?-.05:Math.abs(S.cv)*-.10,o={wide:.16,edge:0,pizza:0,stag:-S.cv*.10,hands:SKH,plant:.75+T_*.5,spread:0,off:0,tip:0};
+ p.hip.set(-S.cv*.10,lerp(.88,.66,T_)+sq,lerp(.10,.24,T_));p.lean=lerp(.42,1.02,T_);p.roll=-S.cv*.22;p.fl.set(-o.wide,.10,-o.stag);p.fr.set(o.wide,.10,o.stag);p.kl.set(-.05,0,-1);p.kr.set(.05,0,-1);p.hp=-.2-T_*.4;p.hl.set(-.44,lerp(.98,.74,T_)+S.cv*.10,-.46);p.hr.set(.44,lerp(.98,.74,T_)-S.cv*.10,-.46);
+ if(S.air){p.hl.set(-.62,1.25,-.20);p.hr.set(.62,1.25,-.20)}
+ if(pose==='daffy'){o.stag=.55*env;o.tip=0;p.fl.set(-.16,.12+.1*env,-.6*env);p.fr.set(.16,.12+.1*env,.55*env);p.hl.set(-.7,1.4,0);p.hr.set(.7,1.4,0)}
+ if(pose==='eagle'){o.wide=.16+.42*env;o.spread=.35*env;p.fl.set(-o.wide,.12,0);p.fr.set(o.wide,.12,0);p.hl.set(-.95,1.5,0);p.hr.set(.95,1.5,0)}
+ if(pose==='mute'){p.hip.y=lerp(p.hip.y,.62,env);p.hl.lerp(v1.set(.12,.25,-.30),env);o.edge=.35*env}
+ if(pose==='scratch'){o.tip=-1.0*env;p.lean=-.1;p.fl.set(-.16,.35*env+.1,.35*env);p.fr.set(.16,.35*env+.1,.35*env);p.hl.set(-.6,1.6,.1);p.hr.set(.6,1.6,.1)}
+ if(!S.air&&S.speed<6&&S.stick!==undefined&&!T_){const q=Math.sin(t*5.5);p.hl.z-=.12*q;p.hr.z-=.12*q;p.hl.y+=.10*q;p.hr.y+=.10*q;o.plant=.5-.5*q}
+ for(const[i,h]of[[0,p.hl],[1,p.hr]])SKH[i].copy(h).divideScalar(1.12);o.wide/=1.12;return o}
+/* a friend on skis, on a rope behind the snowmobile. He carves from side to side, and goes off every lip a moment after you do */
+const FR={g:null,x:0,z:0,y:0,vy:0,yaw:0,p:0,air:false,bank:0,on:0,h0:new THREE.Vector3(),h1:new THREE.Vector3()},ROPE=6.6;
+function friend(on,dt,t){if(!on||dt<=0){if(FR.g&&!on){FR.g.visible=FR.rope.visible=false;FR.on=0}return}
+ if(!FR.g){FR.g=new THREE.Group();FR.r=new Rider('plum');const d=R0.ski();FR.s=new Rig(d.g,d.bones,{hull:.016});FR.s.anim=d.anim;FR.s.group.scale.setScalar(1.12);FR.g.add(FR.r.g,FR.s.group);FR.g.rotation.order='YXZ';const g=new Geo();g.rod([0,0,0],[0,0,1],.022,0xf4ead6,.022,5);FR.rope=new THREE.Mesh(g.build(),ink());FR.rope.frustumCulled=false;scene.add(FR.g,FR.rope);FR.off=[new THREE.Vector3(0,-90,0),new THREE.Vector3(0,-90,0)]}
+ const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),hx=S.x-fx*1.5,hz=S.z-fz*1.5;if(!FR.on||Math.hypot(FR.x-hx,FR.z-hz)>26){FR.x=hx-fx*ROPE;FR.z=hz-fz*ROPE;FR.y=floorAt(FR.x,FR.z,S.y+3);FR.vy=0;FR.on=1}
+ let dx=hx-FR.x,dz=hz-FR.z,d=Math.hypot(dx,dz)||1;if(d>ROPE){const k=(d-ROPE)/d;FR.x+=dx*k;FR.z+=dz*k;dx=hx-FR.x;dz=hz-FR.z;d=ROPE}
+ /* swing wide on the edges */
+ const fast=clamp(S.speed/16,0,1),w=Math.sin(t*.95)*fast*2.6*dt;if(!FR.air){FR.x-=dz/d*w;FR.z+=dx/d*w}
+ const gy=floorAt(FR.x,FR.z,FR.y+2.5),was=FR.y;if(FR.air||gy<FR.y+FR.vy*dt-19*dt*dt-.03){FR.vy-=19*dt;FR.y+=FR.vy*dt;FR.air=true;if(FR.y<=gy){FR.y=gy;FR.vy=0;FR.air=false;if(S.speed>5)burst(7,FR.x,FR.y+.1,FR.z,{s:.3,v:2.6,c:0xffffff,l:.5})}}else{FR.y=gy;FR.vy=clamp((gy-was)/dt,-14,14)}
+ FR.yaw+=wrap(Math.atan2(-dx,-dz)-FR.yaw)*Math.min(1,dt*9);FR.bank=lerp(FR.bank,FR.air?0:Math.cos(t*.95)*.42*fast,Math.min(1,dt*6));
+ const ax=-Math.sin(FR.yaw),az=-Math.cos(FR.yaw),sl=FR.air?clamp(FR.vy*.03,-.3,.3):Math.atan((floorAt(FR.x+ax,FR.z+az,FR.y+1.5)-floorAt(FR.x-ax,FR.z-az,FR.y+1.5))/2);FR.p=lerp(FR.p,clamp(sl,-.9,.9),Math.min(1,dt*10));
+ FR.g.visible=FR.rope.visible=true;FR.g.position.set(FR.x,FR.y,FR.z);FR.g.rotation.set(FR.p,FR.yaw,FR.bank*.7);const q=FR.r.p,up=FR.air?.10:0;q.hip.set(-FR.bank*.10,.80+up,.26);q.lean=.06;q.roll=-FR.bank*.3;q.hp=.05;q.fl.set(-.16,.10,-.10);q.fr.set(.16,.10,-.10);q.kl.set(-.05,0,-1);q.kr.set(.05,0,-1);q.hl.set(-.10,1.06,-.56);q.hr.set(.10,1.06,-.56);FR.r.ease(dt,14);FR.s.anim(FR.s,{wide:.143,edge:FR.bank*.8,hands:FR.off,stag:.09,tip:FR.air?-.2:0});
+ if(!FR.air&&S.speed>6&&Math.random()<dt*22)puff(FR.x,FR.y+.1,FR.z,{s:.28,v:1.8,up:1.4,c:0xffffff,l:.55,vx:-ax*2,vz:-az*2});
+ FR.g.updateMatrixWorld(true);FR.h0.set(0,1.06,-.60).applyMatrix4(FR.g.matrixWorld);player.updateWorldMatrix(true,true);FR.h1.set(0,.55,1.75).applyMatrix4(holder.matrixWorld);FR.rope.position.copy(FR.h0);FR.rope.lookAt(FR.h1);FR.rope.scale.set(1,1,FR.h0.distanceTo(FR.h1))}
 const CR={f:0,r:0,l:0,p:0,b:0};function crawl(dt,steer,t){const c=Math.cos(S.yaw),s=Math.sin(S.yaw),h=(u,v)=>floorAt(S.x+c*v+s*u,S.z-s*v+c*u,S.y+1.6),k=1-Math.exp(-dt*14);let f=0,r=0;if(!S.air&&!S.vert){const a=h(-1.5,-1.18),b=h(-1.5,1.18),d=h(1.5,-1.18),e=h(1.5,1.18),lean=((b-a)+(e-d))/4.72;f=clamp((b-a)/2.36-lean,-.42,.42);r=clamp((e-d)/2.36-lean,-.42,.42)}CR.f=lerp(CR.f,f,k);CR.r=lerp(CR.r,r,k);const al=clamp(S.turn*.05*Math.min(1,S.speed/8)+Math.sin(t*23)*.004*Math.min(1,S.speed/4),-.14,.14);CR.l=lerp(CR.l,al,dt*7);CR.p=lerp(CR.p,clamp((S.speed-(CR.v??S.speed))*-.08/Math.max(dt,.01)*.1,-.10,.10),dt*5);CR.v=S.speed;CR.b=lerp(CR.b,S.air?.16:0,dt*8);return{t,roll:S.roll,steer,artF:CR.f,artR:CR.r,lean:CR.l,pitch:CR.p,bob:CR.b}}
 function trails(dt,m,fx,fz){const w=WATER(m)&&!S.air,big=m==='ferry'?3.4:1;for(const q of trail)q.t+=dt;while(trail.length&&(trail[trail.length-1].t>2.6||trail.length>=TN))trail.pop();if(w&&S.speed>1.5&&(!trail.length||Math.hypot(trail[0].x+fx*(big>1?12:.6)-S.x,trail[0].z+fz*(big>1?12:.6)-S.z)>.8*big))trail.unshift({b:big,x:S.x-fx*(big>1?12:.6),z:S.z-fz*(big>1?12:.6),rx:Math.cos(S.yaw),rz:-Math.sin(S.yaw),t:0,v:S.speed});
  if(!w&&trail.length&&!trail[0].cut)trail[0].cut=1;for(let i=0;i<TN;i++){const q=trail[Math.min(i,trail.length-1)],o=i*12,c=i*16;if(!q){for(let k=0;k<4;k++)ta[c+k*4+3]=0;continue}const a=q.cut||i>=trail.length?0:(1-q.t/2.6)*Math.min(1,q.v/9),y=W.waveNow(q.x,q.z,S.t)+.06,inn=(.08+q.t*.45)*(q.b||1),ou=(.24+q.t*1.0)*(q.b||1);[[-ou],[-inn],[inn],[ou]].forEach(([d],k)=>{tp[o+k*3]=q.x+q.rx*d;tp[o+k*3+1]=y;tp[o+k*3+2]=q.z+q.rz*d;ta[c+k*4]=.97;ta[c+k*4+1]=.99;ta[c+k*4+2]=.97;ta[c+k*4+3]=a*.8})}
@@ -463,7 +497,7 @@ function sound(dt,zone){if(!AC||!snd.wind)return;const t=AC.currentTime,to=(p,v,
 const camT=V(),camP=V();let camInit=false,zoomF=1;const ZOOMS=[['Close',1],['Mid',1.6],['Far',2.5],['Sky',4.4]];let zoomI=1;try{const z=localStorage.getItem('th2zoom');if(z!==null&&ZOOMS[+z])zoomI=+z}catch(e){}
 $('zoom').onclick=()=>{zoomI=(zoomI+1)%4;zoomF=1;try{localStorage.setItem('th2zoom',zoomI)}catch(e){}$('zoom').textContent='Zoom: '+ZOOMS[zoomI][0]};$('zoom').textContent='Zoom: '+ZOOMS[zoomI][0];
 function lens(){camera.fov=innerWidth<innerHeight?62:48;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}lens();
-const DIST={ebike:10.5,car:18,truck:14.5,sled:13.5,ferry:34,rc:9,foil:12.5,foot:10};let camD=14,pitchK=0,hillK=0;
+const DIST={ebike:10.5,car:18,truck:14.5,sled:13.5,ski:11.5,ferry:34,rc:9,foil:12.5,foot:10};let camD=14,pitchK=0,hillK=0;
 /* lazy chase: eases round behind you, holds still on foot, in the air and on walls, and for a while after you move the view yourself */
 let chase=true,backT=0,swing=0;try{chase=localStorage.getItem('ramblerscam')!=='free'}catch(e){}
 const camLabel=()=>$('cam').textContent='Cam: '+(chase?'Follow':'Free');$('cam').onclick=()=>{chase=!chase;look0=-9;try{localStorage.setItem('ramblerscam',chase?'follow':'free')}catch(e){}camLabel()};camLabel();
@@ -525,7 +559,7 @@ const PAD3=window.RidePads?RidePads(THREE,rig,renderer):null;if(PAD3)for(const c
 /* what the buttons do changes with what you ride: on the panel, and pinned to the real controllers when you look at them */
 let labK='';function labels(){if(!QC)return;const st={name:NAME[S.mode],climb:!!S.climb,glide:!!S.glide,air:!!S.air,fpv:!!S.fpv,fly:FPV.can(),craft:nextCraft()};const m=RideMap(S.mode,st),k=JSON.stringify(m);if(k===labK)return;labK=k;QC.set(m);if(PAD3)PAD3.set(m)}
 const FPV=FirstPerson(THREE,{S,XR,camera,rig,stage,holder,player,renderer,hudM,mapM,QC,me:()=>me.g,map:()=>MAP.open,can:()=>S.glide?'glide':'',lens,reset:()=>{camInit=false},recentre,getYaw:()=>camYaw,setYaw:v=>{camYaw=v},getPitch:()=>camPitch,setPitch:v=>{camPitch=v},toast,swap:()=>sfx.swap()});
-const CRAFT=CraftButton({next:()=>nextCraft(),go:()=>swapCraft()});
+const CRAFT=CraftButton({title:()=>SNOW(S.mode)?'Change ride':'',next:()=>nextCraft(),go:()=>swapCraft()});
 function drawVR(){if(!vrDirty)return;vrDirty=false;const x=hx,f=(s,w=800)=>`${w} ${s}px "National Park",Arial,sans-serif`;x.clearRect(0,0,768,300);x.fillStyle='rgba(251,240,217,.96)';x.beginPath();x.roundRect(4,4,760,292,22);x.fill();x.strokeStyle='#17384a';x.lineWidth=5;x.stroke();x.fillStyle='#d8432b';x.fillRect(7,58,754,5);x.textBaseline='middle';x.textAlign='left';x.fillStyle='#17384a';x.font=f(33);x.fillText(zone,28,33);x.textAlign='right';x.fillText((save.score||0).toLocaleString(),740,33);x.textAlign='left';x.font=f(38);const g=goal();x.fillText(g?g.t:'Every stamp earned',28,98,712);x.font=f(29,500);x.fillText($('gs').textContent+(XR.fps?` · ${XR.fps} fps`:''),28,142,712);
  x.fillStyle='#d8432b';x.font=f(38);const a=toastT>0?$('toast').textContent:bannerT>0?$('banner').textContent:S.climb?'A: leap   B: let go':FPV.can()?(S.fpv?'Y: outside view':'Y: first person'):nextCraft()?'Y: change to '+nextCraft().toLowerCase():canGlide()?'B: open the chute':'';x.fillText(a,28,196,712);const mt=!$('meter').hidden;if(mt){x.fillStyle='#17384a';x.font=f(26,500);x.fillText($('mN').textContent,28,243,340);x.fillStyle='#e6d3ad';x.fillRect(380,230,356,26);x.fillStyle='#f0a92b';x.fillRect(380,230,356*parseFloat($('mB').style.width||0)/100,26)}htex.needsUpdate=true}
 function controlsXR(dt,fr){const ses=renderer.xr.getSession();if(!ses)return;GameShell.readHands(renderer,hands,fr,PAD3?PAD3.grips:undefined);for(const h of['left','right'])if(!hands.some(c=>c.userData.side===h))XR.prev[h]=null;input.x=input.y=0;input.boost=false;for(const c of hands){const s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const h=s.handedness,now=g.buttons.map(b=>b.pressed),was=XR.prev[h]||[],hit=i=>now[i]&&!was[i],ax=g.axes[2]||0,ay=g.axes[3]||0;
@@ -556,7 +590,9 @@ GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.t
  {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
  {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
  ...['tod','sea','mute'].filter(on).map(press)]}});
-const GM=GameShell.menu({title:'Ramblers Tahoe',vr:()=>$('vr')});
+/* your place, kept for Continue */
+const KEEP=GameShell.keep({key:'ramblerstahoe2',save,store,spot:()=>S.air||S.climb||S.glide||S.swim||S.vert||S.grind||S.sky>0||MAP.open||['heli','balloon','train','ride','rocket'].includes(S.mode)?null:{x:+S.x.toFixed(1),z:+S.z.toFixed(1),yaw:+S.yaw.toFixed(2),sea:SEA.i,c:+SKY.c.toFixed(3)},go(a){if(sea===4&&a.sea>=0)setSeason(a.sea);SKY.c=a.c||0;skyStep(0,1);L.SPOTS.push({n:'',x:a.x,z:a.z,yaw:a.yaw||0,k:''});travel(L.SPOTS.length-1);L.SPOTS.pop();S.speed=Math.min(S.speed,8)}});
+const GM=GameShell.menu({keep:KEEP,title:'Ramblers Tahoe',vr:()=>$('vr')});
 let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
@@ -586,4 +622,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
 /* now and then a big set builds ahead of you out on the open water */
 function deepAt(x,z){return W.area.inside(x,z)&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt,S.speed))toast('Big set coming',1.6)}
-window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,TOW,tow,SKY,SEA,SW,FP,dock,castOff,tod:i=>{tod=i;skyStep(0,1);todNow[0]=goalT[0];todNow[1]=goalT[1];palNow.n=goalT[1];palette(S.x,S.z,1,S)},season:i=>{sea=i;SEA.i=i===4?1:i;skyStep(0,1);palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+window.G={FR,swapCraft,KEEP,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,TOW,tow,SKY,SEA,SW,FP,dock,castOff,tod:i=>{tod=i;skyStep(0,1);todNow[0]=goalT[0];todNow[1]=goalT[1];palNow.n=goalT[1];palette(S.x,S.z,1,S)},season:i=>{sea=i;SEA.i=i===4?1:i;skyStep(0,1);palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

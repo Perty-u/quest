@@ -138,6 +138,10 @@ export const R0={
   g.part(2);mtbWheel(g,wr,.070);g.cyl(.085,.085,.006,S,-.052,0,0,0,1.5708,18);
   g.part(4);for(const s of[-1,1]){g.rod([s*.095,0,0],[s*.115,s*.17,0],.017,K,.014,6);g.box(.085,.024,.095,K2,s*.160,s*.17,0)}
   return{g,bones:5,anim(R,s){R.set(0,0,0,0);R.set(1,0,wr-HT[1],zf-HT[2],-s.roll/wr,0,0);R.set(2,0,wr,zr,-s.roll/wr,0,0);R.set(3,0,HT[1],HT[2],0,s.steer||0,s.whip||0);R.bones[1].premultiply(R.bones[3]);R.set(4,0,.33,.06,-s.crank)}}},
+ /* skis. The poles go in your hands */
+ ski(){const g=new Geo(),C=0xe5432b,W_=0xfbf4e6,D=0x2a2834;for(const k of[0,1]){g.part(k);g.box(.115,.026,1.62,k?C:C,0,.02,-.02);g.box(.07,.028,.5,W_,0,.022,.1);g.loft([[-1.12,.20,.03,.008],[-1.0,.10,.052,.012],[-.84,.03,.057,.013],[-.80,.02,.057,.013]].map(q=>[...q,4]),C,8);g.box(.13,.10,.34,D,0,.09,.02);g.box(.12,.22,.24,0x3f9c95,0,.20,.04,.12)}
+  for(const k of[2,3]){g.part(k);g.rod([0,.06,0],[0,-1.02,0],.012,0xd6d9de,.009,5);g.torus(.05,.010,D,0,-.94,0,1.5708,0,0,6.283,8,4);g.rod([0,.10,0],[0,-.06,0],.022,D,.022,6)}
+  return{g,bones:4,anim(R,s){const w=s.wide||.17,e=s.edge||0,tw=s.pizza||0;for(const k of[0,1]){const q=k?1:-1;R.set(k,q*w+(s.off||0),(s.lift&&k===s.liftK?s.lift:0),q*(s.stag||0),s.tip||0,q*tw+(s.spread||0)*q,-e)}const h=s.hands;if(h)for(const k of[0,1]){const q=k?h[1]:h[0];R.set(2+k,q.x,q.y,q.z,s.plant??.7,0,k?.12:-.12)}}}},
  sled(){const g=new Geo(),T=0x17a398,D=0x2a2834,Y=0xffcf3a;g.part(0);
   g.loft([[-1.22,.50,.001,.001],[-1.18,.50,.20,.08],[-.95,.56,.36,.17],[-.6,.66,.40,.26],[-.2,.68,.34,.24],[.05,.62,.22,.14],[.08,.62,.001,.001]].map(s=>[...s,2.6]),T,14,0x127a72);
   g.loft([[-.2,.62,.20,.12],[.2,.72,.19,.12],[.7,.78,.18,.11],[1.15,.80,.15,.09],[1.2,.80,.001,.001]],D,12);g.box(.30,.05,.40,T,0,.73,1.28);

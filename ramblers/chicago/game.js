@@ -1,4 +1,5 @@
 /* You: riding, tricks, camera, map, sound, headset */
+import{LOOK}from'../../shared/year.js';
 import{THREE,U,Geo,Rig,ink,sea,surf,openAt}from'./engine.js';import{pop}from'../../shared/surf.js';
 import*as L from'./layout.js';import*as W from'./world.js';import*as F from'./life.js';
 import{ghost,Rider,SKINS,R0,kiteGeo,wingGeo,canopyGeo,bubble,vanTrim}from'./models.js';
@@ -26,9 +27,13 @@ const DUSK=H(0x3f56a4,0xe8968c,0xffd08a,0xecb8a0,0xd49a9e,0x7268a4,0xffdfae,0x2c
 const TOD=[['Day',0,0,'clear',.22],['Sunset',.88,.42,'clear',.45],['Night',.1,1,'clear',.68],['Snow',.12,.55,'snow',.68],['Rain',.12,.22,'rain',.2],['Sky: Auto']],AUTO=5;let tod=AUTO;try{const q=localStorage.getItem('chisky2');if(q!==null&&TOD[+q])tod=+q}catch(e){}
 const DAYLEN=300,WX={clear:{wet:0,snow:0,cloud:0,fog:0,n:'Clearing up'},cloud:{wet:0,snow:0,cloud:.7,fog:.1,n:'Clouding over'},rain:{wet:1,snow:0,cloud:1,fog:.25,n:'Rain on the way'},snow:{wet:0,snow:1,cloud:.75,fog:.35,n:'It is snowing'},fog:{wet:0,snow:0,cloud:.45,fog:1,n:'Lake fog rolling in'}};
 /* a fixed round, so nothing gets left out: snow comes first, just as the first night falls */
-const ROUND=[['snow',75],['clear',55],['cloud',30],['rain',40],['clear',55],['snow',65],['fog',35],['clear',50]];
+const ROUNDS=[[['rain',40],['clear',60],['cloud',30],['fog',30],['rain',30],['clear',55]],[['clear',110],['cloud',26],['rain',28],['clear',90]],[['clear',70],['cloud',30],['rain',34],['fog',30],['clear',60]],[['snow',75],['clear',55],['cloud',30],['snow',65],['fog',35],['clear',50]]];
+let ROUND=ROUNDS[3];
+/* each new morning is the next season. It opens in winter, for the holiday train */
+function yearTo(i,say){SKY.sea=i;ROUND=ROUNDS[i];SKY.i=0;[SKY.wx,SKY.left]=ROUND[0];const q=LOOK[i];U.uGrass.value.setRGB(...q.g,THREE.LinearSRGBColorSpace);U.uLeaf0.value.setRGB(...q.a,THREE.LinearSRGBColorSpace);U.uLeaf1.value.setRGB(...q.b,THREE.LinearSRGBColorSpace);if(say){toast(q.n,1.6);banner(q.n,['Tulips and rain on the lake','Beach weather','The oaks turn','Snow off the lake'][i])}}
 const SKY={c:.415,wx:'clear',left:22,i:-1,w:{wet:0,snow:0,cloud:0,fog:0},lay:0,bow:0};
-function skyStep(dt){const auto=tod===AUTO;if(auto){SKY.c=(SKY.c+dt/DAYLEN)%1;if((SKY.left-=dt)<0){const was=SKY.wx;SKY.i=(SKY.i+1)%ROUND.length;[SKY.wx,SKY.left]=ROUND[SKY.i];if(was==='rain'&&SKY.wx==='clear')SKY.bow=1}}
+yearTo(3);
+function skyStep(dt){const auto=tod===AUTO;if(auto){const was_=SKY.c;SKY.c=(SKY.c+dt/DAYLEN)%1;if(was_<.93&&SKY.c>=.93)yearTo((SKY.sea+1)%4,1);if((SKY.left-=dt)<0){const was=SKY.wx;SKY.i=(SKY.i+1)%ROUND.length;[SKY.wx,SKY.left]=ROUND[SKY.i];if(was==='rain'&&SKY.wx==='clear')SKY.bow=1}}
  const sleigh=S.mode==='train',t=WX[sleigh?'snow':auto?SKY.wx:TOD[tod][3]],k=Math.min(1,dt/(sleigh?1.6:auto?7:1.6));for(const q in SKY.w)SKY.w[q]+=(t[q]-SKY.w[q])*k;SKY.lay=clamp(SKY.lay+(SKY.w.snow>.5?dt/(sleigh?7:auto?38:9):-dt/(SKY.w.wet>.4?14:55)),0,1);SKY.bow=Math.max(0,SKY.bow-dt/45);
  /* sun up in the east, down in the west, then the moon does the same */
  const c=auto?SKY.c:TOD[tod][4],day=c>.93||c<.49,p=day?((c+.07)%1)/.56:(c-.49)/.44,e=Math.sin(p*Math.PI)*(day?1.26:1.12)-.40,az=lerp(1.25,-1.25,p);U.uSunV.value.set(Math.sin(az)*Math.cos(e),Math.sin(e),-Math.cos(az)*Math.cos(e));
@@ -711,7 +716,9 @@ GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.t
  {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
  {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
  ...['tod','fit','swap','mute'].filter(on).map(press)]}});
-const GM=GameShell.menu({title:'Ramblers Chicago',vr:()=>$('vr')});
+/* your place, kept for Continue */
+const KEEP=GameShell.keep({key:'ramblerschicago',save,store,spot:()=>S.air||S.climb||S.glide||S.swim||S.vert||S.grind||S.sky>0||MAP.open||['heli','balloon','train','ride','rocket'].includes(S.mode)?null:{x:+S.x.toFixed(1),z:+S.z.toFixed(1),yaw:+S.yaw.toFixed(2),sea:SKY.sea,c:+SKY.c.toFixed(3)},go(a){if(a.sea>=0)yearTo(a.sea);SKY.c=a.c||0;L.SPOTS.push({n:'',x:a.x,z:a.z,yaw:a.yaw||0,k:''});travel(L.SPOTS.length-1);L.SPOTS.pop();S.speed=Math.min(S.speed,8)}});
+const GM=GameShell.menu({keep:KEEP,title:'Ramblers Chicago',vr:()=>$('vr')});
 {edgeB.type='button';edgeB.className='gs-all';edgeB.hidden=true;edgeB.textContent='VR edge dimming: '+EDGE[edgeI];edgeB.onclick=e=>{e.stopPropagation();comfort()};document.querySelector('#gs-over .gs-row').appendChild(edgeB);if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>edgeB.hidden=!ok).catch(()=>{})}
 let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
@@ -747,4 +754,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   const on=p.held(7)||p.held(2);if(on&&p.hit(7)|p.hit(2))hold(true);else if(!on)hold(false)}});}
 /* now and then a big set builds ahead of you out on the open water */
 function deepAt(x,z){return W.area.inside(x,z)&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt,S.speed))toast('Big set coming',1.6)}
-window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,derbyStart,derbySwing,cockpit,castOff,BT,grips,rig,pick,DB:HRD,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapRide,board,bail,GM,T,input,down:v=>downTap(v),boost:v=>boostHeld=v,SKY,skyStep,WX,tod:(i,c)=>{tod=i;if(c!==undefined)SKY.c=c;const w=WX[i===AUTO?SKY.wx:TOD[i][3]];for(const q in SKY.w)SKY.w[q]=w[q];skyStep(0);for(let k=0;k<3;k++)todNow[k]=goalT[k];palette(S.x,S.z,1,S)},follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me,VIG,PR,labels,prompt,edges,special,strike,QC,cut:()=>[cutHid,U.uCut.value],tune:()=>tune,sound};
+window.G={KEEP,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,derbyStart,derbySwing,cockpit,castOff,BT,grips,rig,pick,DB:HRD,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapRide,board,bail,GM,T,input,down:v=>downTap(v),boost:v=>boostHeld=v,SKY,skyStep,WX,tod:(i,c)=>{tod=i;if(c!==undefined)SKY.c=c;const w=WX[i===AUTO?SKY.wx:TOD[i][3]];for(const q in SKY.w)SKY.w[q]=w[q];skyStep(0);for(let k=0;k<3;k++)todNow[k]=goalT[k];palette(S.x,S.z,1,S)},follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me,VIG,PR,labels,prompt,edges,special,strike,QC,cut:()=>[cutHid,U.uCut.value],tune:()=>tune,sound};

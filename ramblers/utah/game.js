@@ -1,5 +1,5 @@
 /* You: riding, climbing, jumping, camera, map, sound, headset */
-import{swell,THREE,U,Geo,Rig,ink,surf,openAt}from'./engine.js';import{pop}from'../../shared/surf.js';
+import{swell,THREE,U,Geo,Rig,ink,surf,openAt}from'./engine.js';import{Year}from'../../shared/year.js';import{pop}from'../../shared/surf.js';
 import*as L from'./layout.js';import*as W from'./world.js';import*as F from'./life.js';
 import{ghost,Rider,R0,wingGeo,canopyGeo}from'./models.js';
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
@@ -26,20 +26,19 @@ const PAL={
  mv:{c:H(0x4a68b4,0xf0a988,0xffd18a,0xf3bb94,0xd99a94,0x7a5f94,0xffdfa8,0x2a5f8f,0x6fb0bc),fog:[150,640]},
 };
 const DUSK=H(0x3f56a4,0xe8968c,0xffd08a,0xecb8a0,0xd49a9e,0x7268a4,0xffdfae,0x2c5c90,0x86a4b4),DARK=H(0x070d2a,0x172250,0x4a4684,0x2b3468,0x1d2650,0x2f3a78,0x8f9fdc,0x0d2246,0x23486c);
-const TOD=[['Day',0,0],['Sunset',.85,.30],['Stars',.1,1]];let tod=0;try{const q=localStorage.getItem('uttod');if(q!==null&&TOD[+q])tod=+q}catch(e){}
-const todNow=[TOD[tod][1],TOD[tod][2]];
-$('tod').onclick=()=>{tod=(tod+1)%3;try{localStorage.setItem('uttod',tod)}catch(e){}$('tod').textContent=TOD[tod][0];toast(tod===2?'Dark sky country':TOD[tod][0],1.2);sfx.swap()};$('tod').textContent=TOD[tod][0];
+/* a day lasts about four minutes, and each new morning is the next season (shared/year.js) */
+const YEAR=Year(THREE,U,{key:'ut',dusk:DUSK,dark:DARK,L:[1e4,1e4,1e4,30],say:['Cottonwoods leaf out', 'Monsoon clouds by afternoon', 'Gold along the river', 'Snow on red rock'],round:[[['clear',70],['rain',22],['clear',70],['cloud',26]],[['clear',90],['cloud',24],['rain',24],['clear',70]],[['clear',110],['cloud',26]],[['snow',36],['clear',70],['cloud',20]]],tell:(a,b)=>{toast(a,1.6);banner(a,b)},note:t=>{toast(t,1.4);sfx.swap()}});
 function weights(x,z){const w={desert:.35};const g=(k,v)=>{if(v>.002)w[k]=v},far=(a,b,q,p)=>1-sm(q,p,Math.hypot(x-a,z-b));
  if(x<-230&&z>-260){const n=1-sm(-110,-80,z);g('zion',(1-sm(-330,-270,x))*(1-n*.9)*2);g('slot',n*(1-sm(14,60,Math.abs(x-L.vx(z))))*4)}
  g('river',(1-sm(10,60,L.coloSd(x,z)))*.9);if(x>60&&z>140)g('lake',(1-sm(0,46,L.lakeSd(x,z)))*2.4);g('bryce',(1-sm(60,110,L.bryD(x,z)))*2);g('wave',(1-sm(60,110,Math.hypot(x-L.WAVE_.x,z-L.WAVE_.z)))*2);
  g('salt',(1-sm(0,50,L.saltD(x,z)))*3);g('fact',(1-sm(0,40,L.factD(x,z)))*2);g('dino',(1-sm(0,40,L.dinoD(x,z)))*2);g('gob',(1-sm(0,34,L.gobD(x,z)))*2);g('mv',far(488,276,70,130)*2.2);return w}
 const palNow={c:PAL.desert.c.map(c=>[...c]),fog:[130,560],n:0};const PU=['uSky0','uSky1','uSky2','uFogA','uFogB','uShade','uLight','uDeep','uShal'];
 function palette(x,z,k,S){const w=weights(x,z);let t=0;for(const n in w)t+=w[n];const c=PAL.desert.c.map(()=>[0,0,0]);let f0=0,f1=0;for(const n in w){const p=PAL[n],q=w[n]/t;p.c.forEach((v,i)=>{for(let j=0;j<3;j++)c[i][j]+=v[j]*q});f0+=p.fog[0]*q;f1+=p.fog[1]*q}
- const lp=Math.min(1,k*1.6);for(let i=0;i<2;i++)todNow[i]+=(TOD[tod][i+1]-todNow[i])*lp;const[du,dk]=todNow,dk2=sm(.35,1,dk);c.forEach((v,i)=>{for(let j=0;j<3;j++){v[j]=lerp(v[j],DUSK[i][j],du);v[j]=lerp(v[j],DARK[i][j],dk2*.95)}});palNow.n+=(dk-palNow.n)*k;U.uNight.value=palNow.n;
+ f1*=YEAR.paint(c,k);
  /* climb high and the haze clears */
  const up=S?sm(20,100,S.y):0;f0*=1+.5*up;f1*=1+.35*up;
  palNow.c.forEach((v,i)=>{for(let j=0;j<3;j++)v[j]+=(c[i][j]-v[j])*k});palNow.fog[0]+=(f0-palNow.fog[0])*k;palNow.fog[1]+=(f1-palNow.fog[1])*k;
- PU.forEach((n,i)=>U[n].value.setRGB(...palNow.c[i],THREE.LinearSRGBColorSpace));U.uFog.value.set(palNow.fog[0]*1.9,palNow.fog[1]*2.5);U.uWet.value=0;U.uBow.value=lerp(U.uBow.value,W.FALLS.some(q=>Math.hypot(q.end[0]-x,q.end[2]-z)<34)&&tod===0?1:0,k*.5);W.rain.visible=false}
+ PU.forEach((n,i)=>U[n].value.setRGB(...palNow.c[i],THREE.LinearSRGBColorSpace));U.uFog.value.set(palNow.fog[0]*1.9,palNow.fog[1]*2.5);U.uWet.value=0;U.uBow.value=lerp(U.uBow.value,W.FALLS.some(q=>Math.hypot(q.end[0]-x,q.end[2]-z)<34)&&YEAR.light()?1:0,k*.5);W.rain.visible=false;YEAR.sky(W.rain,k)}
 /* ================= you and everything you ride ================= */
 const player=new THREE.Group(),pivot=new THREE.Group(),holder=new THREE.Group();scene.add(player);player.add(pivot);pivot.add(holder);
 const me=new Rider('peter',true);holder.add(me.g);
@@ -364,7 +363,7 @@ function checks(dt){S.gone=(S.gone||0)+Math.min(30,S.speed||0)*dt;S.pipeT=Math.m
  if(near(166,-203,4.5)&&S.gone>5&&S.y<ground(S.x,S.z)+12)stamp('delicate');if(near(292,-206,6)&&S.y>17&&!S.air)stamp('landscape');
  if(S.mode==='dino'&&near(L.RIBS.x,L.RIBS.z,5)&&S.y<ground(S.x,S.z)+4)stamp('stomp');if(S.mode==='car'&&near(-311,-30,14))stamp('tunnel');if(S.z<L.NTOP+16&&S.y<8&&S.x<-380&&S.z>-240)stamp('narrows');
  if(S.mode==='racer'){const v=S.speed*2.237;S.topv=Math.max(S.topv||0,v);if(v>=200)stamp('salt');for(const tx of W.TRAP)if((S.lx-tx)*(S.x-tx)<0&&Math.abs(S.z+326)<11){score(Math.round(v));banner(`${Math.round(v)} mph`,'Timed run');sfx.fan()}}S.lx=S.x;
- if(todNow[1]>.8&&L.gobD(S.x,S.z)<0)stamp('stars');
+ if(YEAR.now[1]>.8&&L.gobD(S.x,S.z)<0)stamp('stars');
  if(S.mode==='foot'&&!S.air&&Math.hypot(S.x-F.pup.x,S.z-F.pup.z)<4.5){if(!S.met){S.met=1;sfx.bark();toast('The pup says hi',1.6);stamp('pup')}}else if(Math.hypot(S.x-F.pup.x,S.z-F.pup.z)>15)S.met=0;
  if(!S.air&&S.y>L.ANGEL.h*.8&&L.angD(S.x,S.z)<2&&S.x>-486)stamp('angels');
  if(S.mode==='rc'&&F.pup.chasing)S.chaseT=(S.chaseT||0)+dt;else S.chaseT=0;if(S.chaseT>15){S.chaseT=0;score(150);banner('The pup never gave up','+150')}}
@@ -537,12 +536,14 @@ addEventListener('resize',()=>{lens();renderer.setSize(innerWidth,innerHeight)})
 GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.toggle(false),items(){const on=id=>$(id)&&!$(id).hidden,press=id=>({label:$(id).textContent.trim(),run(){$(id).click()}});return[
  {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
  {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
- ...['tod','fit','swap','mute'].filter(on).map(press)]}});
-const GM=GameShell.menu({title:'Ramblers Utah',vr:()=>$('vr')});
+ ...['tod','sea','fit','swap','mute'].filter(on).map(press)]}});
+/* your place, kept for Continue */
+const KEEP=GameShell.keep({key:'ramblersutah',save,store,spot:()=>S.air||S.climb||S.glide||S.swim||S.vert||S.grind||S.sky>0||MAP.open||['heli','balloon','train','ride','rocket'].includes(S.mode)?null:{x:+S.x.toFixed(1),z:+S.z.toFixed(1),yaw:+S.yaw.toFixed(2),...YEAR.keep()},go(a){YEAR.back(a);L.SPOTS.push({n:'',x:a.x,z:a.z,yaw:a.yaw||0,k:''});travel(L.SPOTS.length-1);L.SPOTS.pop();S.speed=Math.min(S.speed,8)}});
+const GM=GameShell.menu({keep:KEEP,title:'Ramblers Utah',vr:()=>$('vr')});
 let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
- F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);
+ YEAR.step(wait?0:dt);F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);
  palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();sets(dt);if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
  if(XR.on){const c=renderer.xr.getCamera();U.uEye.value.setFromMatrixPosition(c.matrixWorld)}else{camera.updateMatrixWorld();U.uEye.value.copy(camera.position)}W.lod(S.x,S.z);porthole(wait?0:dt);if(!wait){hud(dt);const w=weights(S.x,S.z);let b='desert';for(const k in w)if(w[k]>(w[b]||0))b=k;sound(dt,b)}renderer.render(scene,camera)}
 /* the title looks up out of the stone bowl at Delicate Arch */
@@ -568,4 +569,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
 /* now and then a big set builds ahead of you out on the open water */
 function deepAt(x,z){return x>L.X0+14&&x<L.X1-14&&z>L.Z0+14&&z<L.Z1-14&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt,S.speed))toast('Big set coming',1.6)}
-window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,woke,TOW,tow,tod:i=>{tod=i;todNow[0]=TOD[i][1];todNow[1]=TOD[i][2];palNow.n=TOD[i][2];palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};
+window.G={KEEP,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,woke,TOW,tow,YEAR,tod:i=>{YEAR.hold(i);palette(S.x,S.z,1,S)},boost:v=>boostHeld=!!v,cut:()=>[cutHid,U.uCut.value],pull:()=>pullK,collect,S,L,W,F,U,tick,step,animate,checks,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,GM,T,follow,pick,title,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,me:()=>me};

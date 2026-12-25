@@ -70,7 +70,7 @@ let styled=0;function SideButton(id,icon,go){if(!styled){styled=1;const css=docu
  const b=document.createElement('button');b.id=id;b.className='sideB';b.type='button';b.hidden=true;b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+icon+'</svg><span><b></b><i></i></span>';b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();b.blur();go()};document.body.appendChild(b);
  const T=b.querySelector('b'),I=b.querySelector('i');let was='';return(t,sub='',on=false)=>{const k=t+'|'+sub+on;if(k===was)return;was=k;b.hidden=!t;b.classList.toggle('on',on);if(t){T.textContent=t;I.textContent=sub}}}
 /* out on open water: next() names the craft you would change to, or '' when there is nothing to change */
-window.CraftButton=o=>{const say=SideButton('craftB','<path d="M3 17c1.6 1.4 3.2 1.4 4.8 0s3.2-1.4 4.8 0 3.2 1.4 4.8 0 2.2-1.2 3.6-.4"/><path d="M5 9h12l-3-3M19 12H7"/>',o.go);return{step(){const n=o.next();say(n?'Change craft':'',n?'Next: '+n:'')}}};
+window.CraftButton=o=>{const say=SideButton('craftB','<path d="M3 17c1.6 1.4 3.2 1.4 4.8 0s3.2-1.4 4.8 0 3.2 1.4 4.8 0 2.2-1.2 3.6-.4"/><path d="M5 9h12l-3-3M19 12H7"/>',o.go);return{step(){const n=o.next();say(n?(o.title&&o.title())||'Change craft':'',n?'Next: '+n:'')}}};
 /* can(): what is flying, if anything */
 window.FirstPerson=(T,o)=>{const S=o.S;
  const say=SideButton('fpvB','<path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',()=>o.only?o.toggle():api.toggle());

@@ -1,5 +1,5 @@
 /* You: riding, tricks, camera, map, sound, headset */
-import{swell,THREE,U,Geo,Rig,ink,surf,openAt}from'./engine.js';import{pop}from'../../shared/surf.js';
+import{swell,THREE,U,Geo,Rig,ink,surf,openAt}from'./engine.js';import{Year}from'../../shared/year.js';import{pop}from'../../shared/surf.js';
 import*as L from'./layout.js';import*as W from'./world.js';import*as F from'./life.js';
 import{ghost,Rider,SKINS,R0,kiteGeo,wingGeo,canopyGeo}from'./models.js';
 const{clamp,lerp,sm,fbm}=L,{scene,puff,burst,waterY,floorAt,ground}=W;
@@ -24,13 +24,17 @@ const PAL={
 function weights(x,z){const w={valley:.12};const g=(k,v)=>{if(v>.002)w[k]=v};
  g('coast',(1-sm(-362,-322,x))*2);g('woods',Math.exp(-(((x+297)/24)**2))*1.6*sm(-215,-190,z));g('city',L.CITY.reduce((a,c)=>Math.max(a,1-sm(0,34,Math.max(c.x0-x,x-c.x1,c.z0-z,z-c.z1))),0)*1.8+(Math.abs(x+165)<30&&z>-225&&z<40?1.4:0));
  g('falls',sm(36,62,x)*(1-sm(262,292,x))*sm(-214,-196,z)*(1-sm(-110,-70,z))*2.4);g('river',(z<-150?1-sm(-222,-196,z)*.8:0)*1.2*sm(-380,-340,x));g('hood',(1-sm(110,168,Math.hypot(x-L.HOOD.x,z-L.HOOD.z)))*sm(-120,-85,z)*2.4);g('smith',(1-sm(80,130,Math.hypot((x-315)*.95,z-308)))*2.6);return w}
+const DUSK=H(0x3f56a4,0xe8968c,0xffd08a,0xecb8a0,0xd49a9e,0x7268a4,0xffdfae,0x2c5c90,0x86a4b4),DARK=H(0x070d2a,0x172250,0x4a4684,0x2b3468,0x1d2650,0x2f3a78,0x8f9fdc,0x0d2246,0x23486c);
+/* a day lasts about four minutes, and each new morning is the next season (shared/year.js) */
+const YEAR=Year(THREE,U,{key:'casc',dusk:DUSK,dark:DARK,L:[76,1e4,108,34],say:['Rain, then more green', 'Dry at last', 'Big leaf maples turn', 'Snow down the gorge'],round:[[['rain',30],['clear',55],['cloud',30],['rain',22],['clear',50]],[['clear',150],['cloud',26]],[['cloud',30],['rain',34],['clear',55]],[['snow',34],['cloud',30],['rain',26],['clear',50]]],tell:(a,b)=>{toast(a,1.6);banner(a,b)},note:t=>{toast(t,1.4);sfx.swap()}});
 const palNow={c:PAL.river.c.map(c=>[...c]),wet:0,snow:0,fog:[90,440]};const PU=['uSky0','uSky1','uSky2','uFogA','uFogB','uShade','uLight','uDeep','uShal'];
 let rainK=0;
 function palette(x,z,k,S){const w=weights(x,z);let t=0;for(const n in w)t+=w[n];const c=PAL.river.c.map(()=>[0,0,0]);let wet=0,snow=0,f0=0,f1=0;for(const n in w){const p=PAL[n],q=w[n]/t;p.c.forEach((v,i)=>{for(let j=0;j<3;j++)c[i][j]+=v[j]*q});wet+=p.wet*q;snow+=(p.snow||0)*q;f0+=p.fog[0]*q;f1+=p.fog[1]*q}
+ f1*=YEAR.paint(c,k);
  palNow.c.forEach((v,i)=>{for(let j=0;j<3;j++)v[j]+=(c[i][j]-v[j])*k});palNow.wet+=(wet-palNow.wet)*k;palNow.snow+=(snow-palNow.snow)*k;palNow.fog[0]+=(f0-palNow.fog[0])*k;palNow.fog[1]+=(f1-palNow.fog[1])*k;
  PU.forEach((n,i)=>U[n].value.setRGB(...palNow.c[i],THREE.LinearSRGBColorSpace));U.uFog.value.set(palNow.fog[0]*1.9,palNow.fog[1]*2.5);
  const dry=S&&W.deckAt(S.x,S.z)===null?1:1;rainK=palNow.wet>.28?palNow.wet*dry:0;U.uWet.value=sm(.2,.9,palNow.wet);U.uBow.value=lerp(U.uBow.value,z<-176&&x>30&&x<290?1:0,k*.5);
- const r=W.rain,m=r.material.uniforms;m.uSnow.value=palNow.snow>.12?1:0;m.uK.value=palNow.snow>.12?palNow.snow*.7:rainK*.95;r.visible=m.uK.value>.05}
+ const r=W.rain,m=r.material.uniforms;m.uSnow.value=palNow.snow>.12?1:0;m.uK.value=palNow.snow>.12?palNow.snow*.7:rainK*.95;r.visible=m.uK.value>.05;YEAR.sky(W.rain,k)}
 /* ================= you and everything you ride ================= */
 const player=new THREE.Group(),pivot=new THREE.Group(),holder=new THREE.Group();scene.add(player);player.add(pivot);pivot.add(holder);
 let me=null,skinI=0;const SK=['peter','nana','salt','squatch','astro'],bodies={};
@@ -84,7 +88,7 @@ function setMode(m,quiet){if(S.mode===m&&!quiet)return;const old=S.mode;S.mode=m
  me.g.visible=m!=='solar';const rc=m==='rc';if(rc&&me.g.parent!==pilot){holder.remove(me.g);pilot.add(me.g);const a=S.yaw,qx=S.x+Math.sin(a)*1+Math.cos(a)*7,qz=S.z+Math.cos(a)*1-Math.sin(a)*7;pilot.position.set(qx,floorAt(qx,qz,S.y+1),qz);F.chaseReset()}else if(!rc&&me.g.parent!==holder){pilot.remove(me.g);holder.add(me.g)}pilot.visible=rc;
  if(m==='skate'&&S.skin!==SK[skinI])wear(SK[skinI]);if(m!=='skate'&&S.skin!=='peter')wear('peter');me.g.visible=m!=='solar';
  if(rc!==(me.g.parent===pilot)){me.g.parent.remove(me.g);(rc?pilot:holder).add(me.g)}
- F.pup.hide=m==='jetski'||m==='kite'||m==='wing'||m==='solar'||m==='swan';F.pup.seat=null;F.pup.stay=m==='skate'?[-79,-72.4]:null;
+ F.pup.hide=m==='sled'||m==='jetski'||m==='kite'||m==='wing'||m==='solar'||m==='swan';F.pup.seat=null;F.pup.stay=m==='skate'?[-79,-72.4]:null;
  if(!quiet){toast(NAME[m],1.2);sfx.swap();burst(9,S.x,S.y+.5,S.z,{s:.22,v:4.4,c:0xfff6e0,l:.4})}hudT=0;vrDirty=true}
 /* ================= tricks ================= */
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],CK=[.62,.74,.26],CB=[.84,.32,-.44],DB=[.55,.8,.24],RO=[.5,.5,-.7],MI=[.9,.3,.3];
@@ -349,8 +353,7 @@ function animate(dt){const m=S.mode,cfg=M[m],fx=-Math.sin(S.yaw),fz=-Math.cos(S.
  canopy.group.visible=S.glide||SW.away>0;SW.draw(dt);
  if(m==='foot')S.bank=0;
  if(m==='kite'){const u=S.air?1.75:.95;kU=lerp(kU,u,dt*3);player.updateWorldMatrix(true,true);v2.set(0,1.3,-.1).applyMatrix4(holder.matrixWorld);kF[0]=lerp(kF[0],fx,dt*3);kF[1]=lerp(kF[1],fz,dt*3);F.kitePlace(kite.group,v2.x,v2.y,v2.z,kF[0],kF[1],kU,S.loop);kite.group.updateWorldMatrix(true,false);lines.forEach((l,i)=>{const s=i<2?-1:1,tip=i%2;v2.set(0,0,s*(tip?.36:.05)).applyMatrix4(barM());v3.set(s*(tip?2.35:1.3),tip?-1.7:-.4,tip?.1:-.6).applyMatrix4(kite.group.matrixWorld);v1.copy(v3).sub(v2);const L_=v1.length();l.position.copy(v2).add(v3).multiplyScalar(.5);l.quaternion.setFromUnitVectors(up3,v1.normalize());l.scale.set(.018,L_,.018)})}
- /* the pup's seat */
- const B=F.pup;if(m==='sled'){player.updateWorldMatrix(true,true);B.seat=B.seat||V();B.sq=B.sq||new THREE.Quaternion();v2.set(0,.86,1.95);B.seat.copy(v2).applyMatrix4(holder.matrixWorld);holder.getWorldQuaternion(B.sq)}else B.seat=null;
+ F.pup.seat=null;
  /* shadow and trails */
  const fl=floorAt(S.x,S.z,S.y+.3),wy=waterY(S.x,S.z),gy=wy!==null?Math.max(wy===0?W.waveNow(S.x,S.z,S.t):wy,fl):fl,hh=S.y-gy;blob.visible=!S.climb&&!S.swim&&hh<60;if(blob.visible){const q=(m==='solar'?1.9:m==='sled'||m==='swan'?1.2:.75)*(1+clamp(hh*.03,0,1.2));blob.scale.set(q,m==='solar'?q*1.3:q,1);blob.position.set(S.x,gy+.05,S.z);if(S.air||WATER(m))blob.quaternion.setFromAxisAngle(X3,-1.5708);else{blob.quaternion.copy(player.quaternion);blob.rotateX(-1.5708)}blob.material.uniforms.uA.value=.42*(1-clamp(hh/60,0,.6))}
  trails(dt,m,fx,fz);
@@ -464,12 +467,14 @@ addEventListener('resize',()=>{lens();renderer.setSize(innerWidth,innerHeight)})
 GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.toggle(false),items(){const on=id=>$(id)&&!$(id).hidden,press=id=>({label:$(id).textContent.trim(),run(){$(id).click()}});return[
  {label:'Map',close:1,run(){MAP.toggle(true)}},{label:'Next stamp',close:1,run(){$('goal').click()}},
  {label:'Zoom in',run(){XR.U=Math.max(15,XR.U*.75)}},{label:'Zoom out',run(){XR.U=Math.min(80,XR.U/.75)}},{label:'Face my way',close:1,run(){camYaw=S.yaw;recentre();S.stick=undefined}},
- ...['tod','fit','swap','mute'].filter(on).map(press)]}});
-const GM=GameShell.menu({title:'Ramblers Oregon',vr:()=>$('vr')});
+ ...['tod','sea','fit','swap','mute'].filter(on).map(press)]}});
+/* your place, kept for Continue */
+const KEEP=GameShell.keep({key:'ramblerscascadia',save,store,spot:()=>S.air||S.climb||S.glide||S.swim||S.vert||S.grind||S.sky>0||MAP.open||['heli','balloon','train','ride','rocket'].includes(S.mode)?null:{x:+S.x.toFixed(1),z:+S.z.toFixed(1),yaw:+S.yaw.toFixed(2),...YEAR.keep()},go(a){YEAR.back(a);L.SPOTS.push({n:'',x:a.x,z:a.z,yaw:a.yaw||0,k:''});travel(L.SPOTS.length-1);L.SPOTS.pop();S.speed=Math.min(S.speed,8)}});
+const GM=GameShell.menu({keep:KEEP,title:'Ramblers Oregon',vr:()=>$('vr')});
 let lastT=performance.now();
 function frame(now,fr){const dt=clamp((now-lastT)/1000,0,.05);lastT=now;pace(now);const wait=GM.frozen();tick(wait?0:dt,fr,wait)}
 function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);U.uT.value+=wait?.012:dt;if(!wait){const n=dt>.024?2:1;for(let i=0;i<n;i++)step(dt/n);checks(dt);animate(dt)}
- F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);for(const[m,a,v]of W.spin)m.rotation[a]+=v*(wait?.008:dt);W.beam.visible=S.x<-250;W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);const inSk=S.mode==='skate'||L.inSkate(S.x,S.z,3)&&S.y<14;W.burnTop.visible=!inSk;for(const m of W.skateMeshes)m.visible=Math.hypot(S.x+104,S.z+96)<330;
+ YEAR.step(wait?0:dt);F.lifeStep(wait?.008:dt,U.uT.value,S);S.t=U.uT.value;W.puffStep(dt,U.uT.value,S.x,S.z);for(const[m,a,v]of W.spin)m.rotation[a]+=v*(wait?.008:dt);W.beam.visible=S.x<-250;W.sea.material.uniforms.uC.value.set(Math.round(S.x/2.7)*2.7,Math.round(S.z/2.7)*2.7);const inSk=S.mode==='skate'||L.inSkate(S.x,S.z,3)&&S.y<14;W.burnTop.visible=!inSk;for(const m of W.skateMeshes)m.visible=Math.hypot(S.x+104,S.z+96)<330;
  palette(S.x,S.z,Math.min(1,dt*1.1),S);U.uP.value.set(S.x,S.y,S.z);FPV.step(dt);CRAFT.step();sets(dt);if(XR.on){labels();xrFollow(dt);frameRig(fr,dt);if(PAD3)PAD3.update(renderer.xr.getCamera(),dt,MAP.open);dim(dt);drawVR()}else if(wait)title();else follow(dt);stage.visible=XR.on;for(const h of hands)h.visible=XR.on&&!!h.userData.src&&h.visible;
  if(XR.on){const c=renderer.xr.getCamera();U.uEye.value.setFromMatrixPosition(c.matrixWorld)}else{camera.updateMatrixWorld();U.uEye.value.copy(camera.position)}W.lod(S.x,S.z);if(!wait){hud(dt);const w=weights(S.x,S.z);let b='valley';for(const k in w)if(w[k]>(w[b]||0))b=k;sound(dt,b)}renderer.render(scene,camera)}
 /* the title floats slowly past the kites with the mountain behind */
@@ -495,4 +500,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
 /* now and then a big set builds ahead of you out on the open water */
 function deepAt(x,z){return W.area.inside(x,z)&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt,S.speed))toast('Big set coming',1.6)}
-window.G={pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};
+window.G={KEEP,YEAR,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};
