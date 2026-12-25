@@ -1,7 +1,7 @@
 /* Ramblers Chicago: where everything is. Used by the game and by tools/bake.mjs.
    +x is east, -z is north, one unit is about a metre. The real map, squeezed hard: Wisconsin to the north west, Indiana to the south east. */
 import{pipes}from'../../shared/pipes.js';
-export const X0=-598,Z0=-390,CELL=2.6,NX=430,NZ=300,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
+export const X0=-598,Z0=-520,CELL=2.6,NX=430,NZ=350,X1=X0+NX*CELL,Z1=Z0+NZ*CELL;
 export const TX=10,TZ=10,TCX=NX/TX,TCZ=NZ/TZ;                 /* tiles, and grid cells per tile */
 export const SUN=(()=>{const v=[-.60,.60,-.45],l=Math.hypot(...v);return v.map(a=>a/l)})();
 export const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -17,7 +17,7 @@ export function curve(p,step=4){const out=[];for(let i=0;i<p.length-1;i++){const
 
 const inR=(q,x,z,m=0)=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m;export{inR};
 /* ---- Lake Michigan: land is west and south of this line ---- */
-export const SHORE=curve([[262,-396],[259,-360],[250,-318],[234,-276],[208,-244],[172,-231],[134,-227],[113,-217],[105,-200],[112,-160],[116,-134],[122,-122],[135,-117],[138,-105],[138,-79],[135,-67],[122,-62],[120,-48],[120,0],[120,60],[121,130],[127,165],[128,215],[134,248],[158,272],[194,274],[232,256],[280,233],[335,216],[400,207],[470,202],[522,200]],8);
+export const SHORE=curve([[266,-540],[265,-462],[262,-396],[259,-360],[250,-318],[234,-276],[208,-244],[172,-231],[134,-227],[113,-217],[105,-200],[112,-160],[116,-134],[122,-122],[135,-117],[138,-105],[138,-79],[135,-67],[122,-62],[120,-48],[120,0],[120,60],[121,130],[127,165],[128,215],[134,248],[158,272],[194,274],[232,256],[280,233],[335,216],[400,207],[470,202],[522,200]],8);
 const POLY=[...SHORE,[1200,200],[1200,1200],[-1200,1200],[-1200,-1200],[262,-1200]];
 const inP=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
 export const onLand=(x,z)=>inP(POLY,x,z);
@@ -101,8 +101,26 @@ export const arenaE=(x,z)=>Math.hypot((x-ARENA.x)/ARENA.rx,(z-ARENA.z)/ARENA.rz)
 export const inArena=(x,z,m=1.04)=>arenaE(x,z)<m;
 /* cars to flatten: across, down, heading, bus? */
 export const WRECKS=[[-2.7,0,0],[0,0,0],[2.7,0,0],[-6.2,29,0],[-3.1,29,0],[0,29,0],[3.1,29,0],[6.2,29,0],[-13,-28,1.5708,1],[1,-28,0],[4,-28,0],[7,-28,0],[20,-28,1.5708,1]].map(([u,v,yaw,bus])=>({x:ARENA.x+u,z:ARENA.z+v,yaw,bus:!!bus,hl:bus?4.7:2.15,hw:bus?1.25:.95,h:bus?2.2:1.25,s:1,to:1}));
+/* ---- the house from the drone shot, just below the Chain: the hoop faces south onto its cul-de-sac ----
+   (x,z) is the middle of the garage door line, k turns the game's feet into map units */
+export const HOOPS={x:-196,z:-248,k:.3,start:{x:-196,z:-238.4},lot:{x0:-212,x1:-178,z0:-262,z1:-212}};
+export const inLot=(x,z,m=0)=>inR(HOOPS.lot,x,z,m);
+/* ---- Lambeau Field in Green Bay, north of the ballpark: a long bowl, goal posts north and south, the gate at the south end ---- */
+export const GB={x:150,z:-450,a:40,b:52,r:18,y:6,fa:19,fb:35,gate:5.5};
+export const gbD=(x,z)=>-sdBox(x-GB.x,z-GB.z,GB.a,GB.b,GB.r);                     /* + inside */
+/* how far up into the seats: 0 on the grass */
+export const gbE=(x,z)=>Math.max(0,sdBox(x-GB.x,z-GB.z,GB.fa,GB.fb,8));
+export function gbH(x,z){if(gbD(x,z)<0)return null;const e=gbE(x,z);if(e<.3||Math.abs(x-GB.x)<GB.gate&&z>GB.z)return GB.y+.02;return GB.y+1.5+Math.min(9.5,e*.5)}
+/* ---- Lake Mendota, south of Devil's Lake: the sail school, the Terrace and the Capitol on its south shore ---- */
+export const MEND={x:-482,z:14,rx:54,rz:46,y:7};
+export const mendD=(x,z)=>{const t=Math.atan2(z-MEND.z,x-MEND.x),w=1+.05*Math.sin(t*3+1)+.03*Math.sin(t*5);return(Math.hypot((x-MEND.x)/MEND.rx,(z-MEND.z)/MEND.rz)/w-1)*Math.min(MEND.rx,MEND.rz)};
+export const TERRACE={x0:-518,x1:-482,z0:62,z1:80};
+export const UNION={x:-500,z:92};
+export const CAPITOL={x:-438,z:102};
+export const MDOCK={x0:-456.6,x1:-453.4,z0:34,z1:61,y:8};
+export const inMadison=(x,z,m=0)=>x>-540-m&&x<-414+m&&z>58-m&&z<122+m;
 /* open country where the pickup can go anywhere it likes */
-export const openLand=(x,z)=>x<-62&&!inCity(x,z,3)&&dlU(x,z).d>104&&chainSd(x,z)>12&&duneK(x,z)<.4;
+export const openLand=(x,z)=>x<-62&&!inCity(x,z,3)&&dlU(x,z).d>104&&chainSd(x,z)>12&&duneK(x,z)<.4&&!inLot(x,z,2)&&mendD(x,z)>9&&!inMadison(x,z);
 export const PARKED={x:-203,z:44,yaw:.5};
 /* ---- roads: kind 0 highway, 1 street ---- */
 export const ROADS=[
@@ -209,6 +227,9 @@ export const SPOTS=[
  {n:'Chain O’ Lakes',s:'Pontoon boat stunts',l:[-20,-4],x:-14,z:-344,yaw:1.6,k:'chain'},
  {n:'The Dunes',s:'Sand dirt bike',x:240,z:352,yaw:-1.35,k:'dunes'},
  {n:'Thunder Acres',s:'Monster truck stunt track',l:[-32,30],x:-370,z:283,yaw:1.5708,k:'farm'},
+ {n:'The Driveway',s:'Pickup hoops with the neighbors',l:[-40,26],x:-196,z:-226,yaw:0,k:'farm'},
+ {n:'Green Bay',s:'Run one back at Lambeau Field',l:[52,8],x:150,z:-386,yaw:0,k:'mke'},
+ {n:'Lake Mendota',s:'Sail school, the Terrace, the Capitol',l:[24,34],x:-470,z:22,yaw:-1.6,k:'devil',boat:'tech'},
  {n:'Back Forty',s:'Farm pickup by the corn maze',l:[-14,-6],x:-195,z:44,yaw:1.5708,k:'farm'},
  {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},
 ];
