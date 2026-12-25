@@ -3,13 +3,13 @@ import{THREE,Geo,Rig,ink}from'./engine.js';
 import{Rider}from'./models.js';
 import*as L from'./layout.js';
 const{clamp,lerp,KART,COASTER:C,DELLS}=L,rnd=Math.random,hyp=Math.hypot,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-const ORD=['1st','2nd','3rd','4th'];
+const ORD=['1st','2nd','3rd','4th','5th','6th','7th','8th'];
 
 /* ================= racing: go-karts here, and runners on the cross country course ================= */
 export const Karts=O=>Race(O,kartRace()),Runners=O=>Race(O,footRace(O));
 function Race(O,R){ /* O: scene, sfx(name,v), pop(text,sub), over(place,seconds) */
 const P=R.pts,N=P.length,LAPS=R.laps;let karts=null,G=null;
-const build=()=>{if(!karts)karts=[0,1,2,3].map(i=>{const m=R.make(i);m.g.visible=false;O.scene.add(m.g);return Object.assign(m,{i,x:0,z:0,yaw:0,v:0,at:0,lap:0,done:0,side:[0,-1.8,1.8,-.8][i]*R.spread})})};
+const build=()=>{if(!karts)karts=Array.from({length:R.n||4},(_,i)=>i).map(i=>{const m=R.make(i);m.g.visible=false;O.scene.add(m.g);return Object.assign(m,{i,x:0,z:0,yaw:0,v:0,at:0,lap:0,done:0,side:(R.side||[0,-1.8,1.8,-.8])[i]*R.spread})})};
 /* where a point sits against the track: nearest step (searching near the last one) and how far off it */
 const locate=(x,z,at)=>{let bi=at,bd=1e9,qx=0,qz=0,bt=0;for(let k=-8;k<=8;k++){const i=(at+k+N)%N,a=P[i],b=P[(i+1)%N],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),px=a[0]+dx*t,pz=a[1]+dz*t,d=hyp(x-px,z-pz);if(d<bd){bd=d;bi=i;qx=px;qz=pz;bt=t}}return{i:bi,d:bd,x:qx,z:qz,t:bt}};
 const head=i=>{const a=P[(i+N)%N],b=P[(i+1)%N];return Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]))};
@@ -24,12 +24,12 @@ function step(dt,ix,iy,boost){if(!G)return null;const me=karts[0];G.t+=dt;G.ix=i
  else{for(const k of karts){const mine=k===me;let want,turn;
     if(mine&&!k.done){const b=boost&&G.juice>.02;G.juice=clamp(G.juice+dt*(b?-.4:.13),0,1);want=iy>.45?R.slow:b?R.fast:R.base;turn=-clamp(ix,-1,1)*R.turn*Math.min(1,k.v/R.grip);/* a touch of help to stay on: with the stick at rest it follows the bends */if(R.assist){const ah=(k.at+3)%N,a=P[ah],aim=Math.atan2(-(a[0]-k.x),-(a[1]-k.z));turn+=clamp(wrap(aim-k.yaw)*3,-2.4,2.4)*(1-Math.min(1,Math.abs(ix)*1.4))}}
     else{const ahead=(k.at+4)%N,a=P[ahead],h=head(ahead),side=k.side+Math.sin(G.t*.7+k.i*2)*.6,tx=a[0]+Math.cos(h)*side,tz=a[1]-Math.sin(h)*side,aim=Math.atan2(-(tx-k.x),-(tz-k.z));turn=clamp(wrap(aim-k.yaw)*4,-2.8,2.8);
-     const gap=prog(k)-prog(me);want=R.ai+k.i*R.step+(gap<-6?R.base*.1:gap>8?-R.base*.075:0)-Math.min(R.base*.22,Math.abs(wrap(head((k.at+6)%N)-k.yaw))*R.base*.18);if(k.done)want=R.base*.45}
+     const gap=prog(k)-prog(me);want=(R.paces?R.paces[k.i]:R.ai+k.i*R.step)+(gap<-6?R.base*.1:gap>8?-R.base*.075:0)-Math.min(R.base*.22,Math.abs(wrap(head((k.at+6)%N)-k.yaw))*R.base*.18);if(k.done)want=R.base*.45}
     k.v=lerp(k.v,want,1-Math.exp(-dt*(want<k.v?3:1.5)));k.yaw+=turn*dt;k.x-=Math.sin(k.yaw)*k.v*dt;k.z-=Math.cos(k.yaw)*k.v*dt;
     let q=locate(k.x,k.z,k.at);const lim=R.w-.65;if(q.d>lim){k.x=q.x+(k.x-q.x)/q.d*lim;k.z=q.z+(k.z-q.z)/q.d*lim;k.v*=1-Math.min(.6,dt*2.2);const h=head(q.i);k.yaw+=wrap(h-k.yaw)*Math.min(1,dt*2.5);if(mine&&R.bump&&k.v>9&&!G.bumped){O.sfx('bump');G.bumped=.5}}
     if(k.at>N*.75&&q.i<N*.25){k.lap++;if(mine&&k.lap>0&&k.lap<LAPS){O.pop(k.lap===LAPS-1?'Last lap':`Lap ${k.lap+1}`,'');O.sfx('lap')}if(k.lap>=LAPS&&!k.done){k.done=G.t}}else if(k.at<N*.25&&q.i>N*.75)k.lap--;k.at=q.i}
   G.bumped=Math.max(0,(G.bumped||0)-dt);
-  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const a=karts[i],b=karts[j],dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz);if(d<R.body&&d>.01){const w=(R.body-d)/d*.5;a.x-=dx*w;a.z-=dz*w;b.x+=dx*w;b.z+=dz*w;a.v*=1-dt;b.v*=1-dt}}
+  for(let i=0;i<karts.length;i++)for(let j=i+1;j<karts.length;j++){const a=karts[i],b=karts[j],dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz);if(d<R.body&&d>.01){const w=(R.body-d)/d*.5;a.x-=dx*w;a.z-=dz*w;b.x+=dx*w;b.z+=dz*w;a.v*=1-dt;b.v*=1-dt}}
   G.place=1+karts.slice(1).filter(k=>me.done?k.done&&k.done<me.done:k.done||prog(k)>prog(me)).length;draw(dt);
   if(me.done&&G.t>me.done+1.6){const pl=G.place,t=me.done;stop();O.over(pl,t);return null}}
  return{x:me.x,y:R.y(me.x,me.z),z:me.z,yaw:me.yaw}}
@@ -43,8 +43,8 @@ function kartRace(){const kartGeo=col=>{const g=new Geo(),K=0x26242b,S=0xc9c6c4;
  for(const[x,z,r]of[[-.66,-.68,.24],[.66,-.68,.24],[-.7,.72,.3],[.7,.72,.3]]){g.cyl(r,r,.3,K,x,r,z,0,1.5708,14);g.cyl(r*.5,r*.5,.32,0xf2ead8,x,r,z,0,1.5708,8)}return g};
 return{pts:KART.pts,w:KART.w,laps:3,grid:[6,4,6,8],spread:1,slow:5,base:16.2,fast:21.5,ai:14.6,step:.45,turn:2.5,grip:7,assist:false,bump:true,body:1.5,back:7.5,up:4.6,look:.7,y:()=>DELLS.y+.02,
  make(i){const[col,skin]=[[0xd8432b,'city'],[0x2f6fd0,'river'],[0xf2b632,'plum'],[0x3f9c55,'louie']][i],g=new THREE.Group(),r=new Rider(skin),m=new THREE.Mesh(kartGeo(col).build(),ink());g.add(m,r.g);const p=r.p;p.hip.set(0,.56,.3);p.lean=-.08;p.fl.set(-.2,.32,-.68);p.fr.set(.2,.32,-.68);p.kl.set(-.3,1,-.4);p.kr.set(.3,1,-.4);p.hl.set(-.17,.86,-.18);p.hr.set(.17,.86,-.18);r.snap();return{g}}}}
-function footRace(O){return{pts:L.XC.pts,w:L.XC.w,laps:1,grid:[4,3,4,5],spread:1.2,slow:4,base:9.4,fast:13,ai:8.6,step:.35,turn:2.6,grip:4,assist:true,bump:false,body:1,back:6.5,up:3.6,look:1.1,y:(x,z)=>O.ground(x,z),
- make(i){const r=new Rider(['gbk','river','plum','louie'][i]),g=new THREE.Group();g.add(r.g);let ph=i*1.7;return{g,tick(v,dt){const q=r.p,k=clamp((v-.5)/6,0,1),a=(ph+=dt*v*1.2),s=Math.sin(a),c=Math.cos(a);q.hip.set(0,.93-.04*k+Math.abs(c)*.07*k,0);q.lean=.1+.26*k;q.fl.set(-.13,Math.max(0,c)*.34*k,-s*.48*k);q.fr.set(.13,Math.max(0,-c)*.34*k,s*.48*k);q.hl.set(-.34,.95+.2*k,s*.34*k-.06);q.hr.set(.34,.95+.2*k,-s*.34*k-.06);q.el.set(-.7,-.5,.5);q.er.set(.7,-.5,.5);r.ease(dt||.016,16)}}}}}
+function footRace(O){return{n:8,paces:[0,8.8,8.3,7.8,7.3,6.8,6.4,6],side:[0,-1.8,1.8,-.8,.9,-1.4,1.4,0],pts:L.XC.pts,w:L.XC.w,laps:1,grid:[4,4,5,5,3,3,2,2],spread:1.2,slow:4,base:9.4,fast:13,ai:8.6,step:.35,turn:2.6,grip:4,assist:true,bump:false,body:1,back:6.5,up:3.6,look:1.1,y:(x,z)=>O.ground(x,z),
+ make(i){const r=new Rider(['xclions','xchawks','xcowls','xcelks','xcrams','xcwolves','xcotters','xctoads'][i]),g=new THREE.Group();g.add(r.g);let ph=i*1.7;return{g,tick(v,dt){const q=r.p,k=clamp((v-.5)/6,0,1),a=(ph+=dt*v*1.2),s=Math.sin(a),c=Math.cos(a);q.hip.set(0,.93-.04*k+Math.abs(c)*.07*k,0);q.lean=.1+.26*k;q.fl.set(-.13,Math.max(0,c)*.34*k,-s*.48*k);q.fr.set(.13,Math.max(0,-c)*.34*k,s*.48*k);q.hl.set(-.34,.95+.2*k,s*.34*k-.06);q.hr.set(.34,.95+.2*k,-s*.34*k-.06);q.el.set(-.7,-.5,.5);q.er.set(.7,-.5,.5);r.ease(dt||.016,16)}}}}}
 
 
 /* ================= The Lumberjack ================= */

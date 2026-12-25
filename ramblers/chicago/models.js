@@ -33,6 +33,14 @@ export const SKINS={
  opp:{n:'',coat:0xf4f1ea,coat2:0x2a3a6a,pants:0x2a3a6a,skin:0xe8b797,hair:0x2a2226,shoe:0x1f1d26,sole:0xfbf6ee,hat:'full',hatc:0x2a3a6a},
  opp2:{n:'',coat:0xf4f1ea,coat2:0x2a3a6a,pants:0x2a3a6a,skin:0x9a6a4a,hair:0x2a2226,shoe:0x1f1d26,sole:0xfbf6ee,hat:'full',hatc:0x2a3a6a},
  opp3:{n:'',coat:0xf4f1ea,coat2:0x2a3a6a,pants:0x2a3a6a,skin:0xc78a63,hair:0x2a2226,shoe:0x1f1d26,sole:0xfbf6ee,hat:'full',hatc:0x2a3a6a},
+ xclions:{n:'',coat:0x17171a,coat2:0xd0262c,pants:0x17171a,skin:0xe0a882,hair:0x3a2519,shoe:0x8c8a84,sole:0xd8d4c8,kit:'LIONS'},
+ xchawks:{n:'',coat:0x2f63b5,coat2:0xfbf6ea,pants:0x1d2743,skin:0x8a5a3f,hair:0x2a2226,shoe:0xfbf6ee,sole:0xd8d4c8,kit:'HAWKS'},
+ xcowls:{n:'',coat:0x6b3fa0,coat2:0xf2b632,pants:0x2a2438,skin:0xe8b797,hair:0x8d6b48,shoe:0xfbf6ee,sole:0xd8d4c8,kit:'OWLS'},
+ xcelks:{n:'',coat:0x2f7a4a,coat2:0xfbf6ea,pants:0xfbf6ea,skin:0xc78a63,hair:0x2a2226,shoe:0x2a2834,sole:0xd8d4c8,kit:'ELKS'},
+ xcrams:{n:'',coat:0xf4f1ea,coat2:0x8c2430,pants:0x8c2430,skin:0xe0a882,hair:0xb98d5f,shoe:0x8c2430,sole:0xd8d4c8,kit:'RAMS'},
+ xcwolves:{n:'',coat:0x8a8f98,coat2:0x1f1d26,pants:0x1f1d26,skin:0x9a6a4a,hair:0x191513,shoe:0xf28a3a,sole:0xd8d4c8,kit:'WOLVES'},
+ xcotters:{n:'',coat:0xf28a3a,coat2:0x17405c,pants:0x17405c,skin:0xe8b08c,hair:0xc8643a,shoe:0xfbf6ee,sole:0xd8d4c8,kit:'OTTERS'},
+ xctoads:{n:'',coat:0xf2d23a,coat2:0x2f5a46,pants:0x2f5a46,skin:0xe0a882,hair:0x231815,shoe:0x2f5a46,sole:0xd8d4c8,kit:'TOADS'},
  louie:{n:'',coat:0xf2b632,coat2:0x1f3358,pants:0x1f3358,skin:0xe8b08c,hair:0xc8643a,shoe:0xfbf6ee,sole:0xe5352f,hat:'bucket',hatc:0xfbf6ee,beard:2},
  pitch:{n:'',coat:0xfbf6e8,coat2:0x1f3358,pants:0xfbf6e8,skin:0xc78a63,hair:0x2a2226,shoe:0x1f1d26,sole:0x2a2834,hat:'beanie',hatc:0x1f3358},
  cond:{n:'',coat:0x24222b,coat2:0xfbf6ee,pants:0x24222b,skin:0xd79b78,hair:0xe9e6ee,shoe:0x1f1d26,sole:0x2a2834},
@@ -54,6 +62,10 @@ function riderGeo(s){const g=new Geo(),fat=s.fur?1.3:1,dk=s.coat2;
  if(s.puff)for(let i=0;i<4;i++)g.torus(.178+.01*(i%2),.042,s.coat,0,.05+i*.125,0,1.5708,0,0,6.283,16,7);
  if(s.pearls)for(let i=0;i<9;i++){const a=i/8*3.14;g.ball(.02,0xffffff,-Math.cos(a)*.11,.545-Math.sin(a)*.05,-.10-Math.sin(a)*.03,1,1,1,5)}
  if(s.pack){g.box(.30,.42,.17,0xe0dfe4,0,.32,.20);g.box(.18,.10,.04,0xe5574a,0,.40,.295);g.box(.14,.09,.03,0x355f8c,0,.33,-.15)}
+  if(s.kit){const F={L:'100100100100111',I:'111010010010111',O:'111101101101111',N:'110101101101101',S:'111100111001111',H:'101101111101101',A:'010101111101101',W:'101101111111101',K:'101101110101101',E:'111100110100111',R:'110101110101101',M:'101111111101101',T:'111010010010010',D:'110101101101110',V:'101101101101010'};
+  g.push(new THREE.Matrix4().makeRotationX(Math.PI/2));g.loft([[-.29,0,.001,.001],[-.291,0,.19,.138],[-.38,.008,.212,.147],[-.43,.008,.210,.141],[-.431,.008,.001,.001]],s.coat2,12);g.pop();
+  const w=s.kit,u=w.length>5?.0115:.0135,W=w.length*4*u-u,ink=s.coat2===0xfbf6ea||s.coat2===0xf2b632?0x1f1d26:0xfbf6ea;
+  for(const side of[-1,1])[...w].forEach((c,n)=>{for(let k=0;k<15;k++)if(F[c][k]==='1'){const x=-W/2+n*4*u+(k%3)*u+u/2,y=.395-(k/3|0)*u,X=side>0?x:-x;g.box(u,u,.012,ink,X,y,side*(.149*Math.sqrt(1-(X/.214)**2)+.003))}})}
  /* head */
  g.part(1);g.cyl(.052,.058,.11,s.skin,0,.03,0,0,0,8);
  g.push(new THREE.Matrix4().makeRotationX(Math.PI/2));g.loft([[-.055,-.02,.02,.03],[-.075,-.028,.062,.075],[-.13,-.012,.092,.108],[-.20,0,.101,.118],[-.27,.004,.092,.108],[-.315,.006,.055,.07],[-.33,.006,.001,.001]],s.skin,12);g.pop();
@@ -76,8 +88,8 @@ function riderGeo(s){const g=new Geo(),fat=s.fur?1.3:1,dk=s.coat2;
  else{g.ball(.175,0xbfe3ee,0,.2,0,1,1,1,14);g.torus(.12,.03,0xd9d5da,0,.045,0,1.57,0,0,6.283,14,5);g.ball(.05,0xffffff,-.08,.27,-.13,1,.6,.4,6)}
  if(s.beard)g.push(new THREE.Matrix4().makeRotationX(Math.PI/2)).loft([[s.beard>1?.05:-.04,-.045,.02,.02],[-.075,-.034,.068,.076],[-.125,-.018,.089,.104],[-.156,-.012,.090,.105],[-.160,-.012,.001,.001]],s.hair,10).pop();
  /* limbs hang down from their joints */
- const arm=(k)=>{g.part(k);g.cap([0,0,0],[0,-LU,0],.062*fat,s.coat,8);if(s.puff)g.ball(.085,s.coat,0,-.1,0,1,1.5,1,8)},fore=k=>{g.part(k);g.rod([0,0,0],[0,-LF+.05,0],s.tee?.046:.056*fat,s.tee?s.skin:s.coat,s.tee?.036:.046*fat,8);if(!s.tee)g.torus(.045*fat,.012,dk,0,-LF+.05,0,1.57,0,0,6.283,8,4);g.ball(.047*(s.fur?1.3:1),s.skin,0,-LF-.01,0,.8,1.15,1,7)};
- const thigh=k=>{g.part(k);g.rod([0,.02,0],[0,-LT,0],.092*fat,s.pants,.068*fat,9);g.ball(.068*fat,s.pants,0,-LT,0,1,1,1,8)},shin=k=>{g.part(k);g.rod([0,0,0],[0,-LS+.07,0],.067*fat,s.skirt?s.skin:s.pants,.05*fat,9);const w=s.fur?1.55:1;g.box(.095*w,.05,.27*w,s.sole,0,-LS-.0,-.055*w);g.ball(.055*w,s.shoe,0,-LS+.045,-.10*w,.88,.8,1.7,8);g.ball(.052*w,s.shoe,0,-LS+.06,.02,.9,1,1,7)};
+ const arm=(k)=>{g.part(k);g.cap([0,0,0],[0,-LU,0],.062*fat,s.kit?s.skin:s.coat,8);if(s.puff)g.ball(.085,s.coat,0,-.1,0,1,1.5,1,8)},fore=k=>{g.part(k);g.rod([0,0,0],[0,-LF+.05,0],s.tee||s.kit?.046:.056*fat,s.tee||s.kit?s.skin:s.coat,s.tee||s.kit?.036:.046*fat,8);if(!s.tee&&!s.kit)g.torus(.045*fat,.012,dk,0,-LF+.05,0,1.57,0,0,6.283,8,4);g.ball(.047*(s.fur?1.3:1),s.skin,0,-LF-.01,0,.8,1.15,1,7)};
+ const thigh=k=>{g.part(k);if(s.kit){g.rod([0,.02,0],[0,-LT*.62,0],.094,s.pants,.084,9);g.rod([0,-LT*.6,0],[0,-LT,0],.074,s.skin,.062,9)}else g.rod([0,.02,0],[0,-LT,0],.092*fat,s.pants,.068*fat,9);g.ball(.068*fat,s.kit?s.skin:s.pants,0,-LT,0,1,1,1,8)},shin=k=>{g.part(k);g.rod([0,0,0],[0,-LS+.07,0],.067*fat,s.skirt||s.kit?s.skin:s.pants,.05*fat,9);if(s.kit)g.rod([0,-LS+.2,0],[0,-LS+.06,0],.058,0xfbf6ea,.054,9);const w=s.fur?1.55:1;g.box(.095*w,.05,.27*w,s.sole,0,-LS-.0,-.055*w);g.ball(.055*w,s.shoe,0,-LS+.045,-.10*w,.88,.8,1.7,8);g.ball(.052*w,s.shoe,0,-LS+.06,.02,.9,1,1,7)};
  arm(2);arm(3);fore(4);fore(5);if(s.gown){for(const k of[8,9]){g.part(k);g.box(.095,.05,.27,s.sole,0,-LS,-.055);g.ball(.055,s.shoe,0,-LS+.045,-.10,.88,.8,1.7,8)}return g}thigh(6);thigh(7);shin(8);shin(9);return g}
 const A=v3(),B=v3(),J=v3(),P=v3(),FW=v3(0,0,-1),BK=v3(0,0,1),UP=v3(0,1,0),M=new THREE.Matrix4();
 export class Rider{constructor(skin,main){const s=SKINS[skin];this.s=s;this.rig=new Rig(riderGeo(s),s.gown?11:10,{hull:main?.016:.0,ghost:main?ghost:null});this.g=new THREE.Group();this.g.add(this.rig.group);this.big=s.big||1;this.rig.group.scale.setScalar(1.12*this.big);
