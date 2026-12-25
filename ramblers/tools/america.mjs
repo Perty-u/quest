@@ -12,7 +12,8 @@ const PLACES=[
  {n:'Yosemite',dir:'yosemite2',img:'yosemite2.jpg',where:[-119.57,37.74],wide:[118,482],tall:[141,482],fill:{},say:'Climb El Cap, eFoil the Merced'},
  {n:'Utah',dir:'utah',img:'utah.jpg',where:[-110.6,38.7],wide:[560,262],tall:[176,130],fill:{'49':'#e9a184'},say:'Slickrock, the Wave, a dinosaur'},
  {n:'Arizona',dir:'arizona',img:'arizona.jpg',where:[-111.76,34.87],wide:[500,470],tall:[236,452],fill:{'04':'#e58a5f'},say:'Sedona, the Grand Canyon, balloons'},
- {n:'Wiscago',dir:'chicago',img:'chicago.jpg',where:[-87.85,42.5],wide:[745,120],tall:[296,142],fill:{'55':'#9cc6dc','17':'#9cc6dc'},say:'Chicago to Lambeau, by jet ski and bike'},
+ {n:'Colorado',dir:'colorado',img:'colorado.jpg',where:[-105.9,39.3],wide:[655,395],tall:[258,326],fill:{'08':'#e8b84f'},say:'Nine ski hills, giant dunes, runaway mine carts'},
+ {n:'Wiscago',dir:'chicago',img:'chicago.jpg',where:[-87.85,42.5],wide:[745,120],tall:[296,142],fill:{'55':'#9cc6dc','17':'#9cc6dc'},say:'Chicago to Lambeau, and two ski hills'},
  {n:'Florida',dir:'florida',img:'florida.jpg',where:[-82.2,27.9],wide:[1062,470],tall:[343,482],fill:{'12':'#eba6c6'},say:'Airboats, hollow waves, neon nights'}];
 const VIEW={wide:{w:1160,h:660,r:62,at:[135,30],k:1},tall:{w:390,h:560,r:42,at:[2,176],k:.396}};
 const OUT=new Set(['02','15','72','60','66','69','78']);

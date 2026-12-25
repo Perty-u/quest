@@ -3,7 +3,7 @@
 window.GameShell=(()=>{
  const home=new URL('../',document.currentScript.src).href;
  /* levels that live on the Ramblers America map go back to it; so does Wiscago when you came from it. Everything else goes back to the menu */
- const onMap=/\/ramblers\/(tahoe2|arizona|utah|yosemite2|cascadia|florida)\//.test(location.pathname)||/\/ramblers\/chicago\//.test(location.pathname)&&document.referrer.includes('/ramblers/america/'),up=onMap?home+'ramblers/america/':home,upName=onMap?'Ramblers map':'All games';
+ const onMap=/\/ramblers\/(tahoe2|arizona|colorado|utah|yosemite2|cascadia|florida)\//.test(location.pathname)||/\/ramblers\/chicago\//.test(location.pathname)&&document.referrer.includes('/ramblers/america/'),up=onMap?home+'ramblers/america/':home,upName=onMap?'Ramblers map':'All games';
  /* remember the sound engines so the headset menu can hush them */
  window.__audio=[];for(const n of['AudioContext','webkitAudioContext']){const A=window[n];if(A)window[n]=class extends A{constructor(...a){super(...a);window.__audio.push(this)}}}
  /* Battery. Three levels, q: 0 full (computers), 1 mobile (phones and tablets start here), 2 battery saver (the button on every start and pause screen).

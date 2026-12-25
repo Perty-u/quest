@@ -8,6 +8,7 @@ const TIPS={
  ebike:['Boost at a lip for big air'],mtb:['Boost at a lip for big air'],car:['On a road it steers itself'],bus:['On a road it steers itself'],solar:['On a road it steers itself'],
  truck:['Easy on the stick over ledges'],rover:['Low gravity: long jumps'],rc:['Ride up a curved wall: you fly, turn and drop back in'],moto:['Full stick and Boost for the dunes'],racer:['Point it straight and hold the trigger'],dino:['He goes where you point'],
  sled:['Any lip will throw you'],ski:['Point downhill and tuck'],foil:['Jump off the back of a swell'],efoil:['Jump off the back of a swell'],wing:['Jump off the back of a swell'],kite:['Jump, then trigger for a megaloop'],jet:['Hit the drops fast'],jetski:['Hit the ramps fast'],raft:['Keep her pointed down the rapids'],
+ van:['On a road it steers itself'],board:['Point downhill and tuck'],ram:['Run straight up the cliffs'],elk:['Walk slowly and the herd follows'],moose:['You can wade the shallows'],lion:['Leap off anything high'],fly:['Up and trigger to climb'],mine:['Hold A to jump further'],steam:['Hold the trigger for more steam'],
  ferry:['Pull up beside a pier to dock'],yacht:['Take the big swells head on'],pontoon:['She floats, she flips'],swan:['Pedal gently'],skate:['Pump the walls, no need to push'],tech:['Sail across the wind'],
  airboat:['It slides: turn early, then power out'],ride:['Boost on the way up. Jump at the top'],rocket:['Wait until you are properly high'],
  heli:['Let go of everything and it hovers'],balloon:['The wind changes as you climb'],train:['Lean in the air to switch track']};
@@ -21,13 +22,14 @@ window.RideMap=(m,s={})=>{
  else if(m==='airboat'){l.trigger=r.trigger='Full throttle'}
  else if(m==='balloon'){l.stick='Blow along';l.trigger=r.trigger='Burner';l.grip=r.grip='Sink';r.lower='Jump out'}
  else if(m==='foot'){r.lower='Jump';r.upper='Chute, in the air'}
- else if(m==='ski'){l.trigger=r.trigger='Tuck'}
+ else if(m==='ski'||m==='board'){l.trigger=r.trigger='Tuck'}
+ else if(m==='ram'){l.trigger=r.trigger='Charge'}
  else if(m==='kite'){l.trigger=r.trigger='Boost, megaloop'}
  else if(m==='raft'){l.trigger=r.trigger='Paddle hard'}
  else if(m==='ferry'){l.trigger=r.trigger='Full steam, dock'}
  if(s.air&&!s.glide&&!s.climb)r.lower='Trick';
  let tip=(TIPS[key]||[''])[0];
- if(s.craft){const w=m==='sled'||m==='ski'?'ride':'craft';l.upper='Change '+w;tip='Y: change '+w+'. Next: '+s.craft}
+ if(s.craft){const w=/^(sled|ski|board|car|van|ram|elk|moose|lion|ebike)$/.test(m)?'ride':'craft';l.upper='Change '+w;tip='Y: change '+w+'. Next: '+s.craft}
  if(s.fly){l.upper=s.fpv?'Outside view':'First person';tip=s.fpv?'Y: back outside. Turn your head to look round':'Y: first person, seen from the seat';r.stick=s.fpv?'Turn view':r.stick}
  Object.assign(l,s.left);Object.assign(r,s.right);return{title,tip,left:l,right:r}};
 

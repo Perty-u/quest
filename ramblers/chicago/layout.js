@@ -76,6 +76,20 @@ export const trackD=(x,z)=>x<-58||x>38||z>120||z<-234?99:(x>-52&&x<-44&&z<36&&z>
 /* ---- Devil's Lake: a glacial lake between two walls of pink quartzite ---- */
 export const DL={x:-458,z:-200,rx:44,rz:74,y:14,h:60};
 export const dlU=(x,z)=>{const a=(x-DL.x)/DL.rx,b=(z-DL.z)/DL.rz,q=Math.hypot(a,b)||1e-4;return{d:(q-1)*Math.hypot(DL.rx*a/q,DL.rz*b/q),c:Math.abs(a/q),e:a>0?1:-1,b:b/q}};
+/* the bluffs at the north end of the lake grow into two ski mountains. They face each other over the north shore, with a groomed snowmobile run between the lodges */
+const wind=(a,b,A)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),o=[];for(let i=0;i<=26;i++){const t=i/26,e=A*Math.sin(t*Math.PI*3.5)*sm(0,.12,t)*sm(1,.86,t);o.push([a[0]+dx*t-dz/l*e,a[1]+dz*t+dx/l*e])}return curve(o,4)};
+/* n, lodge, peak: x, z, reach, height. The first run winds all over the face, the second goes round the side */
+export const SKI=[
+ {n:'Cascade',lodge:[-490,-276],pk:[-552,-212,82,124],A:19,b:[[-552,-212],[-572,-232],[-562,-256],[-536,-266],[-510,-268],[-494,-274]]},
+ {n:'Sunburst',lodge:[-424,-276],pk:[-342,-220,86,118],A:-23,b:[[-342,-220],[-322,-244],[-338,-268],[-368,-280],[-398,-284],[-420,-278]]},
+].map(s=>({...s,runs:[wind(s.pk,s.lodge,s.A),curve(s.b,4)]}));
+export const LINK=curve([[-490,-276],[-478,-270],[-466,-276],[-457,-280],[-448,-276],[-436,-270],[-424,-276]],3);
+const farSki=(x,z)=>x>-285||z<-312||z>-165;
+export const runD=(x,z)=>{if(farSki(x,z))return 99;let d=99;for(const s of SKI)for(const r of s.runs)d=Math.min(d,lineD(x,z,r));return d};
+export const linkD=(x,z)=>farSki(x,z)?99:lineD(x,z,LINK);
+export const lodgeD=(x,z)=>Math.min(...SKI.map(s=>Math.hypot(x-s.lodge[0],z-s.lodge[1])));
+/* rollers to jump: x, z, reach, height. Down both sides of every run, and three in a row on the way across */
+export const HUMPS=(()=>{const o=[[-471,-273,7.5,2.6],[-457,-280,7.5,2.8],[-443,-273,7.5,2.6]],r=rng(9);for(const s of SKI)for(const q of s.runs)for(let i=8,k=0;i<q.length-6;i+=7+(r()*3|0),k++){const a=q[i-1],b=q[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,e=(k%2?1:-1)*3.6,x=b[0]-(b[1]-a[1])/l*e,z=b[1]+(b[0]-a[0])/l*e;if(o.some(h=>Math.hypot(h[0]-x,h[1]-z)<20)||lodgeD(x,z)<24)continue;o.push([+x.toFixed(1),+z.toFixed(1),8,2.6+r()*.8])}return o})();
 export const PROW=[-503,-196];                                             /* a clean dive from the west bluff */
 /* ---- the Chain O' Lakes ---- */
 export const CHAINY=9;
@@ -194,9 +208,9 @@ export const TRAILS=[
  {n:'dog',p:curve([[18,-212],[24,-224],[40,-232],[52,-248],[30,-250],[20,-238],[24,-224]])},
  {n:'park',p:curve([[66,-170],[64,-190],[64,-214],[72,-236],[90,-226],[94,-200],[88,-176],[66,-170]])},
  {n:'grant',p:curve([[62,50],[76,58],[90,70],[90,90],[88,98]])},{n:'grant2',p:curve([[88,126],[88,140],[84,151]])},{n:'grant3',p:[[60,112],[72,112]]},
- {n:'eastb',p:curve([[-430,-108],[-408,-116],[-392,-130],[-386,-152],[-392,-172],[-390,-196],[-384,-220],[-390,-244],[-402,-266],[-420,-286],[-446,-292]])},
- {n:'westb',p:curve([[-470,-108],[-500,-116],[-520,-136],[-530,-160],[-528,-186],[-532,-214],[-524,-240],[-506,-262],[-484,-286],[-458,-292]])},
- {n:'northb',p:curve([[-446,-292],[-458,-296],[-484,-286]])},
+ {n:'eastb',p:curve([[-430,-108],[-408,-116],[-392,-130],[-386,-152],[-392,-172],[-390,-196],[-384,-220],[-390,-244],[-396,-268],[-412,-294],[-434,-300],[-446,-300]])},
+ {n:'westb',p:curve([[-470,-108],[-500,-116],[-520,-136],[-527,-162],[-524,-184],[-522,-208],[-515,-234],[-507,-256],[-500,-288],[-480,-300],[-458,-300]])},
+ {n:'northb',p:curve([[-446,-300],[-458,-303],[-480,-300]])},
  {n:'acres',p:curve([[-386,125],[-364,158],[-330,204],[-320,248],[-330,276],[-350,283]])},
  {n:'dune',p:curve([[288,350],[300,334],[322,322],[346,318]])},
 ];
@@ -230,7 +244,7 @@ export const KICKS=[
  [58,-92,0,6,2,2.4,'diy'],[4,78,3.1416,6,2,2.4,'diy'],[-22,-72,0,6,2,2.4,'diy'],[44,24,1.5708,6,2,2.2,'diy'],[-9,88,1.5708,6,2.1,2.4,'diy'],[30,-70,3.1416,6,2,2.4,'diy'],[58,64,0,6,2,2.4,'diy'],[4,-112,0,6,2.1,2.4,'diy'],[30,126,0,6,2,2.4,'diy'],[84,-84,1.5708,6,2,2.4,'diy'],
  [-10,16.6,1.5708,5,1.7,1.8,'diy'],[76,16.6,-1.5708,5,1.7,1.8,'diy'],[-120,70,0,6,2.2,2.4,'diy'],[-134,112,1.5708,6,2.1,2.4,'diy'],[4,196,3.1416,6,2.2,2.4,'diy'],[-9,208,1.5708,6,2.1,2.4,'diy'],[82,142,.2,5,1.7,2.2,'diy'],[136.2,-92,-1.5708,8,2.4,2.8,'pier'],
  [26,-246,-1.4,3,.9,1.3,'wood'],[46,-224,1.6,3,.9,1.3,'wood'],[36,-240,2.6,2.6,.8,1.2,'wood'],[54,-236,.3,3,1,1.3,'wood'],[22,-240,.2,2.4,.7,1.2,'wood'],[44,-246,1.2,2.6,.8,1.2,'wood'],[32,-228,-.6,2.6,.8,1.2,'wood'],
- [-389,-160,.1,7.5,2.4,3.2,'dirt'],[-391,-190,-.1,7.5,2.6,3.2,'dirt'],[-386,-226,.2,7.5,2.8,3.2,'dirt'],[-398,-259,.5,7.5,2.8,3.2,'dirt'],[-528,-172,0,7.5,2.6,3.2,'dirt'],[-530,-204,.1,7.5,2.8,3.2,'dirt'],[-522,-139.2,.54,7.5,2.8,3.2,'dirt'],
+ [-389,-160,.1,7.5,2.4,3.2,'dirt'],[-391,-190,-.1,7.5,2.6,3.2,'dirt'],[-386,-226,.2,7.5,2.8,3.2,'dirt'],[-398,-259,.5,7.5,2.8,3.2,'dirt'],[-525.5,-172,-.12,7.5,2.6,3.2,'dirt'],[-522.5,-201,-.1,7.5,2.8,3.2,'dirt'],[-522,-139.2,.54,7.5,2.8,3.2,'dirt'],
  [-398,283,1.5708,15,4.3,7,'tour'],[-426,283,-1.5708,15,4.3,7,'tour'],[-446,309,-.9,9,2.4,5,'tour'],[-378,257,2.2,9,2.4,5,'tour'],[-430,312,1.5708,5,1.1,5,'tour'],[-394,254,1.5708,5,1.1,5,'tour'],
  [-350,53,0,10,2.4,4.6,'berm'],[-406,53,3.1416,10,2.4,4.6,'berm'],[-224,204,0,10,2.4,4.6,'berm'],
  [150,340,-1.5,15,6,5.5,'sand'],[212,346,-1.57,16,6.4,5.5,'sand'],[330,348,-1.57,16,6.4,5.5,'sand'],[392,346,-1.57,17,7,6,'sand'],[262,262,-1.95,14,5.4,5,'sand'],[348,234,-1.8,14,5.4,5,'sand'],[60,344,-2.4,13,5,5,'sand'],
@@ -273,6 +287,8 @@ export const SPOTS=[
  {n:'Lincoln Park',s:'RC car versus dogs',l:[-22,-4],x:40,z:-226,yaw:.4,k:'park'},
  {n:'The L',s:'Up the ramp at Addison',l:[-76,0],x:-53.4,z:-126,yaw:0,k:'city'},
  {n:'Devil’s Lake',s:'Learn to sail, then cliff dive',l:[0,84],x:-458,z:-140,yaw:0,k:'devil'},
+ {n:'Cascade',s:'Ski, board or sled down to the lake',l:[-16,-6],x:-497,z:-268,yaw:.76,k:'devil'},
+ {n:'Sunburst',s:'The mountain across the water',l:[40,-10],x:-416,z:-269,yaw:-.98,k:'devil'},
  {n:'Chain O’ Lakes',s:'Pontoon boat stunts',l:[-20,-4],x:-14,z:-344,yaw:1.6,k:'chain'},
  {n:'The Dunes',s:'Sand dirt bike',x:240,z:352,yaw:-1.35,k:'dunes'},
  {n:'Thunder Acres',s:'Monster truck stunt track',l:[-32,30],x:-370,z:283,yaw:1.5708,k:'farm'},
