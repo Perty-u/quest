@@ -46,10 +46,21 @@ export function Combat(O){ /* O: scene, S, net, peers (drawn), nameOf, spots, fl
    let vx=dx,vy=dy,vz=dz;if(n>1){const a=(i/n)*6.283,k=G.spread*(i?1:0);vx+=Math.cos(a)*k*(1-Math.abs(dx));vy+=Math.sin(a)*k*.7;vz+=Math.cos(a)*k*(1-Math.abs(dz))}
    if(kind===4)m.lookAt(x+vx,y+vy,z+vz);O.scene.add(m);shots.push({m,kind,G,vx:vx*(G.v+extra),vy:vy*(G.v+extra),vz:vz*(G.v+extra),left:G.range+extra,by})}}
  function send(kind,x,y,z,dx,dy,dz,extra=0){const r=v=>+v.toFixed(2);me.out.push({t:performance.now(),a:[++me.seq,kind,r(x),r(y),r(z),r(dx),r(dy),r(dz),r(extra)]});if(me.out.length>12)me.out.shift()}
- function launch(kind){const G=SHOT[kind]||GUNS[kind],v=O.view(),x=S.x-Math.sin(v.yaw)*1.2,y=S.y+lift(v.mode),z=S.z-Math.cos(v.yaw)*1.2,extra=v.foot?0:Math.min(70,Math.abs(S.speed||0));
+ function solve(kind){const G=SHOT[kind]||GUNS[kind],v=O.view(),x=S.x-Math.sin(v.yaw)*1.2,y=S.y+lift(v.mode),z=S.z-Math.cos(v.yaw)*1.2,extra=v.foot?0:Math.min(70,Math.abs(S.speed||0));
   let dx=-Math.sin(v.yaw),dy=kind===BALLOON?.38:.04,dz=-Math.cos(v.yaw);const f=aim(G.range*1.1);
   if(f){const t=Math.hypot(f.p.x-x,f.p.z-z)/(G.v+extra),px=f.p.x-Math.sin(f.p.a)*f.q.v*t,pz=f.p.z-Math.cos(f.p.a)*f.q.v*t,py=f.p.y+1+(G.g*t*t)/2;dx=px-x;dy=py-y;dz=pz-z}
-  const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l;send(kind,x,y,z,dx,dy,dz,extra);spawn(kind,x,y,z,dx,dy,dz,null,extra);O.sfx(kind)}
+  const l=Math.hypot(dx,dy,dz)||1;return{G,x,y,z,dx:dx/l,dy:dy/l,dz:dz/l,extra,f}}
+ function launch(kind){const{x,y,z,dx,dy,dz,extra}=solve(kind);send(kind,x,y,z,dx,dy,dz,extra);spawn(kind,x,y,z,dx,dy,dz,null,extra);O.sfx(kind)}
+ /* aim aids: beads along the path a shot would take (red once it has someone), and a cross where yours lands */
+ const DOTS=14,dotG=new THREE.SphereGeometry(1,8,6),lineM=c=>new THREE.MeshBasicMaterial({color:c,fog:false,transparent:true,opacity:.85,depthWrite:false}),free=lineM(0xffffff),locked=lineM(0xff3b30);
+ const dots=Array.from({length:DOTS},()=>{const m=new THREE.Mesh(dotG,free);m.visible=false;O.scene.add(m);return m});
+ const cross=new THREE.Group(),crossM=new THREE.MeshBasicMaterial({color:0xffffff,fog:false,depthTest:false,transparent:true});for(const r of[.785,-.785]){const m=new THREE.Mesh(new THREE.BoxGeometry(2,.28,.02),crossM);m.rotation.z=r;m.renderOrder=31;cross.add(m)}cross.visible=false;O.scene.add(cross);let crossT=0;
+ function marker(x,y,z){cross.position.set(x,y,z);crossT=.28;O.sfx('hit')}
+ function guide(dt){const on=canAct(),cam=O.camera,far=p=>p.distanceTo(cam.position)/(cam.parent?cam.parent.scale.x||1:1);
+  if((crossT-=dt)>0){cross.visible=true;cross.quaternion.copy(cam.quaternion);cross.scale.setScalar(Math.max(.5,far(cross.position)/40)*(1+crossT))}else cross.visible=false;
+  if(!on){for(const d of dots)d.visible=false;return}
+  const a=solve(me.gun),v=a.G.v+a.extra,T=Math.min(a.G.range,a.f?Math.hypot(a.f.p.x-a.x,a.f.p.z-a.z):45)/v;let hid=false;
+  dots.forEach((d,i)=>{const t=T*(i+1.5)/(DOTS+1.5),x=a.x+a.dx*v*t,y=a.y+a.dy*v*t-a.G.g*t*t/2,z=a.z+a.dz*v*t;hid=hid||y<O.floor(x,z,y+.6);d.visible=!hid;d.material=a.f?locked:free;d.position.set(x,y,z);d.scale.setScalar(Math.max(.07,Math.min(.5,far(d.position)/260)))})}
  function swap(){if(!canAct())return;let i=me.gun;do i=(i+1)%GUNS.length;while(!me.have[i]||me.ammo[i]<=0);if(i===me.gun){O.toast('Find more blasters in the glowing rings',1.6);return}me.gun=i;me.cool=.25;O.toast(GUNS[i].n,1);O.sfx('swap')}
  function shoot(){const G=GUNS[me.gun];if(me.cool>0||!canAct())return;
   const f=aim(3.6);if(f&&O.view().foot&&Math.abs(f.p.y-S.y)<2.5){bonk();return}
@@ -72,7 +83,7 @@ export function Combat(O){ /* O: scene, S, net, peers (drawn), nameOf, spots, fl
  function fly(dt){const v=O.view();for(let i=shots.length-1;i>=0;i--){const b=shots[i],p=b.m.position,G=b.G,speed=Math.hypot(b.vx,b.vy,b.vz),n=Math.max(1,Math.ceil(speed*dt/.8));let done=false;
    for(let k=0;k<n&&!done;k++){const h=dt/n;b.vy-=G.g*h;p.x+=b.vx*h;p.y+=b.vy*h;p.z+=b.vz*h;b.left-=speed*h;
     if(b.by){const cy=S.y+(v.mode==='foot'?1:1.8);if(me.armed&&!v.busy&&Math.hypot(p.x-S.x,p.y-cy,p.z-S.z)<size(v.mode)+G.r){done=true;if(!G.splash)hurt(G.dmg,b.by)}}
-    else for(const f of foes()){const m=f.q.m;if(Math.hypot(p.x-f.p.x,p.y-f.p.y-(m==='foot'?1:1.8),p.z-f.p.z)<size(m)+G.r){done=true;break}}
+    else for(const f of foes()){const m=f.q.m;if(Math.hypot(p.x-f.p.x,p.y-f.p.y-(m==='foot'?1:1.8),p.z-f.p.z)<size(m)+G.r){done=true;marker(p.x,p.y,p.z);break}}
     if(!done&&(b.left<=0||p.y<O.floor(p.x,p.z,p.y+.6)+.05||p.y<-.4))done=true}
    if(done){if(G.splash){const d=Math.hypot(p.x-S.x,p.y-S.y-1,p.z-S.z);if(b.by&&d<G.splash)hurt(G.dmg*(1-d/G.splash*.7),b.by);burst(p.x,p.y+.4,p.z,G.c,22)}else burst(p.x,p.y,p.z,G.c||0xffffff,b.kind===1?2:5);O.scene.remove(b.m);shots.splice(i,1)}
    else if(shots.length>90){O.scene.remove(b.m);shots.splice(i,1)}}}
@@ -81,7 +92,7 @@ export function Combat(O){ /* O: scene, S, net, peers (drawn), nameOf, spots, fl
   if(me.down>0){me.down-=dt;me.trigger=false;S.speed=0;if(me.down<=0)respawn()}
   if(me.hurt>0)me.hurt-=dt;else me.shield=Math.min(100,me.shield+dt*45);
   if(me.nades<3&&(me.nadeT+=dt)>6){me.nades++;me.nadeT=0}
-  if(me.trigger)shoot();fly(dt);flutter(dt);
+  if(me.trigger)shoot();fly(dt);flutter(dt);guide(dt);
   if(picks)for(const p of picks){p.back=Math.max(0,p.back-dt);p.g.visible=me.armed&&p.back<=0&&Math.hypot(p.x-S.x,p.z-S.z)<320;if(!p.g.visible)continue;p.m.rotation.y=t*1.7;p.m.position.y=1.9+Math.sin(t*2.4+p.x)*.2;
     if(canAct()&&Math.hypot(S.x-p.x,S.z-p.z)<3.4&&Math.abs(S.y-p.y)<9){p.back=25;me.have[p.i]=true;me.ammo[p.i]=GUNS[p.i].ammo;me.gun=p.i;me.nades=3;O.toast('Picked up: '+GUNS[p.i].n,1.6);O.sfx('pick')}}
   hold('me',me.armed&&me.down<=0&&!v.busy&&!O.hideGun(),me.gun,S.x,S.y+lift(v.mode),S.z,v.yaw,!v.foot);
@@ -89,7 +100,8 @@ export function Combat(O){ /* O: scene, S, net, peers (drawn), nameOf, spots, fl
   for(const[k,h]of held)if(!here.has(k)){O.scene.remove(h.m);held.delete(k)}
   const f=canAct()?aim(GUNS[me.gun].range*1.1):null;mark.visible=!!f;if(f){const d=Math.hypot(f.p.x-S.x,f.p.z-S.z),cam=O.camera;mark.position.set(f.p.x,f.p.y+1.2,f.p.z);mark.quaternion.copy(cam.quaternion);mark.rotateZ(t*2);mark.scale.setScalar(Math.max(1.4,d/28))}}
  const scores=()=>{const rows=[{n:'You',k:me.k,d:me.d}];for(const[id,q]of O.net.peers)if(!q.gone&&(q.w>0||q.k>0||q.d>0)&&num(q.kl,1e5)&&num(q.d,1e6))rows.push({n:O.nameOf(id),k:q.kl,d:q.d});return rows.sort((a,b)=>b.k-a.k||a.d-b.d).slice(0,6)};
- return{me,GUNS,step,swap,toss,bonk,arm,toggle:()=>arm(!me.armed),
+ const nearest=()=>{let best=null,d=1e9;for(const f of foes()){const l=Math.hypot(f.p.x-S.x,f.p.z-S.z);if(l<d){d=l;best=f}}return best&&{x:best.p.x,y:best.p.y+1.2,z:best.p.z,d,name:O.nameOf(best.id)}};
+ return{nearest,me,GUNS,step,swap,toss,bonk,arm,toggle:()=>arm(!me.armed),
   fire(down){me.trigger=!!down&&me.armed;if(me.trigger)shoot()},
   get armed(){return me.armed},get down(){return me.down>0},
   state:()=>({w:me.armed?me.gun+1:0,kl:me.k,d:me.d,kb:me.kb,s:me.out.map(s=>s.a)}),
@@ -104,13 +116,14 @@ export function CombatUI(C,o){ /* o: net, key(), free() */
 #fightRow{display:flex;gap:8px;align-items:flex-end}#swapW,#nadeB{width:62px;height:62px;border-radius:50%;font-size:12px;line-height:1.1;background:#3f7f9c}#nadeB{background:#e5574a}#fireB{width:84px;height:84px;border-radius:50%;font-size:18px;background:#d8432b}#fireB:active,#swapW:active,#nadeB:active{filter:brightness(1.15);transform:translateY(2px)}
 #fhud{position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(232px + env(safe-area-inset-top));width:156px;background:rgba(251,240,217,.9);border:2px solid var(--ink);border-radius:12px;padding:6px 9px;font-weight:800;font-size:12px;color:var(--ink);pointer-events:none;z-index:5}
 #fhud b{display:block;font-size:13px}#fhud .sh{height:8px;background:#e6d3ad;border-radius:5px;margin:3px 0;overflow:hidden}#fhud .sh u{display:block;height:100%;background:#35c4ff}#fhud table{width:100%;border-collapse:collapse;margin-top:3px}#fhud td{padding:0}#fhud td+td{text-align:right;width:26px}
+#fptr{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5;font-weight:800;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000}#fptr i{position:absolute;left:-14px;top:-16px;width:28px;text-align:center;font-style:normal;font-size:26px;color:#ff5a4a}#fptr span{position:absolute;left:-60px;width:120px;text-align:center;top:12px;font-size:12px;white-space:nowrap}
 #fhit{position:fixed;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 90px 30px rgba(216,67,43,.75);opacity:0}
 @media (max-height:480px){#fight{bottom:calc(104px + env(safe-area-inset-bottom))}#fireB{width:70px;height:70px}#swapW,#nadeB{width:52px;height:52px}#fight{flex-direction:column}#fhud{top:64px;left:132px;width:150px;font-size:11px}}
 @media (orientation:portrait){body.armed #toast,body.armed #derby:not(.leave){bottom:calc(372px + env(safe-area-inset-bottom))!important}}
-body:has(#gs-over:not([hidden])) :is(#fight,#fhud,#fhit),body:has(#map:not([hidden])) :is(#fight,#fhud,#fhit){display:none!important}`;
+body:has(#gs-over:not([hidden])) :is(#fight,#fhud,#fhit,#fptr),body:has(#map:not([hidden])) :is(#fight,#fhud,#fhit,#fptr){display:none!important}`;
  document.head.appendChild(css);
  const el=(tag,id,html,into=document.body)=>{const e=document.createElement(tag);e.id=id;if(html)e.innerHTML=html;if(tag==='button')e.type='button';into.appendChild(e);return e};
- const box=el('div','fight'),arm=el('button','armB','Arm',box),row=el('div','fightRow','',box),nade=el('button','nadeB','',row),sw=el('button','swapW','Switch<br>weapon',row),fire=el('button','fireB','Fire',row),hud=el('div','fhud'),hit=el('div','fhit');
+ const box=el('div','fight'),ptr=el('div','fptr','<i>\u25B2</i><span></span>'),P3=new THREE.Vector3(),arm=el('button','armB','Arm',box),row=el('div','fightRow','',box),nade=el('button','nadeB','',row),sw=el('button','swapW','Switch<br>weapon',row),fire=el('button','fireB','Fire',row),hud=el('div','fhud'),hit=el('div','fhit');
  const press=(b,fn)=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();o.wake();fn(e)});
  press(arm,()=>C.toggle());press(sw,()=>C.swap());press(nade,()=>C.toss());
  /* hold to keep firing; drag from the button to turn while you do */
@@ -118,8 +131,11 @@ body:has(#gs-over:not([hidden])) :is(#fight,#fhud,#fhit),body:has(#map:not([hidd
  fire.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){o.turn((e.clientX-drag.x)*.008);drag.x=e.clientX}});
  for(const n of['pointerup','pointercancel','lostpointercapture'])fire.addEventListener(n,()=>{drag=null;C.fire(false)});
  let last='',lastN='';const set=(e,h)=>{if(e.hidden===h)return;e.hidden=h};
- box.hidden=hud.hidden=true;
- return{step(){const on=o.net.on&&!o.busy(),a=on&&C.armed;document.body.classList.toggle('armed',a);set(box,!on);set(row,!a);hit.style.opacity=a?Math.min(1,C.me.flash*3+(C.me.shield<35?.45:0)):0;
+ box.hidden=hud.hidden=ptr.hidden=true;
+ function point(a){const f=a&&C.nearest();if(!f)return set(ptr,true);const cam=o.camera;P3.set(f.x,f.y,f.z).applyMatrix4(cam.matrixWorldInverse);const behind=P3.z>0;P3.applyMatrix4(cam.projectionMatrix);let x=behind?-P3.x:P3.x,y=behind?-P3.y:P3.y;
+  if(!behind&&Math.abs(x)<.92&&Math.abs(y)<.92)return set(ptr,true);const k=1/Math.max(Math.abs(x),Math.abs(y),1e-4);x*=k;y*=k;if(behind&&Math.abs(y)<.3)y=-.6;
+  const W=innerWidth,H=innerHeight,px=Math.max(34,Math.min(W-34,(x+1)/2*W)),py=Math.max(110,Math.min(H-150,(1-y)/2*H));set(ptr,false);ptr.style.transform=`translate(${px}px,${py}px)`;ptr.firstChild.style.transform=`rotate(${Math.atan2(x*W,y*H)}rad)`;ptr.lastChild.textContent=`${f.name} ${Math.round(f.d)} m`}
+ return{step(){const on=o.net.on&&!o.busy(),a=on&&C.armed;document.body.classList.toggle('armed',a);set(box,!on);set(row,!a);point(a);hit.style.opacity=a?Math.min(1,C.me.flash*3+(C.me.shield<35?.45:0)):0;
   const label=C.armed?'Put it away':'Arm yourself';if(arm.textContent!==label){arm.textContent=label;arm.className=C.armed?'on':''}
   const n='Water<br>balloon '+C.me.nades;if(n!==lastN){lastN=n;nade.innerHTML=n}
   const rows=o.net.on?C.scores():[],show=on&&(a||rows.length>1);set(hud,!show);if(!show)return;const g=C.GUNS[C.me.gun],am=C.me.ammo[C.me.gun];

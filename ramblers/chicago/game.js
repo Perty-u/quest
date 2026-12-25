@@ -760,12 +760,12 @@ const NET=Multi('perty-u/quest/ramblers/chicago/1',()=>({m:S.mini==='eclipse'?'f
 const PEERS=Peers(scene);let mpAt=0;
 /* ---- tag with cartoon blasters, for those who arm themselves ---- */
 const fightBusy=()=>!!(S.derby||MAP.open||S.mini&&S.mini!=='fly');
-function fsfx(k){if(k===0){hiss(.12,.2,900,300,1.2);note(520,.09,.07,'sine',0,210)}else if(k===1)hiss(.09,.1,2600,1500,1.5);else if(k===2){hiss(.18,.3,1800,400,.7);note(660,.1,.08,'square',0,990)}else if(k===3){hiss(.25,.3,400,120);note(160,.22,.16,'sine',0,70)}else if(k===4){note(1500,.22,.09,'sawtooth',0,180)}else if(k===8){note(300,.2,.1,'sine',0,620)}else if(k===9){note(190,.1,.18,'triangle',0,90);hiss(.08,.2,500,200)}
+function fsfx(k){if(k==='hit'){note(1320,.05,.12,'square');note(1760,.07,.09,'square',.04)}else if(k===0){hiss(.12,.2,900,300,1.2);note(520,.09,.07,'sine',0,210)}else if(k===1)hiss(.09,.1,2600,1500,1.5);else if(k===2){hiss(.18,.3,1800,400,.7);note(660,.1,.08,'square',0,990)}else if(k===3){hiss(.25,.3,400,120);note(160,.22,.16,'sine',0,70)}else if(k===4){note(1500,.22,.09,'sawtooth',0,180)}else if(k===8){note(300,.2,.1,'sine',0,620)}else if(k===9){note(190,.1,.18,'triangle',0,90);hiss(.08,.2,500,200)}
  else if(k==='ouch')note(240,.1,.1,'triangle',0,150);else if(k==='out'){note(392,.14,.12);note(294,.16,.12,'triangle',.13);note(196,.3,.12,'triangle',.28)}else if(k==='score'){note(784,.1,.12);note(1047,.22,.12,'triangle',.09)}else if(k==='pick'){note(523,.08,.1);note(659,.08,.1,'triangle',.07);note(880,.16,.1,'triangle',.14)}else sfx.swap()}
 const COMBAT=Combat({scene,camera,S,net:{get on(){return NET.on},get id(){return NET.id},get peers(){return NET.peers}},peers:PEERS.all,nameOf,spots:L.SPOTS.filter(s=>!s.boat),floor:(x,z,y)=>floorAt(x,z,y),
  view:()=>{const foot=S.mode==='foot'&&!S.mini;return{yaw:foot&&!XR.on?camYaw:S.yaw,mode:S.mini==='fly'?'plane_'+PLANES.kind:S.mode,foot,fly:S.mini==='fly'||FLYING()==='heli',busy:fightBusy()}},
  hideGun:()=>!!S.fpv,toast:(t,d)=>toast(t,d),sfx:fsfx,respawn:s=>travel(s)});
-const FUI=CombatUI(COMBAT,{net:NET,busy:fightBusy,wake:()=>wake(),turn:d=>{camYaw-=d;S.stick=undefined;look0=S.t}});
+const FUI=CombatUI(COMBAT,{camera,net:NET,busy:fightBusy,wake:()=>wake(),turn:d=>{camYaw-=d;S.stick=undefined;look0=S.t}});
 const fightFire=on=>{if(on&&S.mode==='foot'&&!S.mini&&!XR.on&&Math.abs(S.speed||0)<1)S.yaw=camYaw;COMBAT.fire(on)};
 addEventListener('keydown',e=>{if(e.repeat||!NET.on)return;if(e.code==='KeyG')COMBAT.toggle();else if(!COMBAT.armed)return;else if(e.code==='KeyF')fightFire(true);else if(e.code==='KeyQ')COMBAT.swap();else if(e.code==='KeyB')COMBAT.toss();else if(e.code==='KeyR')COMBAT.bonk()});
 addEventListener('keyup',e=>{if(e.code==='KeyF')COMBAT.fire(false)});
