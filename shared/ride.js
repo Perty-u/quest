@@ -27,7 +27,7 @@ window.RideMap=(m,s={})=>{
  else if(m==='ferry'){l.trigger=r.trigger='Full steam, dock'}
  if(s.air&&!s.glide&&!s.climb)r.lower='Trick';
  let tip=(TIPS[key]||[''])[0];
- if(s.craft){l.upper='Change craft';tip='Y: change craft. Next: '+s.craft}
+ if(s.craft){const w=m==='sled'||m==='ski'?'ride':'craft';l.upper='Change '+w;tip='Y: change '+w+'. Next: '+s.craft}
  if(s.fly){l.upper=s.fpv?'Outside view':'First person';tip=s.fpv?'Y: back outside. Turn your head to look round':'Y: first person, seen from the seat';r.stick=s.fpv?'Turn view':r.stick}
  Object.assign(l,s.left);Object.assign(r,s.right);return{title,tip,left:l,right:r}};
 

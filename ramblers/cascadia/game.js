@@ -39,8 +39,8 @@ function palette(x,z,k,S){const w=weights(x,z);let t=0;for(const n in w)t+=w[n];
 const player=new THREE.Group(),pivot=new THREE.Group(),holder=new THREE.Group();scene.add(player);player.add(pivot);pivot.add(holder);
 let me=null,skinI=0;const SK=['peter','nana','salt','squatch','astro'],bodies={};
 function wear(k){if(me)holder.remove(me.g);me=bodies[k]=bodies[k]||new Rider(k,true);holder.add(me.g);S.skin=k}
-const rides={};for(const[k,s]of[['ebike',1.12],['skate',1.2],['solar',1],['sled',1.12],['rc',1.25],['kiteboard',1.12],['foil',1.12],['jetski',1.12],['swan',1.1]]){const d=R0[k]();const r=new Rig(d.g,d.bones,{hull:.016,ghost});r.anim=d.anim;r.group.scale.setScalar(s);r.group.visible=false;holder.add(r.group);rides[k]=r}
-const RIDE_OF={jetski:'jetski',ebike:'ebike',skate:'skate',solar:'solar',sled:'sled',rc:'rc',kite:'kiteboard',wing:'foil',swan:'swan',foot:null};
+const rides={};for(const[k,s]of[['ebike',1.12],['skate',1.2],['solar',1],['sled',1.12],['ski',1.12],['rc',1.25],['kiteboard',1.12],['foil',1.12],['jetski',1.12],['swan',1.1]]){const d=R0[k]();const r=new Rig(d.g,d.bones,{hull:.016,ghost});r.anim=d.anim;r.group.scale.setScalar(s);r.group.visible=false;holder.add(r.group);rides[k]=r}
+const RIDE_OF={jetski:'jetski',ebike:'ebike',skate:'skate',solar:'solar',sled:'sled',ski:'ski',rc:'rc',kite:'kiteboard',wing:'foil',swan:'swan',foot:null};
 const kite=new Rig(kiteGeo(),1,{hull:.03});kite.set(0,0,0,0);scene.add(kite.group);
 const wing=new Rig(wingGeo(),1,{hull:.02});wing.set(0,0,0,0);wing.group.scale.setScalar(1.05);holder.add(wing.group);
 const canopy=new Rig(canopyGeo(),1,{hull:.03});canopy.set(0,0,0,0);canopy.group.position.set(0,1.56,.05);holder.add(canopy.group);
@@ -63,6 +63,7 @@ const M={
  skate:{v:12.5,b:18,a:9,t:3.4,h:.5,l:99,j:8.2,g:21,k:4},
  solar:{v:33,b:52,a:11,t:1.9,h:.12,l:.95,j:9,g:22,k:17},
  sled:{v:26,b:38,a:14,t:2.5,h:.40,l:2.3,j:11,g:19,k:7},
+ ski:{v:8,b:11,a:6,t:2.8,h:.8,l:1.9,j:11,g:19,k:5.5},
  rc:{v:16.5,b:25,a:17,t:3.6,h:.3,l:1.4,j:8.6,g:20,k:6},
  kite:{v:19,b:27,a:7,t:2.5,h:0,l:0,j:12.6,g:10.5,k:6},
  wing:{v:19,b:28,a:7,t:2.5,h:0,l:0,j:11,g:12,k:6},
@@ -70,25 +71,28 @@ const M={
  swan:{v:9,b:15,a:5,t:1.9,h:0,l:0,j:7,g:18,k:7},
  foot:{v:7.5,b:12.5,a:30,t:12,h:0,l:1.7,j:8.4,g:22,k:30},
 };
-const NAME={jetski:'Jet ski',ebike:'City e-bike',skate:'Skateboard',solar:'Solar car',sled:'Snowmobile',rc:'RC buggy',kite:'Kiteboard',wing:'Wing foil',swan:'Swan boat',foot:'On foot'};
+const NAME={jetski:'Jet ski',ebike:'City e-bike',skate:'Skateboard',solar:'Solar car',sled:'Snowmobile',ski:'Skis',rc:'RC buggy',kite:'Kiteboard',wing:'Wing foil',swan:'Swan boat',foot:'On foot'};
 const segNear=(x,z)=>{let best=99,dx=1,dz=0,st=0,br=null,bi=0;for(const r of L.ROADS){const p=r.p;if(r.bb===undefined){r.bb=[1e9,-1e9,1e9,-1e9];for(const q of p){r.bb[0]=Math.min(r.bb[0],q[0]);r.bb[1]=Math.max(r.bb[1],q[0]);r.bb[2]=Math.min(r.bb[2],q[1]);r.bb[3]=Math.max(r.bb[3],q[1])}}if(x<r.bb[0]-12||x>r.bb[1]+12||z<r.bb[2]-12||z>r.bb[3]+12)continue;for(let i=1;i<p.length;i++){const d=L.segD(x,z,p[i-1],p[i]);if(d<best){best=d;br=r;bi=i;const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);dx=(p[i][0]-p[i-1][0])/l;dz=(p[i][1]-p[i-1][1])/l;st=r.st||0}}}return{d:best,dx,dz,st,r:br,i:bi}};
 const deckHere=()=>{for(const d of L.DECKS){const[u,v]=L.deckU(d,S.x,S.z);if(u>0&&u<d.L&&Math.abs(v)<d.hw&&S.y>d.y(u)-(d.k==='burn'?.6:2.4)&&d.y(u)>ground(S.x,S.z)+.6)return d}return null};
 /* the ground decides what you ride */
-function pick(x,z,y){const dk=deckHere();if(dk)return dk.k==='plain'||dk.k==='truss'?'solar':S.mode==='solar'?'solar':'ebike';
+/* the ground still says snowmobile; you choose whether that means skis */
+function pick(x,z,y){const r=pick0(x,z,y);return r==='sled'&&S.snow==='ski'?'ski':r}
+function pick0(x,z,y){const dk=deckHere();if(dk)return dk.k==='plain'||dk.k==='truss'?'solar':S.mode==='solar'?'solar':'ebike';
  const w=waterY(x,z);if(w!==null&&y<w+(w===0&&surf.live()?W.waveNow(x,z,S.t):0)+(WATER(S.mode)?4:1.2)){if(w>0)return Math.abs(w-11)<.6?'swan':'foot';if(x<-366&&!(z<-205&&x>-385)||x<-330&&z>-200)return S.wc||'wing';if(Math.abs(x+165)<30&&z>-218)return'swan';return S.wc||'kite'}
  if(W.topAt(x,z)&&W.kindAt(x,z)!==1)return'foot';if(L.inSkate(x,z,-.2))return'skate';if(L.inDog(x,z,S.mode==='rc'?7:-1)||S.mode==='rc'&&L.RCP.D(x,z)<1)return'rc';
  const near=S.mode==='foot'?2.5:0;for(const p of L.POOLS)if(Math.hypot(x-p.x,z-p.z)<p.r+5+near)return'foot';if(Math.hypot(x-L.BOWL.x,z-L.BOWL.z)<(y>20?40:28)+near||Math.abs(x-L.BOWL.x)<11&&z>-180&&z<-140)return'foot';
  const rd=segNear(x,z),city=L.inCity(x,z,1),al=Math.abs(-Math.sin(S.yaw)*rd.dx-Math.cos(S.yaw)*rd.dz);if(!city&&!rd.st&&(S.mode==='solar'?rd.d<9:rd.d<3.6&&al>.72))return'solar';if(S.mode==='solar'&&rd.d<5&&S.speed>9)return'solar';if(city)return'ebike';
  for(const s of L.SPIRES)if(Math.hypot(x-s[0],z-s[1])<s[2]+7+near)return'foot';if(x>248&&x<330&&z>232&&z<372&&L.lineD(x,z,L.CROOK)<24+near)return'foot';if(Math.hypot(x-L.BEACON.x,z-L.BEACON.z)<L.BEACON.r+5+near)return'foot';if(x<-383)return'foot';if(Math.abs(x-47)<13+near&&Math.abs(z+184)<11)return'foot';
- if(z>-194&&z<-150&&x>56&&x<232&&y>9)return'foot';{const hd=Math.hypot(x-L.HOOD.x,z-L.HOOD.z);if(W.kindAt(x,z)===1||hd<120&&y>58||hd<18)return'sled'}if(S.mode==='sled'&&Math.hypot(x-L.HOOD.x,z-L.HOOD.z)<150&&W.kindAt(x+3,z)===1)return'sled';if(W.slopeAt(x,z)>1.7)return'foot';return'ebike'}
+ if(z>-194&&z<-150&&x>56&&x<232&&y>9)return'foot';{const hd=Math.hypot(x-L.HOOD.x,z-L.HOOD.z);if(W.kindAt(x,z)===1||hd<120&&y>58||hd<18)return'sled'}if(SNOW(S.mode)&&Math.hypot(x-L.HOOD.x,z-L.HOOD.z)<150&&W.kindAt(x+3,z)===1)return'sled';if(W.slopeAt(x,z)>1.7)return'foot';return'ebike'}
 /* open water: change craft whenever you like */
-const CRAFTS=['kite','wing','jetski'],nextCraft=()=>CRAFTS.includes(S.mode)&&!S.air?NAME[CRAFTS[(CRAFTS.indexOf(S.mode)+1)%3]]:'';
-function swapCraft(){if(!nextCraft())return false;S.wc=CRAFTS[(CRAFTS.indexOf(S.mode)+1)%3];S.fy=undefined;S.loop=0;setMode(S.wc);return true}
+const CRAFTS=['kite','wing','jetski'],SNOW=m=>m==='sled'||m==='ski',nextCraft=()=>SNOW(S.mode)?S.climb||S.glide?'':S.mode==='sled'?'Skis':'Snowmobile':CRAFTS.includes(S.mode)&&!S.air?NAME[CRAFTS[(CRAFTS.indexOf(S.mode)+1)%3]]:'';
+function swapSnow(){S.snow=S.mode==='sled'?'ski':'sled';const v=S.speed,a=S.air,vy=S.vy;setMode(S.snow);S.speed=v;S.air=a;S.vy=vy;if(S.snow==='ski'&&!S.skied){S.skied=1;toast('Point them downhill. Boost to tuck',2)}return true}
+function swapCraft(){if(!nextCraft())return false;if(SNOW(S.mode))return swapSnow();S.wc=CRAFTS[(CRAFTS.indexOf(S.mode)+1)%3];S.fy=undefined;S.loop=0;setMode(S.wc);return true}
 function setMode(m,quiet){if(S.mode===m&&!quiet)return;const old=S.mode;S.mode=m;S.trick=null;S.turn=0;if(!WATER(m)||!WATER(old))trail.length=0;for(const k in rides)rides[k].group.visible=RIDE_OF[m]===k;S.pop=.28;wing.group.visible=m==='wing';kite.group.visible=m==='kite';barG.visible=m==='kite';for(const l of lines)l.visible=m==='kite';canopy.group.visible=false;
  me.g.visible=m!=='solar';const rc=m==='rc';if(rc&&me.g.parent!==pilot){holder.remove(me.g);pilot.add(me.g);const a=S.yaw,qx=S.x+Math.sin(a)*1+Math.cos(a)*7,qz=S.z+Math.cos(a)*1-Math.sin(a)*7;pilot.position.set(qx,floorAt(qx,qz,S.y+1),qz);F.chaseReset()}else if(!rc&&me.g.parent!==holder){pilot.remove(me.g);holder.add(me.g)}pilot.visible=rc;
  if(m==='skate'&&S.skin!==SK[skinI])wear(SK[skinI]);if(m!=='skate'&&S.skin!=='peter')wear('peter');me.g.visible=m!=='solar';
  if(rc!==(me.g.parent===pilot)){me.g.parent.remove(me.g);(rc?pilot:holder).add(me.g)}
- F.pup.hide=m==='sled'||m==='jetski'||m==='kite'||m==='wing'||m==='solar'||m==='swan';F.pup.seat=null;F.pup.stay=m==='skate'?[-79,-72.4]:null;
+ F.pup.hide=SNOW(m)||m==='jetski'||m==='kite'||m==='wing'||m==='solar'||m==='swan';F.pup.seat=null;F.pup.stay=m==='skate'?[-79,-72.4]:null;
  if(!quiet){toast(NAME[m],1.2);sfx.swap();burst(9,S.x,S.y+.5,S.z,{s:.22,v:4.4,c:0xfff6e0,l:.4})}hudT=0;vrDirty=true}
 /* ================= tricks ================= */
 const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],CK=[.62,.74,.26],CB=[.84,.32,-.44],DB=[.55,.8,.24],RO=[.5,.5,-.7],MI=[.9,.3,.3];
@@ -98,6 +102,7 @@ const T={
  skate:{up:[['Kickflip',120,Y,0,.42,'flip'],['Heelflip',130,Y,0,.42,'heel']],down:[['Pop shuvit',110,Y,0,.42,'shuv'],['Tre flip',260,Y,0,.55,'tre']],side:[['Frontside 360',180,Y,1,.55],['Backside 540',300,Y,1.5,.68],['McTwist',420,CK,1.5,.78]],any:[['Method grab',150,Y,0,.55,'method'],['Indy grab',130,Y,0,.5,'indy'],['Christ air',240,Y,0,.62,'christ'],['Benihana',210,Y,0,.55,'beni'],['Kickflip Indy',320,Y,0,.62,'kindy']]},
  solar:{up:[['Sun salutation',260,X,-1,.8]],down:[['Solar flare',260,X,1,.8]],side:[['Barrel roll',240,Z,1,.72],['Flat spin',180,Y,1,.68]],any:[['Corked eclipse',380,CB,1,.85]]},
  sled:{up:[['Front flip',220,X,-1,.72]],down:[['Backflip',200,X,1,.7]],side:[['Three-sixty',170,Y,1,.62],['Whip',150,Z,.0,.6,'whip']],any:[['Superman seat grab',300,Y,0,.7,'super'],['Heel clicker',220,Y,0,.6,'heel'],['Corked flip',340,CB,1,.8],['Hart attack',360,Y,0,.72,'hart']]},
+ ski:{up:[['Front flip',200,X,-1,.68]],down:[['Backflip',190,X,1,.66],['Double backflip',420,X,2,1.0]],side:[['Three-sixty',150,Y,1,.55],['Seven-twenty',330,Y,2,.88]],any:[['Daffy',160,Y,0,.7,'daffy'],['Spread eagle',150,Y,0,.65,'eagle'],['Mute grab',170,Y,0,.65,'mute'],['Corked seven',420,CB,2,.98],['Backscratcher',150,Y,0,.6,'scratch']]},
  rc:{up:[['Front flip',120,X,-1,.46]],down:[['Backflip',110,X,1,.46]],side:[['Barrel roll',130,Z,1,.44],['Flat spin',100,Y,1,.42]],any:[['Double cork',320,DB,2,.72],['Corked flip',190,CB,1,.52]]},
  jetski:{up:[['Submarine',200,X,-1,.8]],down:[['Backflip',190,X,1,.78]],side:[['Barrel roll',180,Z,1,.72],['Spin cycle',150,Y,1,.66]],any:[['Can-can',160,Y,0,.6,'method'],['No hander',130,Y,0,.55,'indy'],['Deep dish',330,DB,1,.9]]},
  kite:{up:[['Front roll',170,Z,-1,.95],['Double front roll',320,Z,-2,1.35]],down:[['Back roll',160,Z,1,.95],['Double back roll',310,Z,2,1.35]],side:[['Raley',220,X,.0,.95,'raley'],['S-bend',290,Y,1,1.05,'raley']],any:[['Board off',300,Y,0,1.1,'boardoff'],['Dark slide',240,Y,0,1,'dark'],['Tail grab',150,Y,0,.8,'indy'],['One foot',180,Y,0,.8,'onefoot'],['KGB',420,DB,2,1.3]]},
@@ -115,7 +120,7 @@ function payout(base){if(!S.combo.length)return;const n=S.combo.length,p=Math.ro
 function launch(vy){S.air=true;S.vy=vy;S.airT=0;S.high=0;S.y+=.05;S.grind=null;S.pumped=0;S.loop=0;S.tk=0}
 function land(hard){const k=S.trick;S.trick=null;S.queue=0;S.vert=null;if(k){if(k.t/k.dur>.72)endTrick(k);else{S.speed*=.6;toast('Sketchy',.9);sfx.thud();burst(8,S.x,S.y+.4,S.z,{s:.4,c:dustC()})}}
  if(!S.combo.length&&S.airT>1.7)S.combo.push([S.airT>2.8?'Huge air':'Big air',Math.round(S.airT*60)]);if(S.airT>.5)ev('air',{t:S.airT,h:S.high,mode:S.mode});payout()}
-const dustC=()=>WATER(S.mode)||S.swim?0xf6fbf8:S.mode==='sled'?0xffffff:[0xcfc79a,0xffffff,0xe9d3a2,0xc7b8a8,0xd8d0c4,0x7a5238,0xc7b080][W.kindAt(S.x,S.z)]||0xd8c9a8;
+const dustC=()=>WATER(S.mode)||S.swim?0xf6fbf8:SNOW(S.mode)?0xffffff:[0xcfc79a,0xffffff,0xe9d3a2,0xc7b8a8,0xd8d0c4,0x7a5238,0xc7b080][W.kindAt(S.x,S.z)]||0xd8c9a8;
 /* ================= input ================= */
 const input={x:0,y:0,boost:false},keys={};let joy=null,look=null,camYaw=S.yaw,camPitch=.40,boostHeld=false;
 const kx=()=>(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),ky=()=>(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
@@ -189,6 +194,9 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
   const steep=Math.hypot(sF,sL),out=W.skD(S.x,S.z)<0,flat=out?1:1-sm(.25,.9,steep);if(out)S.speed+=cfg.h*cfg.g*sF*cs*dt*.8;S.yaw+=clamp(dh,-cfg.t*dt,cfg.t*dt)*(mag>.12?1:0)*(1-.55*sm(.8,2.2,steep));S.speed-=cfg.h*cfg.g*sF*cs*dt;S.yaw+=clamp(cfg.h*cfg.g*sL*cs/Math.max(4,Math.abs(S.speed)),-3,3)*dt;
   const push=mag>.12?top:0;if(S.speed<push&&flat>.3)S.speed+=cfg.a*flat*dt*(S.boosting?1.5:1);if(S.speed>push+.5)S.speed-=(S.speed-push)*(mag>.12?.10:.7)*flat*dt;if(S.boosting&&S.speed>0&&steep>.3)S.speed+=6*dt;S.speed=Math.min(S.speed,21);
   if(S.speed<-.4||S.speed<.6&&sF>.6){S.speed=Math.abs(S.speed)+.7;S.yaw=wrap(S.yaw+Math.PI);S.stick=undefined;S.fakie=!S.fakie}}
+ else if(S.mode==='ski'){/* gravity does the work. Turning scrubs speed, Boost is a tuck, pulling back is a snowplough */
+  const tuck=S.boosting,r_=clamp(dh*3,-cfg.t,cfg.t)*(tuck?.55:1)*Math.min(1,.4+S.speed/8);S.turn=lerp(S.turn,mag>.12?r_:0,Math.min(1,dt*6));S.yaw+=S.turn*dt;S.speed-=11.5*sF*cs*dt;S.speed-=S.speed*((tuck?.10:.20)+Math.abs(S.turn)*.13)*dt;const want=mag>.12?(tuck?cfg.b:cfg.v):0;if(S.speed<want&&sF<.5)S.speed+=cfg.a*dt;if(mag>.12&&Math.abs(dh)>2)S.speed-=S.speed*1.8*dt;if(mag<=.12&&Math.abs(sF)<.12)S.speed-=S.speed*.5*dt;if(sF>.45&&S.speed<1&&mag>.12)S.speed=1.6;S.speed=clamp(S.speed,0,54);S.bank=lerp(S.bank,clamp(S.turn*.26*Math.min(1,S.speed/10),-.75,.75),Math.min(1,dt*8));
+  if(S.speed>7&&Math.random()<dt*(10+Math.abs(S.turn)*30))puff(S.x+fx*.3,S.y+.1,S.z+fz*.3,{s:.26+Math.abs(S.turn)*.09,v:1.6,up:1.6,c:0xffffff,l:.6,vx:rx*S.turn*2.6,vz:rz*S.turn*2.6})}
  else if(foot){S.yaw+=clamp(dh,-cfg.t*dt,cfg.t*dt);S.speed=lerp(S.speed,mag*top*(sF>.6?.7:1),Math.min(1,dt*8))}
  else{const lim=cfg.t*(S.mode==='solar'?lerp(1.2,.62,sm(8,48,S.speed)):1);if(mag>.12){const r=clamp(dh*3.4,-lim,lim)*Math.min(1,.35+S.speed/7);S.turn=lerp(S.turn,r,Math.min(1,dt*7));S.yaw+=S.turn*dt}else S.turn=lerp(S.turn,0,dt*8);
   const want=mag*top*(Math.abs(dh)>2.1&&S.speed>6?.35:1);if(S.speed<want)S.speed+=Math.min(want-S.speed,cfg.a*(S.boosting?1.6:1)*dt);else S.speed-=(S.speed-want)*dt*(mag>.12?.55:1.3);S.speed-=cfg.h*cfg.g*sF*cs*dt;if(S.speed<0)S.speed=mag>.1?1.2:0;S.bank=lerp(S.bank,clamp(S.turn*(S.mode==='solar'?-.05:S.mode==='rc'?-.06:.20)*Math.min(1,S.speed/9),-.6,.6),Math.min(1,dt*8))}
@@ -210,7 +218,7 @@ function step(dt){S.t+=dt;S.cool-=dt;const cfg=M[S.mode];let ix=input.x+kx(),iy=
  if(unjam(dt,mag,head,px,pz,run,hit))return;
  S.vg=vg>0?vg:lerp(S.vg,vg,.5);S.psF=sF;S.y=h;if(foot)S.ph+=S.speed*dt*1.05;S.roll+=S.speed*dt;S.crank+=S.speed*dt*.55;
  if(roll)railCheck(px,pz);
- if(S.speed>(S.mode==='sled'?5:9)&&S.mode!=='foot'&&!roll){const k=W.kindAt(S.x,S.z);if(S.mode==='sled'||k===2||k===5||(S.mode!=='solar'&&k===0&&Math.random()<.3))if(Math.random()<dt*(S.mode==='sled'?34:16))puff(S.x-fx*1,S.y+.15,S.z-fz*1,{s:S.mode==='sled'?.34:.24,v:2.2,c:dustC(),l:.5,vx:-fx*S.speed*.2,vz:-fz*S.speed*.2})}
+ if(S.speed>(S.mode==='sled'?5:9)&&S.mode!=='foot'&&S.mode!=='ski'&&!roll){const k=W.kindAt(S.x,S.z);if(S.mode==='sled'||k===2||k===5||(S.mode!=='solar'&&k===0&&Math.random()<.3))if(Math.random()<dt*(S.mode==='sled'?34:16))puff(S.x-fx*1,S.y+.15,S.z-fz*1,{s:S.mode==='sled'?.34:.24,v:2.2,c:dustC(),l:.5,vx:-fx*S.speed*.2,vz:-fz*S.speed*.2})}
  auto()}
 /* pushing but not moving? hop the ledge, climb the bank, slide round the wall, or as a last resort go back a few metres */
 const crumbs=[];
@@ -283,7 +291,7 @@ const STAMPS=[
 ];
 const has=id=>save.st[id];function stamp(id){if(save.st[id])return;save.st[id]=1;store();const s=STAMPS.find(q=>q.id===id);score(1000);const n=Object.keys(save.st).length;$('stampT').textContent=s.t;$('stampN').textContent=`Stamp ${n} of ${STAMPS.length}`;$('stamp').className='on';clearTimeout(stamp.t);stamp.t=setTimeout(()=>$('stamp').className='',3600);if(XR.on)banner('Stamp earned',s.t);sfx.fan();pin=null;hudT=0}
 const crossed=new Set();let whaleT=0;
-function ev(k,d){if(k==='combo'){if(d.names.includes('Megaloop'))stamp('loop');if(S.mode==='skate'&&d.p>=1000)stamp('kick')}if(k==='grind')stamp('grind');if(k==='dive'){if(Math.hypot(d.x-L.BOWL.x,d.z-L.BOWL.z)<18&&d.h>12)stamp('bowl');if(d.h>=35&&Math.hypot(d.x-282,d.z-292)<30)stamp('prow')}if(k==='air'&&d.mode==='sled'&&d.t>=2.5)stamp('air');if(k==='glide'&&d>=15)stamp('glide');
+function ev(k,d){if(k==='combo'){if(d.names.includes('Megaloop'))stamp('loop');if(S.mode==='skate'&&d.p>=1000)stamp('kick')}if(k==='grind')stamp('grind');if(k==='dive'){if(Math.hypot(d.x-L.BOWL.x,d.z-L.BOWL.z)<18&&d.h>12)stamp('bowl');if(d.h>=35&&Math.hypot(d.x-282,d.z-292)<30)stamp('prow')}if(k==='air'&&SNOW(d.mode)&&d.t>=2.5)stamp('air');if(k==='glide'&&d>=15)stamp('glide');
  if(k==='top'){if(Math.hypot(d.x-298,d.z-340)<12)stamp('monkey');if(Math.hypot(d.x+409,d.z-34)<20)stamp('puffin')}}
 /* dog park games: a timed lap past eight markers, hoops, hydrants */
 const LAP={on:false,next:0,t0:0},CP=[0,1,2,3,4,5,6,7].map(i=>L.TRACK[Math.floor(i*(L.TRACK.length-1)/8)]);let hydT=0,hydI=0;
@@ -321,7 +329,7 @@ function animate(dt){const m=S.mode,cfg=M[m],fx=-Math.sin(S.yaw),fz=-Math.cos(S.
  if(S.glide){SW.step(dt);pivot.rotation.set(SW.b,0,SW.a,'YXZ')}else{SW.rest(dt);pivot.rotation.set(0,0,bank)}pivot.quaternion.multiply(qT);if(S.air&&S.mode==='foot'&&!S.glide&&!S.trick&&S.vy<-8){const w=waterY(S.x+fx*3,S.z+fz*3);S.dive=lerp(S.dive,w!==null?1:.35,dt*3)}else S.dive=lerp(S.dive,0,dt*9);if(S.dive>.02){qT.setFromAxisAngle(X3,-S.dive*2.45);pivot.quaternion.multiply(qT)}
  const env=Math.sin(Math.min(1,k*1.15)*Math.PI);
  /* wheels, bars, boards */
- const steer=clamp(S.turn*.22,-.5,.5);for(const r in rides){const R=rides[r];if(!R.group.visible)continue;R.group.position.set(0,0,0);R.group.rotation.set(0,0,0);R.anim(R,{roll:S.roll,steer,crank:S.crank,lean:S.mode==='rc'||S.mode==='solar'?0:0,pitch:0,whip:0})}
+ const steer=clamp(S.turn*.22,-.5,.5);for(const r in rides){const R=rides[r];if(!R.group.visible)continue;R.group.position.set(0,0,0);R.group.rotation.set(0,0,0);R.anim(R,r==='ski'?skiPose(dt,p,t,pose,env):{roll:S.roll,steer,crank:S.crank,lean:S.mode==='rc'||S.mode==='solar'?0:0,pitch:0,whip:0})}
  const bd=rides[RIDE_OF[m]]&&rides[RIDE_OF[m]].group;S.ph+=S.air&&m==='foot'?dt*4:0;
  p.twist=0;p.roll=0;p.hp=0;p.hy=0;p.ftl=p.ftr=0;p.kl.set(-.12,0,-1);p.kr.set(.12,0,-1);p.el.set(-.6,-.5,.5);p.er.set(.6,-.5,.5);let rate=16,sq=S.air?-.10:0;if(!S.air&&S.wasAir){S.crouch=1}S.wasAir=S.air;S.crouch=Math.max(0,(S.crouch||0)-dt*4);sq-=S.crouch*.16;me.g.rotation.set(0,0,0);me.g.position.set(0,0,0);
  const st=side=>{me.g.rotation.y=-1.5708;p.hy=side};
@@ -333,6 +341,7 @@ function animate(dt){const m=S.mode,cfg=M[m],fx=-Math.sin(S.yaw),fz=-Math.cos(S.
   if(pose==='flip'||pose==='heel'||pose==='tre'||pose==='kindy'){bd.rotation.z=(pose==='heel'?-1:1)*6.2832*Math.min(1,k*1.1);bd.position.y=-env*.12;if(pose==='tre')bd.rotation.y=6.2832*k;p.fl.y+=env*.30;p.fr.y+=env*.30;p.hip.y+=.06*env}if(pose==='shuv'){bd.rotation.y=Math.PI*k;p.fl.y+=env*.24;p.fr.y+=env*.24}
   if(pose==='method'||pose==='indy'||pose==='kindy'){p.hip.y=lerp(p.hip.y,.55,env);p.lean=lerp(p.lean,.95,env);if(pose==='method'){p.hl.lerp(v1.set(-.12,.16,.16),env);p.hr.lerp(v1.set(.7,1.5,.2),env);p.lean=lerp(.4,.1,env)}else{p.hr.lerp(v1.set(.05,.16,-.18),env);p.hl.lerp(v1.set(-.8,1.2,0),env)}}
   if(pose==='christ'){p.hip.y=lerp(p.hip.y,.98,env);p.lean=lerp(p.lean,0,env);p.hl.lerp(v1.set(-.75,1.4,0),env);p.hr.lerp(v1.set(.75,1.4,0),env);bd.position.set(.0,1.32*env,.0);bd.position.x=.0;bd.position.z=-.75*env*0+.0;bd.rotation.z=1.4*env;bd.position.x=.72*env*0;bd.position.set(0,1.38*env,-.74*env);p.fl.lerp(v1.set(-.08,.02,0),env);p.fr.lerp(v1.set(.08,.02,0),env)}if(pose==='beni'){p.fr.lerp(v1.set(.42,-.05,.35),env);p.hr.lerp(v1.set(.34,.18,0),env);p.hip.y=lerp(p.hip.y,.68,env)}}
+ else if(m==='ski')rate=18;/* posed with the skis */
  else if(m==='sled'){p.hip.set(0,(S.boosting||S.air?1.18:1.02)+sq,.42);p.lean=S.boosting?.60:.38;p.fl.set(-.34,.47,.20);p.fr.set(.34,.47,.20);const g=steer*.3;p.hl.set(-.36,1.21,-.18+g);p.hr.set(.36,1.21,-.18-g);if(pose==='super'){p.hip.lerp(v1.set(0,1.8,1.2),env);p.lean=lerp(p.lean,1.5,env);p.fl.lerp(v1.set(-.16,1.95,2.2),env);p.fr.lerp(v1.set(.16,1.95,2.2),env);p.hl.lerp(v1.set(-.12,1.0,.75),env);p.hr.lerp(v1.set(.12,1.0,.75),env)}if(pose==='heel'){p.fl.lerp(v1.set(-.05,1.55,-.55),env);p.fr.lerp(v1.set(.05,1.55,-.55),env)}if(pose==='hart'){p.hip.lerp(v1.set(0,1.75,.7),env);p.lean=lerp(p.lean,1.1,env);p.fl.lerp(v1.set(-.1,2.6,.9),env);p.fr.lerp(v1.set(.1,2.6,.9),env)}if(pose==='whip')pivot.rotateZ(-1.1*env),pivot.rotateY(.7*env)}
  else if(m==='swan'){p.hip.set(0,1.10,.36);p.lean=.12;const a=t*S.speed*.5;p.fl.set(-.15,.98+Math.sin(a)*.09,-.36+Math.cos(a)*.09);p.fr.set(.15,.98-Math.sin(a)*.09,-.36-Math.cos(a)*.09);p.hl.set(-.22,1.2,-.05);p.hr.set(.22,1.2,-.05);if(S.air){p.hl.set(-.5,2.2,0);p.hr.set(.5,2.2,0)}}
  else if(m==='kite'){st(1.0);p.hip.set(0,.80+sq,.14);p.lean=-.28;p.fl.set(-.31,.12,0);p.fr.set(.31,.12,0);p.hl.set(-.22,1.32,-.36);p.hr.set(.22,1.32,-.36);p.hp=.12;if(S.air){p.hip.y=.92;p.lean=-.05;p.hl.y=p.hr.y=1.56}
@@ -361,8 +370,19 @@ function animate(dt){const m=S.mode,cfg=M[m],fx=-Math.sin(S.yaw),fz=-Math.cos(S.
  if(m==='solar'&&S.boosting&&S.speed>20&&Math.random()<dt*30)puff(S.x-fx*2.6,S.y+.7,S.z-fz*2.6,{s:.28,v:.8,g:0,c:0xffd76a,l:.35,grow:.5});if(m==='skate'&&S.boosting&&S.speed>10&&Math.random()<dt*10)puff(S.x-fx*.6,S.y+.1,S.z-fz*.6,{s:.14,v:1,c:0xfff6e0,l:.3})}
 const X3=V(1,0,0);let kU=1,kF=[-1,0];const kiteLean=(fx,fz)=>{const r=Math.cos(S.yaw);return S.air?r*.12:r*.36*Math.min(1,S.speed/10)};
 const bm=new THREE.Matrix4(),bmL=new THREE.Matrix4();const barM=()=>{barG.updateMatrix();return bm.multiplyMatrices(holder.matrixWorld,barG.matrix)};
-function trails(dt,m,fx,fz){const w=WATER(m)&&!S.air&&!(m==='wing'),s=m==='sled'&&!S.air;for(const q of trail)q.t+=dt;while(trail.length&&(trail[trail.length-1].t>(trail[trail.length-1].s?9:2.6)||trail.length>=TN))trail.pop();if((w||s)&&S.speed>1.5&&(!trail.length||Math.hypot(trail[0].x-S.x,trail[0].z-S.z)>(s?1.2:.8)))trail.unshift({x:S.x-fx*.6,z:S.z-fz*.6,y:S.y,rx:Math.cos(S.yaw),rz:-Math.sin(S.yaw),t:0,s,v:S.speed});
- if(!(w||s)&&trail.length&&!trail[0].cut)trail[0].cut=1;for(let i=0;i<TN;i++){const q=trail[Math.min(i,trail.length-1)],o=i*12,c=i*16;if(!q){for(let k=0;k<4;k++)ta[c+k*4+3]=0;continue}const a=q.cut||i>=trail.length?0:q.s?1-q.t/9:(1-q.t/2.6)*Math.min(1,q.v/9),y=q.s?W.ground(q.x,q.z)+.05:(waterY(q.x,q.z)===0?W.waveNow(q.x,q.z,S.t):waterY(q.x,q.z)??q.y)+.05,inn=q.s?.34:.10+q.t*.55,ou=q.s?.62:.34+q.t*1.15;[[-ou],[-inn],[inn],[ou]].forEach(([d],k)=>{tp[o+k*3]=q.x+q.rx*d;tp[o+k*3+1]=y;tp[o+k*3+2]=q.z+q.rz*d;ta[c+k*4]=q.s?.66:.97;ta[c+k*4+1]=q.s?.74:.99;ta[c+k*4+2]=q.s?.90:.97;ta[c+k*4+3]=a*(q.s?.7:.85)})}
+/* skis: knees and hips do the turning, poles touch on each turn */
+const env0=k=>Math.sin(Math.min(1,k*1.15)*Math.PI),SKH=[new THREE.Vector3(),new THREE.Vector3()];
+function skiPose(dt,p,t,pose,env){const c=clamp(S.turn*.42,-1,1),tuck=S.boosting&&!S.air?1:0;S.tk_=lerp(S.tk_||0,tuck,Math.min(1,dt*6));S.cv=lerp(S.cv||0,c,Math.min(1,dt*7));const T_=S.tk_,sq=S.air?-.05:Math.abs(S.cv)*-.10,o={wide:.16,edge:0,pizza:0,stag:-S.cv*.10,hands:SKH,plant:.75+T_*.5,spread:0,off:0,tip:0};
+ p.hip.set(-S.cv*.10,lerp(.88,.66,T_)+sq,lerp(.10,.24,T_));p.lean=lerp(.42,1.02,T_);p.roll=-S.cv*.22;p.fl.set(-o.wide,.10,-o.stag);p.fr.set(o.wide,.10,o.stag);p.kl.set(-.05,0,-1);p.kr.set(.05,0,-1);p.hp=-.2-T_*.4;p.hl.set(-.44,lerp(.98,.74,T_)+S.cv*.10,-.46);p.hr.set(.44,lerp(.98,.74,T_)-S.cv*.10,-.46);
+ if(S.air){p.hl.set(-.62,1.25,-.20);p.hr.set(.62,1.25,-.20)}
+ if(pose==='daffy'){o.stag=.55*env;o.tip=0;p.fl.set(-.16,.12+.1*env,-.6*env);p.fr.set(.16,.12+.1*env,.55*env);p.hl.set(-.7,1.4,0);p.hr.set(.7,1.4,0)}
+ if(pose==='eagle'){o.wide=.16+.42*env;o.spread=.35*env;p.fl.set(-o.wide,.12,0);p.fr.set(o.wide,.12,0);p.hl.set(-.95,1.5,0);p.hr.set(.95,1.5,0)}
+ if(pose==='mute'){p.hip.y=lerp(p.hip.y,.62,env);p.hl.lerp(v1.set(.12,.25,-.30),env);o.edge=.35*env}
+ if(pose==='scratch'){o.tip=-1.0*env;p.lean=-.1;p.fl.set(-.16,.35*env+.1,.35*env);p.fr.set(.16,.35*env+.1,.35*env);p.hl.set(-.6,1.6,.1);p.hr.set(.6,1.6,.1)}
+ if(!S.air&&S.speed<6&&S.stick!==undefined&&!T_){const q=Math.sin(t*5.5);p.hl.z-=.12*q;p.hr.z-=.12*q;p.hl.y+=.10*q;p.hr.y+=.10*q;o.plant=.5-.5*q}
+ for(const[i,h]of[[0,p.hl],[1,p.hr]])SKH[i].copy(h).divideScalar(1.12);o.wide/=1.12;return o}
+function trails(dt,m,fx,fz){const w=WATER(m)&&!S.air&&!(m==='wing'),s=SNOW(m)&&!S.air;for(const q of trail)q.t+=dt;while(trail.length&&(trail[trail.length-1].t>(trail[trail.length-1].s?9:2.6)||trail.length>=TN))trail.pop();if((w||s)&&S.speed>1.5&&(!trail.length||Math.hypot(trail[0].x-S.x,trail[0].z-S.z)>(s?1.2:.8)))trail.unshift({x:S.x-fx*.6,z:S.z-fz*.6,y:S.y,rx:Math.cos(S.yaw),rz:-Math.sin(S.yaw),t:0,s:s?(m==='ski'?1:2):0,v:S.speed});
+ if(!(w||s)&&trail.length&&!trail[0].cut)trail[0].cut=1;for(let i=0;i<TN;i++){const q=trail[Math.min(i,trail.length-1)],o=i*12,c=i*16;if(!q){for(let k=0;k<4;k++)ta[c+k*4+3]=0;continue}const a=q.cut||i>=trail.length?0:q.s?1-q.t/9:(1-q.t/2.6)*Math.min(1,q.v/9),y=q.s?W.ground(q.x,q.z)+.05:(waterY(q.x,q.z)===0?W.waveNow(q.x,q.z,S.t):waterY(q.x,q.z)??q.y)+.05,inn=q.s===1?.13:q.s?.34:.10+q.t*.55,ou=q.s===1?.26:q.s?.62:.34+q.t*1.15;[[-ou],[-inn],[inn],[ou]].forEach(([d],k)=>{tp[o+k*3]=q.x+q.rx*d;tp[o+k*3+1]=y;tp[o+k*3+2]=q.z+q.rz*d;ta[c+k*4]=q.s?.66:.97;ta[c+k*4+1]=q.s?.74:.99;ta[c+k*4+2]=q.s?.90:.97;ta[c+k*4+3]=a*(q.s?.7:.85)})}
  tg.attributes.position.needsUpdate=true;tg.attributes.aC.needsUpdate=true}
 /* ================= sound ================= */
 let AC=null,out,mute=false;try{mute=localStorage.getItem('cascmute')==='1'}catch(e){}const snd={};
@@ -386,7 +406,7 @@ function sound(dt,zone){if(!AC||!snd.wind)return;const t=AC.currentTime,to=(p,v,
 const camT=V(),camP=V();let camInit=false,zoomF=1;const ZOOMS=[['Close',1],['Mid',1.6],['Far',2.5],['Sky',4.4]];let zoomI=1;try{const z=localStorage.getItem('casczoom');if(z!==null&&ZOOMS[+z])zoomI=+z}catch(e){}
 $('zoom').onclick=()=>{zoomI=(zoomI+1)%4;zoomF=1;try{localStorage.setItem('casczoom',zoomI)}catch(e){}$('zoom').textContent='Zoom: '+ZOOMS[zoomI][0]};$('zoom').textContent='Zoom: '+ZOOMS[zoomI][0];
 function lens(){camera.fov=innerWidth<innerHeight?62:48;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}lens();
-const DIST={jetski:15,ebike:12,skate:12.5,solar:16,sled:14,rc:13.5,kite:19,wing:17,swan:14,foot:12};let camD=14,pitchK=0,hillK=0;
+const DIST={jetski:15,ebike:12,skate:12.5,solar:16,sled:14,ski:11.5,rc:13.5,kite:19,wing:17,swan:14,foot:12};let camD=14,pitchK=0,hillK=0;
 /* lazy chase: eases round behind you, holds still on foot, in the air and on walls, and for a while after you move the view yourself */
 let chase=true,backT=0,swing=0;try{chase=localStorage.getItem('ramblerscam')!=='free'}catch(e){}
 const camLabel=()=>$('cam').textContent='Cam: '+(chase?'Follow':'Free');$('cam').onclick=()=>{chase=!chase;look0=-9;try{localStorage.setItem('ramblerscam',chase?'follow':'free')}catch(e){}camLabel()};camLabel();
@@ -437,7 +457,7 @@ const PAD3=window.RidePads?RidePads(THREE,rig,renderer):null;if(PAD3)for(const c
 /* what the buttons do changes with what you ride: on the panel, and pinned to the real controllers when you look at them */
 let labK='';function labels(){if(!QC)return;const st={name:NAME[S.mode],climb:!!S.climb,glide:!!S.glide,air:!!S.air,fpv:!!S.fpv,fly:FPV.can(),craft:nextCraft()};if(S.mode==='skate')st.left={upper:'Swap skater'};const m=RideMap(S.mode,st),k=JSON.stringify(m);if(k===labK)return;labK=k;QC.set(m);if(PAD3)PAD3.set(m)}
 const FPV=FirstPerson(THREE,{S,XR,camera,rig,stage,holder,player,renderer,hudM,mapM,QC,me:()=>me.g,map:()=>MAP.open,can:()=>S.glide?'glide':'',lens,reset:()=>{camInit=false},recentre,getYaw:()=>camYaw,setYaw:v=>{camYaw=v},getPitch:()=>camPitch,setPitch:v=>{camPitch=v},toast,swap:()=>sfx.swap()});
-const CRAFT=CraftButton({next:()=>nextCraft(),go:()=>swapCraft()});
+const CRAFT=CraftButton({title:()=>SNOW(S.mode)?'Change ride':'',next:()=>nextCraft(),go:()=>swapCraft()});
 function drawVR(){if(!vrDirty)return;vrDirty=false;const x=hx,f=(s,w=800)=>`${w} ${s}px "National Park",Arial,sans-serif`;x.clearRect(0,0,768,300);x.fillStyle='rgba(251,240,217,.96)';x.beginPath();x.roundRect(4,4,760,292,22);x.fill();x.strokeStyle='#4a2f2a';x.lineWidth=5;x.stroke();x.fillStyle='#d8432b';x.fillRect(7,58,754,5);x.textBaseline='middle';x.textAlign='left';x.fillStyle='#4a2f2a';x.font=f(33);x.fillText(zone,28,33);x.textAlign='right';x.fillText((save.score||0).toLocaleString(),740,33);x.textAlign='left';x.font=f(38);const g=goal();x.fillText(g?g.t:'Every stamp earned',28,98,712);x.font=f(29,500);x.fillText($('gs').textContent+(XR.fps?` · ${XR.fps} fps`:''),28,142,712);
  x.fillStyle='#d8432b';x.font=f(38);const a=toastT>0?$('toast').textContent:bannerT>0?$('banner').textContent:S.climb?'A: leap   B: let go':FPV.can()?(S.fpv?'Y: outside view':'Y: first person'):nextCraft()?'Y: change to '+nextCraft().toLowerCase():canGlide()?'B: glide':'';x.fillText(a,28,196,712);const mt=!$('meter').hidden;if(mt){x.fillStyle='#4a2f2a';x.font=f(26,500);x.fillText($('mN').textContent,28,243,340);x.fillStyle='#e6d3ad';x.fillRect(380,230,356,26);x.fillStyle='#f0a92b';x.fillRect(380,230,356*parseFloat($('mB').style.width||0)/100,26)}htex.needsUpdate=true}
 function controlsXR(dt,fr){const ses=renderer.xr.getSession();if(!ses)return;GameShell.readHands(renderer,hands,fr,PAD3?PAD3.grips:undefined);for(const h of['left','right'])if(!hands.some(c=>c.userData.side===h))XR.prev[h]=null;input.x=input.y=0;input.boost=false;for(const c of hands){const s=c.userData.src,g=s&&s.gamepad;if(!g)continue;const h=s.handedness,now=g.buttons.map(b=>b.pressed),was=XR.prev[h]||[],hit=i=>now[i]&&!was[i],ax=g.axes[2]||0,ay=g.axes[3]||0;
@@ -500,4 +520,4 @@ Pad.game({help:'Left stick: move · Right stick: look and zoom · A: jump or tri
   const on=p.held(7)||p.held(2)||p.held(1);if(on&&p.hit(7)|p.hit(2)|p.hit(1))hold(true);else if(!on)hold(false)}});}
 /* now and then a big set builds ahead of you out on the open water */
 function deepAt(x,z){return W.area.inside(x,z)&&W.land(x,z)<-2?openAt(x,z):0}function sets(dt){if(surf.step(dt,S.x,S.z,S.yaw,WATER(S.mode)&&!S.glide&&!MAP.open,deepAt,S.speed))toast('Big set coming',1.6)}
-window.G={KEEP,YEAR,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};
+window.G={swapCraft,KEEP,YEAR,pick:(x,z,y,m)=>{const o=S.mode,X=S.x,Z=S.z,Y=S.y;S.mode=m;S.x=x;S.z=z;S.y=y;const r=pick(x,z,y);S.mode=o;S.x=X;S.z=Z;S.y=Y;return r},surf,openAt,deepAt,SW,S,L,W,F,U,tick,step,animate,input,travel,doJump,boostTap,renderer,scene,camera,save,STAMPS,stamp,setMode,MAP,XR,PAL,swapSkin,GM,T,follow,cam:(y,p,z)=>{if(y!==undefined)camYaw=y;if(p!==undefined)camPitch=p;if(z!==undefined)zoomF=z;camInit=false},getCam:()=>camYaw,kitesUp:()=>kU,me:()=>me};
