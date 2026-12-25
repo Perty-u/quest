@@ -10,6 +10,8 @@ window.MiniMap=o=>{const N=240,R=108,c=document.createElement('canvas');c.width=
   x.drawImage(base,120-(m.x-o.x0)*k,120-(m.z-o.z0)*k,base.width/bk*k,(o.z1-o.z0)*k);
   const at=(a,b)=>[120+(a-m.x)*k,120+(b-m.z)*k];
   for(const[a,b,done]of o.marks?o.marks():[]){const[p,q]=at(a,b);if(Math.hypot(p-120,q-120)>R)continue;x.beginPath();x.arc(p,q,6.5,0,7);x.fillStyle=done?'#9a8f86':'#fff6e0';x.fill();x.lineWidth=2.5;x.strokeStyle=ink;x.stroke()}
+  /* other players, held at the rim when they are off the map */
+  for(const[a,b,col]of o.others?o.others():[]){let[p,q]=at(a,b);const d=Math.hypot(p-120,q-120);if(d>R-9){p=120+(p-120)/d*(R-9);q=120+(q-120)/d*(R-9)}x.beginPath();x.arc(p,q,9,0,7);x.fillStyle=col;x.fill();x.lineWidth=3;x.strokeStyle=ink;x.stroke()}
   x.restore();x.lineWidth=7;x.strokeStyle=ink;x.beginPath();x.arc(120,120,R,0,7);x.stroke();x.lineWidth=2.5;x.strokeStyle=paper;x.beginPath();x.arc(120,120,R-4.5,0,7);x.stroke();
   const g=o.goal&&o.goal();if(g){let[p,q]=at(g.x,g.z);const d=Math.hypot(p-120,q-120),far=d>R-8;if(far){p=120+(p-120)/d*(R-3);q=120+(q-120)/d*(R-3)}x.fillStyle='#d8432b';x.strokeStyle='#fff6e0';x.lineWidth=3.5;x.beginPath();
    if(far){const a=Math.atan2(q-120,p-120);x.moveTo(p+Math.cos(a)*14,q+Math.sin(a)*14);x.lineTo(p+Math.cos(a+2.3)*13,q+Math.sin(a+2.3)*13);x.lineTo(p+Math.cos(a-2.3)*13,q+Math.sin(a-2.3)*13);x.closePath()}else x.arc(p,q,10,0,7);x.stroke();x.fill()}
