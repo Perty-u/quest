@@ -1,7 +1,7 @@
 /* The other players: each is a rider and whatever they are on, drawn from the few numbers they send, under a coloured marker */
 import{THREE,Rig}from'./engine.js';import{Rider,SKINS,R0}from'./models.js';import*as W from'./world.js';
-const SIZE={ebike:1.12,mtb:1.12,moto:1.12,solar:1.05,truck:1.12,rc:1.08,tech:1.14,jetski:1.12,yacht:1.25,pontoon:1.2,heli:1.15,efoil:1.12,kiteboard:1.12,foil:1.12,swan:1.1};
-const RIDE={tech:'tech',ebike:'ebike',mtb:'mtb',moto:'moto',jetski:'jetski',yacht:'yacht',pontoon:'pontoon',heli:'heli',efoil:'efoil',solar:'solar',truck:'truck',rc:'rc',kite:'kiteboard',wing:'foil',swan:'swan'};
+const SIZE={ebike:1.12,mtb:1.12,moto:1.12,solar:1.05,truck:1.12,rc:1.08,tech:1.14,jetski:1.12,yacht:1.25,pontoon:1.2,heli:1.15,efoil:1.12,kiteboard:1.12,foil:1.12,swan:1.1,kayak:1.1};
+const RIDE={tech:'tech',ebike:'ebike',mtb:'mtb',moto:'moto',jetski:'jetski',yacht:'yacht',pontoon:'pontoon',heli:'heli',efoil:'efoil',solar:'solar',truck:'truck',rc:'rc',kite:'kiteboard',wing:'foil',swan:'swan',kayak:'kayak'};
 const MODES=new Set(['foot','train',...Object.keys(RIDE)]);
 export const COLORS=['#ff4f8b','#35c4ff','#ffd23f','#7ee04a','#b77bff','#ff8a2a','#2fe0c0','#ff5a4a'];
 const colorOf=id=>COLORS[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%COLORS.length];
@@ -9,6 +9,7 @@ const colorOf=id=>COLORS[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%COLOR
 const POSE={
  ebike:{hip:[0,1.165,.33],lean:.36,hl:[-.35,1.38,-.33],hr:[.35,1.38,-.33],fl:[-.17,.45,-.1],fr:[.17,.3,.22]},
  moto:{hip:[0,1.30,.32],lean:.36,hl:[-.44,1.39,-.36],hr:[.44,1.39,-.36],fl:[-.22,.50,.08],fr:[.22,.50,.08]},
+ kayak:{hip:[0,.36,.34],lean:.12,hl:[-.36,.9,-.38],hr:[.36,.9,-.38],fl:[-.12,.24,-.62],fr:[.12,.24,-.62]},
  jetski:{hip:[0,1.06,.34],lean:.3,hl:[-.34,1.24,-.28],hr:[.34,1.24,-.28],fl:[-.42,.44,.2],fr:[.42,.44,.2]},
  yacht:{at:[0,6.6,-.55],hip:[0,.97,.1],lean:.06,hl:[-.2,1.15,-.42],hr:[.34,1.15,-.3],fl:[-.16,0,.05],fr:[.16,0,.05]},
  pontoon:{at:[.74,.88,.28],hip:[0,.95,.08],lean:.1,hl:[-.17,1.12,-.5],hr:[.17,1.12,-.5],fl:[-.16,0,.08],fr:[.16,0,.08]},

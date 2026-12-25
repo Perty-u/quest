@@ -2,7 +2,7 @@
 import{YEARU,YEARGL}from'../../shared/year.js';
 import{SURF,Surf}from'../../shared/surf.js';
 import * as THREE from 'three';
-import {X0,Z0,X1,Z1,CELL,NX,NZ,SUN,clamp,lerp} from './layout.js';
+import {X0,Z0,X1,Z1,CELL,NX,NZ,SUN,clamp,lerp,supZ} from './layout.js';
 export{THREE};
 const F=v=>{const s=v.toFixed(4);return s.indexOf('.')<0?s+'.':s};
 /* everything every material shares */
@@ -172,23 +172,29 @@ float ampR(float x){return .13;}
 /* a patch of open lake where the swells stand up tall */
 float big(vec2 p){return 1.-smoothstep(45.,135.,length((p-vec2(405.,-62.))/vec2(1.05,1.)));}
 float pk(float s){s=.5+.5*s;return s*s*s;}
+/* Lake Superior: calm under the cliffs, then tall rollers coming in from far out */
+float supZ(float x){return -576.+13.*sin(x*.014+1.)+7.*sin(x*.043);}
+float sup(vec2 p){return p.y<-540.?smoothstep(30.,100.,supZ(p.x)-p.y):0.;}
+float roll(vec2 p,float t){return 5.2*(.75+.25*sin(t*.23+p.x*.011))*pk(sin(p.y*.085+sin(p.x*.021)*1.2-t*1.1))+1.3*pk(sin(p.y*.17+p.x*.08-t*1.8));}
 float wv(vec2 p,float t){float o=ampO(p.x),r=(1.-o)*ampR(p.x);
  float set=.72+.28*sin(t*.21),cr=smoothstep(.55,.95,sin(t*.105));
  float a=1.9*set*pk(sin(p.x*.105+sin(p.y*.021)*1.1-t*1.25))+.28*pk(sin(p.x*.17+p.y*.10-t*1.7))+1.5*cr*pk(sin(p.x*.06+p.y*.085-t*1.05));
  float b=1.05*pk(sin(p.x*.30+sin(p.y*.09)*1.2-t*2.2))+.35*pk(sin(p.x*.17-p.y*.33-t*1.9));
  float g=big(p);if(g>.001)a=mix(a,5.9*pk(sin(p.x*.098+sin(p.y*.017)*.9+t*.92))+.5*pk(sin(p.x*.23+p.y*.10-t*1.7)),g);
- vec2 q=surf(p);a=a*(1.-.8*q.y)+q.x;return (o*a+r*b)*uSea;}`;
+ vec2 q=surf(p);a=a*(1.-.8*q.y)+q.x;float h=o*a+r*b,s=sup(p);if(s>.001)h=mix(h,roll(p,t),s);return h*uSea;}`;
 export const pk=s=>{s=.5+.5*s;return s*s*s};
 export const bigAt=(x,z)=>{const f=clamp((Math.hypot((x-405)/1.05,z+62)-45)/90,0,1);return 1-f*f*(3-2*f)};
 /* a headset gets a gentler lake: the game sets this and the shader together */
 export const sea={k:1};
 /* 1 out on the open lake, 0 in the harbour */
-export const openAt=(x,z)=>{const f=clamp((x-128)/97,0,1);return f*f*(3-2*f)};
+export const supAt=(x,z)=>{if(z>-540)return 0;const f=clamp((supZ(x)-z-30)/70,0,1);return f*f*(3-2*f)};
+export const openAt=(x,z)=>{const f=clamp((x-128)/97,0,1);return Math.max(f*f*(3-2*f),supAt(x,z))};
 export function waveAt(x,z,t){const f=clamp((x-128)/97,0,1),o=f*f*(3-2*f)*.82,r=(1-o)*.13,c=clamp((Math.sin(t*.105)-.55)/.4,0,1);
  let a=0,b=0;if(o>.001)a=1.9*(.72+.28*Math.sin(t*.21))*pk(Math.sin(x*.105+Math.sin(z*.021)*1.1-t*1.25))+.28*pk(Math.sin(x*.17+z*.10-t*1.7))+1.5*c*c*(3-2*c)*pk(Math.sin(x*.06+z*.085-t*1.05));
  const g=x>250&&z<90?bigAt(x,z):0;if(g>.001)a+=(5.9*pk(Math.sin(x*.098+Math.sin(z*.017)*.9+t*.92))+.5*pk(Math.sin(x*.23+z*.10-t*1.7))-a)*g;
  if(o>.001){const q=surf.at(x,z);a=a*(1-.8*surf.k)+q}
- if(r>.001)b=1.05*pk(Math.sin(x*.30+Math.sin(z*.09)*1.2-t*2.2))+.35*pk(Math.sin(x*.17-z*.33-t*1.9));return(o*a+r*b)*sea.k}
+ if(r>.001)b=1.05*pk(Math.sin(x*.30+Math.sin(z*.09)*1.2-t*2.2))+.35*pk(Math.sin(x*.17-z*.33-t*1.9));let h=o*a+r*b;const s=supAt(x,z);
+ if(s>.001)h+=(5.2*(.75+.25*Math.sin(t*.23+x*.011))*pk(Math.sin(z*.085+Math.sin(x*.021)*1.2-t*1.1))+1.3*pk(Math.sin(z*.17+x*.08-t*1.8))-h)*s;return h*sea.k}
 export const waterMat=(still)=>new THREE.ShaderMaterial({uniforms:Object.assign({},U,{uC:{value:new THREE.Vector2()}}),transparent:true,depthWrite:true,vertexShader:`${GU}${WAVE}
 uniform sampler2D uDepth;uniform vec2 uC;varying vec3 vW;varying float vH,vFl;varying vec3 vN;attribute float flow;
 float dep(vec2 p){return (texture2D(uDepth,((p-vec2(${F(X0)},${F(Z0)}))/${F(CELL)}+.5)/vec2(${F(NX+1)},${F(NZ+1)})).r-.3333)*12.;}

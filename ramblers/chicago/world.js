@@ -1,5 +1,5 @@
 /* The land, the water, the forests and everything built on them */
-import{GLSL,THREE,U,Geo,Rig,ink,landMat,waterMat,sky,waveAt,rgb}from'./engine.js';
+import{GLSL,THREE,U,Geo,Rig,ink,landMat,waterMat,sky,waveAt,rgb,fallMat}from'./engine.js';
 import*as L from'./layout.js';import{tops,bounds}from'../../shared/ground.js';
 const{X0,Z0,CELL,NX,NZ,X1,Z1,TX,TZ,TCX,TCZ,clamp,lerp,sm,noise,fbm,rng}=L;
 const W=NX+1;
@@ -11,7 +11,7 @@ let off=4+jl;const N=W*(NZ+1),hs=new Int16Array(buf.slice(off,off+=N*2)),tot=met
 const HhX=0;const Hh=new Float32Array(N);for(let i=0;i<N;i++)Hh[i]=hs[i]/100;
 /* ---------- heights ---------- */
 /* the water carries on past the edge of the map */
-export const area=bounds([L.X0+14,L.Z0+10,L.X1-10,L.Z1-10,L.X0,L.Z0,L.X1,L.Z1],[[300,-850,1150,-370],[500,-850,1150,150]]);
+export const area=bounds([L.X0+14,L.Z0+10,L.X1-10,L.Z1-10,L.X0,L.Z0,L.X1,L.Z1],[[300,-850,1150,-370],[500,-850,1150,150],[-700,-1100,330,L.Z0+40]]);
 export function land(x,z){if(area.sea(x,z))return -8;const u=clamp((x-X0)/CELL,0,NX-.001),v=clamp((z-Z0)/CELL,0,NZ-.001),i=u|0,j=v|0,f=u-i,g=v-j,a=j*W+i;return f+g<1?Hh[a]+(Hh[a+1]-Hh[a])*f+(Hh[a+W]-Hh[a])*g:Hh[a+W+1]+(Hh[a+W]-Hh[a+W+1])*(1-f)+(Hh[a+1]-Hh[a+W+1])*(1-g)}
 export const colorAt=(x,z)=>{const k=(Math.round(clamp((x-X0)/CELL,0,NX))+W*Math.round(clamp((z-Z0)/CELL,0,NZ)))*3;return[cols[k],cols[k+1],cols[k+2]]};
 export const kindAt=(x,z)=>typs[Math.round(clamp((x-X0)/CELL,0,NX))+W*Math.round(clamp((z-Z0)/CELL,0,NZ))];
@@ -40,6 +40,7 @@ export function helix(x,z,y){for(const[a,b]of L.COBS){const r=Math.hypot(x-a,z-b
 export const carts=[];
 export function deckAt(x,z,y){let best=null;const up=h=>{if(best===null||h>best)best=h};
  for(const d of L.DECKS){const[u,v]=L.deckU(d,x,z);if(u<0||u>d.L||Math.abs(v)>L.deckHw(d,u))continue;const h=d.y(u);if(y===undefined||y>h-1.4)up(h)}
+ {const h=L.hotrH(x,z);if(h!==null&&(y===undefined||y>h-1.5))up(h)}
  if(y===undefined)return best;
  if(y>L.TY-1.4&&L.trackD(x,z)<1.75)up(L.TY);
  if(z<-12&&z>-36&&x>-18&&x<23){const h=helix(x,z,y);if(h)up(h.h)}
@@ -658,6 +659,85 @@ export const GBSB={a:'GREEN BAY',b:'GO!'};
   g.cyl(1.2,1.3,2.2,W1,x,y+24.3,z,0,0,12);g.cyl(.2,1.35,1,W2,x,y+25.9,z,0,0,12);glowGeo.cyl(.18,.32,1.5,0xffd45a,x,y+27.1,z,0,0,8);glowGeo.ball(.28,0xffd45a,x,y+28.1,z,1,1,1,8);glowGeo.rod([x,y+27.4,z],[x-.7,y+28.4,z-.3],.07,0xffd45a,.07,4);block(x-4.5,x+4.5,z-4.5,z+4.5,y+22);
   /* trees and a flag on the square */
   for(let i=0;i<16;i++){const a=i*.3927+.2,X=x+Math.cos(a)*19,Z=z+Math.sin(a)*19;if(X>-421||Z>121)continue;const Y=gy(X,Z);g.cyl(.2,.3,2,0x6b4c38,X,Y+1,Z,0,0,5);g.ball(1.7,i%2?0x5f9a4a:0x74ad56,X,Y+3.2,Z,1,.9,1,7)}}}
+/* ================= Lake Superior: painted cliffs, sea arches, a sea stack and a waterfall ================= */
+{const BAND=[0xd9b183,0xc98a52,0xe6cfa4,0xb8603a,0xd9a05a,0x8f4a35,0xe9ddc2],h2=(a,b)=>L.hash(a*7+3,b*13+1);
+ /* the colour at a place on the face: flat beds of sandstone, then long stains run down from the lip: iron, copper, black, white */
+ const paint=(x,y,top)=>{const bed=BAND[Math.floor((y+2.2*noise(x*.05,3)+40)/3.1)%BAND.length],n=noise(x*.21,5),m=noise(x*.13+40,9),run=(top-y)/Math.max(top,1),len=.35+noise(x*.3,2)*.75;
+  if(run<len){if(n>.66)return 0xa8462c;if(n<.27)return 0x3f342f;if(m>.68)return 0x6f9c86;if(m<.25)return 0xf2ead8}return bed};
+ const face=(x,y)=>L.supZ(x)-1.5-2.6*noise(x*.11,y*.19)-1.1*noise(x*.37,y*.5+7)+(y<2?-1.2:0);
+ const step=2.7,rows=9;
+ for(let x=-592;x<250;x+=step){const top=x2=>{const d=L.cliffH(x2);return d<9?0:Math.max(2,land(x2,L.supZ(x2)+4.5)+.25)};const ta=top(x),tb=top(x+step);if(!ta&&!tb)continue;const g=at(x,L.supZ(x));
+  for(let j=0;j<rows;j++){const u=j/rows,v=(j+1)/rows,ya=lerp(-3,ta,u),yb=lerp(-3,tb,u),yc=lerp(-3,tb,v),yd=lerp(-3,ta,v);g.quad([x,ya,face(x,ya)],[x+step,yb,face(x+step,yb)],[x+step,yc,face(x+step,yc)],[x,yd,face(x,yd)],paint(x+step/2,(ya+yc)/2,(ta+tb)/2),[0,0,-1])}
+  g.quad([x,ta,face(x,ta)],[x+step,tb,face(x+step,tb)],[x+step,tb-.2,L.supZ(x+step)+4.6],[x,ta-.2,L.supZ(x)+4.6],0xb99a72,[0,1,0]);
+  if(Math.min(ta,tb)>9)block(x,x+step,L.supZ(x+step/2)-3,L.supZ(x+step/2)+.6,Math.min(ta,tb)-1.6)}
+ /* a lump of bedded stone, for the arches and stacks */
+ const lumpAt=(g,x,y,z,sx,sy,sz,k)=>g.box(sx,sy,sz,BAND[(Math.floor(y/3.1)+40)%BAND.length],x+(h2(k,1)-.5)*.5,y,z+(h2(k,2)-.5)*.5,(h2(k,3)-.5)*.12,(h2(k,4)-.5)*.3,(h2(k,5)-.5)*.12);
+ const pine=(g,x,y,z,s)=>{g.cyl(.16*s,.24*s,1.6*s,0x6b4c38,x,y+.8*s,z,0,0,5);for(let i=0;i<3;i++)g.cyl(0,(1.5-i*.35)*s,(1.9-i*.3)*s,0x2f5a40,x,y+(1.9+i*1.05)*s,z,0,0,7)};
+ /* sea arches: one weathered rib of stone from the foot of the cliff to a foot out in the lake, so you paddle through along the shore */
+ const rib=(g,pts,rad,seed)=>{const m=9,rings=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],ty=b[1]-a[1],tz=b[2]-a[2],l=Math.hypot(ty,tz)||1;return Array.from({length:m},(_,k)=>{const q=k/m*6.2832,r=rad[i]*(.82+.36*L.hash(seed+i*13,k*7)),u=Math.cos(q)*r*1.05,v=Math.sin(q)*r;return[p[0]+u,p[1]+tz/l*v,p[2]-ty/l*v]})});
+  for(let i=0;i+1<rings.length;i++)for(let k=0;k<m;k++){const a=rings[i][k],b=rings[i][(k+1)%m],c=rings[i+1][(k+1)%m],d=rings[i+1][k],y=(a[1]+b[1]+c[1]+d[1])/4,col=BAND[(Math.floor((y+noise(a[0]*.3,a[2]*.3)*1.6+40)/2.3))%BAND.length],mid=[(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2],o=[mid[0]-(pts[i][0]+pts[i+1][0])/2,mid[1]-(pts[i][1]+pts[i+1][1])/2,mid[2]-(pts[i][2]+pts[i+1][2])/2];g.quad(a,b,c,d,col,o);g.quad(d,c,b,a,col,o)}};
+ for(const[i,A]of L.ARCHES.entries()){const z0=L.supZ(A.x)-2.5,z1=z0-A.out,zm=(z0+z1)/2,r=A.out/2,g=at(A.x,zm),H=A.h,pts=[],rad=[];
+  for(let k=0;k<=4;k++){pts.push([A.x,lerp(-3,H*.45,k/5),z0]);rad.push(3.9-k*.22)}
+  for(let k=0;k<=14;k++){const a=k/14*3.1416;pts.push([A.x,H*.45+Math.sin(a)*H*.55,zm+Math.cos(a)*r]);rad.push(3-Math.sin(a)*1.05)}
+  for(let k=4;k>=0;k--){pts.push([A.x,lerp(-3,H*.45,k/5),z1]);rad.push(3.9-k*.22)}
+  rib(g,pts,rad,i*101+7);for(const z of[z0,z1])post(A.x,z,2.9,H*.55)
+  for(const[dx,dz]of[[-.6,-.2],[.7,.18],[.1,.02]])pine(g,A.x+dx,H+.9,zm+dz*r,.7+h2(i,dx*9|0)*.3)}
+ /* Chapel Rock: a stack with one stubborn pine */
+ {const{x,out}=L.CHAPEL,z=L.supZ(x)-out,g=at(x,z);for(let y=-3,k=0;y<17;y+=2.3,k++){const w=9-k*.45+(k>5?1.4:0);lumpAt(g,x,y+1.1,z,w,2.5,w*.85,900+k)}pine(g,x+1,17.6,z,1.7);post(x,z,4.2,17.5)}
+ /* the falls */
+ {const x=L.FALLS.x,z=L.supZ(x),top=land(x,z+4.5)+.4,P=[],Uv=[],Len=[],ix=[],n=10;for(let k=0;k<=n;k++){const t=k/n,y=lerp(top,.1,t),zz=face(x,y)-.5-Math.sin(t*1.57)*2.2;for(const s of[0,1]){P.push(x+(s-.5)*(3.2+t*2.4),y,zz);Uv.push(s,t);Len.push(top)}if(k){const a=(k-1)*2;ix.push(a,a+2,a+1,a+1,a+2,a+3)}}
+  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));q.setAttribute('len',new THREE.Float32BufferAttribute(Len,1));q.setIndex(ix);const m=new THREE.Mesh(q,fallMat());m.renderOrder=6;scene.add(m);jet(x,.4,face(x,0)-3,7,2.6,0,-1.5)}
+ /* the cove: a boardwalk, a rack of kayaks and a sign */
+ {const x=L.COVE.x,z=L.supZ(x)+13,y=land(x+9,z),g=at(x+9,z);for(const s of[-1,1])g.box(.2,1.8,.2,0x7a5a42,x+9+s*2,y+.8,z);for(let k=0;k<3;k++){g.box(4.4,.14,.2,0x7a5a42,x+9,y+.45+k*.6,z);g.ball(1,[0xf28a2a,0xffd23f,0x3fb6c8][k],x+9,y+.68+k*.6,z+.45,2.1,.22,.34,10)}
+  sign('MINERS BEACH KAYAKS',x+9,z+1.4,3.1416,{h:2.6,w:7,ht:1.2})}
+ sign('LAKE SUPERIOR',-20,-530,0,{h:2.4,w:7,ht:1.3})}
+/* ================= the Dells ================= */
+{const Y0=L.DELLS.y,WH=0xfbf6ea,RD=0xd8432b,WOOD=0xd9b88a,WOOD2=0xb98a5a,BL=0x2f5f8f,YE=0xffc93a,K=L.KART,c=L.COASTER;
+ /* the kart track: striped kerbs, tyre stacks on the outside of the bends, a start gantry and a little stand */
+ {const P=K.pts,n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,g=at(a[0],a[1]),yaw=Math.atan2(dx,dz);
+   for(const s of[-1,1]){g.box(.55,.1,l+.15,i%2?RD:WH,(a[0]+b[0])/2+nx*s*K.w,Y0+.08,(a[1]+b[1])/2+nz*s*K.w,0,yaw);
+    if(i%3===0){const x=a[0]+nx*s*(K.w+1.5),z=a[1]+nz*s*(K.w+1.5);if(!P.some(p=>Math.hypot(p[0]-x,p[1]-z)<K.w+1.1))for(let k=0;k<2;k++)g.torus(.42,.2,k?0x26242b:[RD,YE,BL][(i/3|0)%3],x,Y0+.2+k*.34,z,1.5708,0,0,6.283,10,5)}}}
+  const[sx,sz]=P[0],g=at(sx,sz-4);for(const s of[-1,1])g.box(.5,6,.5,BL,sx+s*(K.w+1),Y0+3,sz-4);g.box(K.w*2+2.6,1.1,.6,BL,sx,Y0+6,sz-4);for(let i=-6;i<=6;i++)for(const k of[0,1])g.box(.55,.45,.66,(i+k)&1?0x26242b:WH,sx+i*.6,Y0+5.8+k*.45,sz-4);sign('DELLS GRAND PRIX',sx,sz-4.4,0,{y:Y0+7,w:11,ht:1.4,free:1});
+  for(let i=0;i<5;i++)g.box(2,.5+i*.5,16,i%2?0xc9c2b8:0xe2dbd0,sx-K.w-8-i*2,Y0+.25+i*.25,sz-14);block(sx-K.w-18,sx-K.w-7,sz-22,sz-6,Y0+2.6)}
+ /* The Lumberjack: red rails on a white wooden trestle */
+ {const N=c.N,R3=i=>{i=(i+N)%N;const p=c.P[i],u=c.U[i],a=c.P[(i+N-1)%N],b=c.P[(i+1)%N],t=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=Math.hypot(...t),T=t.map(v=>v/l),r=[T[1]*u[2]-T[2]*u[1],T[2]*u[0]-T[0]*u[2],T[0]*u[1]-T[1]*u[0]];return{p,u,r}},o=(q,x,y)=>[0,1,2].map(j=>q.p[j]+q.r[j]*x+q.u[j]*y);
+  for(let i=0;i<N;i+=2){const A=R3(i),B=R3(i+2),g=at(A.p[0],A.p[2]);for(const s of[-1,1]){g.rod(o(A,s*.55,0),o(B,s*.55,0),.09,RD,.09,4);g.rod(o(A,s*.95,-.18),o(B,s*.95,-.18),.1,0xf6ead2,.1,4)}g.rod(o(A,-.95,-.14),o(A,.95,-.14),.08,WOOD,.08,4);
+   if(i%4===0){const gy=land(A.p[0],A.p[2]),h=A.p[1]-gy;if(h>1){const P0=o(A,-.95,-.2),Q=o(A,.95,-.2),k=.02*h,fl=[P0[0]+(P0[0]-Q[0])*k,gy-.2,P0[2]+(P0[2]-Q[2])*k],fr=[Q[0]+(Q[0]-P0[0])*k,gy-.2,Q[2]+(Q[2]-P0[2])*k];g.rod(fl,P0,.13,0xf6ead2,.12,4);g.rod(fr,Q,.13,0xf6ead2,.12,4);const M=t=>[0,1,2].map(j=>lerp(fl[j],P0[j],t)),V=t=>[0,1,2].map(j=>lerp(fr[j],Q[j],t)),m=Math.max(1,Math.round(h/4.5));for(let q=0;q<m;q++){g.rod(M(q/m),V((q+1)/m),.07,WOOD,.07,3);if(q)g.rod(M(q/m),V(q/m),.07,WOOD,.07,3)}post(A.p[0],A.p[2],.5,A.p[1]-3.2)}}}
+  const{x,z}=c.station,g=at(x,z);for(const s of[-1,1]){g.box(14,1,2.4,0xf0dfcc,x,Y0+.5,z+s*2.7);for(const e of[-1,0,1])g.cyl(.16,.16,4.4,0x7a4a2c,x+e*6,Y0+3,z+s*3.7,0,0,6)}for(let i=0;i<11;i++)g.box(1.4,.2,9,i%2?0x2f5f3a:0x3f7a52,x-7+i*1.4,Y0+5.4,z);sign('THE LUMBERJACK',x,z+4.8,0,{w:9,ht:1.6,y:Y0+5.8,free:1,neon:1})}
+ /* water slides off a tall tower, each ending in a pool */
+ for(const[x,z,h,col]of[[-398,-478,17,0x45b8e8],[-548,-487,14,0xffc93a]]){const g=at(x,z);for(const s of[-1,1])for(const q of[-1,1])g.box(.35,h,.35,WOOD2,x+s*1.6,Y0+h/2,z+q*1.6);g.box(4,.3,4,WOOD2,x,Y0+h,z);g.cyl(0,3.2,2.4,RD,x,Y0+h+3,z,0,0,4,.785);for(const s of[-1,1])g.box(.14,2,.14,WOOD2,x+s*1.7,Y0+h+1,z+1.7);
+  for(const[k,C]of[[0,col],[1,RD]]){const m=30,p=i=>{const t=i/m,a=t*9+k*3.14,r=3+t*4.5;return[x+Math.cos(a)*r,Y0+h*(1-t)*.98+.5,z+Math.sin(a)*r]};for(let i=0;i<m;i++){g.rod(p(i),p(i+1),.55,C,.55,7);if(i%5===2){const q=p(i);g.cyl(.1,.1,q[1]-Y0,0xc9c6c4,q[0],(q[1]+Y0)/2,q[2],0,0,4)}}const e=p(m);g.cyl(2,2,.3,0x7fd4ea,e[0],Y0+.15,e[2],0,0,14);g.torus(2,.2,WH,e[0],Y0+.3,e[2],1.5708,0,0,6.283,18,5)}block(x-2,x+2,z-2,z+2,Y0+h-1)}
+ /* the strip: bright fronts and a big arch over the way in */
+ for(const[i,[x,z,w,h,col,name]]of[[-520,-348,9,5,0xe5574a,'FUDGE'],[-508,-348,8,6,0x45b8e8,'MINI GOLF'],[-496,-348,9,5,0xffc93a,'CHEESE CURDS'],[-398,-346,9,5.5,0x3f9c95,'ARCADE']].entries()){const y=house(x,z,w,7,h,col,{gable:1.8,roof:i%2?0x5d4a52:0xa4553f,y:land(x,z)-.4,plain:1});const g=at(x,z);for(const s of[-1,1])g.box(2.2,1.8,.1,0x2a3444,x+s*2.2,y+1.6,z+3.56);for(let k=0;k<6;k++)g.box(w/6,.14,1.4,k%2?WH:RD,x-w/2+w/12+k*w/6,y+3.1,z+4,.35);sign(name,x,z+3.7,0,{y:y+h-1,w:w-1.6,ht:1.1,free:1})}
+ {const x=-452,z=-326,y=land(x,z),g=at(x,z);for(const s of[-1,1]){g.box(1.2,9,1.2,0x7a4a2c,x+s*7,y+4.5,z);post(x+s*7,z,.9,y+9)}g.box(15.4,.5,.9,0x7a4a2c,x,y+9,z);sign('WISCONSIN DELLS',x,z+.55,0,{y:y+6.4,w:12,ht:2.3,neon:1,free:1})}}
+/* ================= House on the Rock ================= */
+{const H=L.HOTR,Y1=H.y,B=H.base,ST=[0x8d8478,0xa39a8c,0x7b746a,0xb0a590],DK=0x3a2f2a,WOOD=0x7a5340,ROOF=0x3f4a3c,WH=0xf2ead8,x=H.x,z=H.z,g=at(x,z),h2=k=>L.hash(k*31+5,k*7+2);
+ /* the chimney: a stack of great weathered blocks, wider where it meets the house */
+ for(let y=land(x,z)-1.5,k=0;y<Y1-.6;y+=2.4,k++){const t=(y-B)/(Y1-B),r=8.6-3.4*Math.sin(Math.min(1,Math.max(0,t))*3.14)+(t>.82?2.2:0);for(let i=0;i<5;i++){const a=i*1.257+k*.7,d=r*.52;g.box(r*.95,2.9,r*.8,ST[(i+k)%4],x+Math.cos(a)*d,y+1.3,z+Math.sin(a)*d*.8,(h2(k*5+i)-.5)*.16,a+(h2(i+k)-.5),(h2(k+i*3)-.5)*.16)}}
+ block(x-7,x+7,z-6,z+6,Y1-2);for(let i=0;i<14;i++){const a=i*.449,d=9+h2(i)*4;g.ball(1.4+h2(i+40)*1.6,ST[i%4],x+Math.cos(a)*d,land(x+Math.cos(a)*d,z+Math.sin(a)*d*.8)+.5,z+Math.sin(a)*d*.8,1.1,.7,1,6)}
+ /* the deck on top, and the low house: dark timber, paper-warm windows, wide hipped roofs one above another */
+ g.box(25,.6,21,WOOD,x,Y1-.32,z);
+ const roof=(cx,cz,y,w,d,hh)=>{const a=[cx-w/2,y,cz-d/2],b=[cx+w/2,y,cz-d/2],c=[cx+w/2,y,cz+d/2],e=[cx-w/2,y,cz+d/2],r0=[cx-w*.22,y+hh,cz],r1=[cx+w*.22,y+hh,cz];g.quad(e,c,r1,r0,ROOF);g.quad(b,a,r0,r1,ROOF);g.tri(c,b,r1,ROOF);g.tri(a,e,r0,ROOF);g.quad(a,b,c,e,DK,[0,-1,0]);g.rod(r0,r1,.18,DK,.18,4);for(const p of[a,b,c,e])g.rod(p,[p[0]+(p[0]-cx)*.09,p[1]+.55,p[2]+(p[2]-cz)*.09],.16,DK,.08,4)};
+ for(const[dx,dz,w,d,hh]of[[-4.5,-3.5,11,9,3.4],[3,4.5,8,7,3],[-6,5,6,6,2.8]]){const cx=x+dx,cz=z+dz;g.box(w-1.6,hh,d-1.6,WOOD,cx,Y1+hh/2,cz);for(let i=0;i<Math.floor((w-2)/1.5);i++){for(const s of[-1,1])glowGeo.box(.9,1.5,.06,0xffd27a,cx-w/2+1.7+i*1.5,Y1+1.5,cz+s*(d/2-.78))}roof(cx,cz,Y1+hh,w+1.6,d+1.6,1.9);block(cx-w/2+.8,cx+w/2-.8,cz-d/2+.8,cz+d/2-.8,Y1+hh)}
+ g.box(4,2.4,4,WOOD,x-4.5,Y1+6,z-3.5);roof(x-4.5,z-3.5,Y1+7.2,7,7,1.8);
+ sign('THE HOUSE ON THE ROCK',x,z+10.8,0,{y:Y1-3.2,w:13,ht:1.7,free:1});
+ /* rails you can vault: round the deck (open at the stairs and at the long room) and both walls of the Infinity Room */
+ const rail=(ax,az,bx,bz,ya,yb,gap)=>{const l=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(l/1.1));for(let i=0;i<=n;i++){const t=i/n,px=lerp(ax,bx,t),pz=lerp(az,bz,t),py=lerp(ya,yb,t);if(gap&&gap(px,pz))continue;g.box(.12,1.1,.12,DK,px,py+.55,pz);post(px,pz,.3,py+1.1,{bot:py-.6});if(i<n){const t2=(i+1)/n,qx=lerp(ax,bx,t2),qz=lerp(az,bz,t2);if(!(gap&&gap(qx,qz)))g.rod([px,py+1.05,pz],[qx,lerp(ya,yb,t2)+1.05,qz],.07,WOOD,.07,4)}}};
+ const gap=(px,pz)=>Math.hypot(px-H.b[0],pz-H.b[1])<4.2||px>x+11&&Math.abs(pz-z)<3.2;
+ rail(x-12.4,z-10.4,x+12.4,z-10.4,Y1,Y1,gap);rail(x-12.4,z+10.4,x+12.4,z+10.4,Y1,Y1,gap);rail(x-12.4,z-10.4,x-12.4,z+10.4,Y1,Y1,gap);rail(x+12.4,z-10.4,x+12.4,z+10.4,Y1,Y1,gap);
+ /* the Infinity Room: a long needle of glass with nothing under it */
+ {const x0=x+12,R=H.reach,hw=u=>3.1*(1-u/R*.86),n=24;for(let i=0;i<n;i++){const a=i/n*R,b=(i+1)/n*R,wa=hw(a),wb=hw(b);g.quad([x0+a,Y1+.02,z+wa],[x0+b,Y1+.02,z+wb],[x0+b,Y1+.02,z-wb],[x0+a,Y1+.02,z-wa],i%2?0x9a5a44:0x8a4a38,[0,1,0]);g.quad([x0+a,Y1-.4,z-wa],[x0+b,Y1-.4,z-wb],[x0+b,Y1-.4,z+wb],[x0+a,Y1-.4,z+wa],DK,[0,-1,0]);
+   for(const s of[-1,1]){g.quad([x0+a,Y1-.4,z+s*wa],[x0+b,Y1-.4,z+s*wb],[x0+b,Y1+.15,z+s*wb],[x0+a,Y1+.15,z+s*wa],DK,[0,0,s]);g.rod([x0+a,Y1,z+s*wa],[x0+a,Y1+3,z+s*wa],.07,WH,.07,4);g.rod([x0+a,Y1+3,z+s*wa],[x0+b,Y1+3,z+s*wb],.09,DK,.09,4);g.rod([x0+a,Y1+1.1,z+s*wa],[x0+b,Y1+1.1,z+s*wb],.06,WOOD,.06,4);post(x0+a,z+s*wa,.3,Y1+1.1,{bot:Y1-1});post(x0+(a+b)/2,z+s*(wa+wb)/2,.3,Y1+1.1,{bot:Y1-1})}
+   if(i%2===0){g.rod([x0+a,Y1+3,z-wa],[x0+a,Y1+3.9,z],.07,DK,.07,4);g.rod([x0+a,Y1+3,z+wa],[x0+a,Y1+3.9,z],.07,DK,.07,4)}g.rod([x0+a,Y1+3.9,z],[x0+b,Y1+3.9,z],.1,DK,.1,4)}
+  for(let k=0;k<3;k++){const u=R*(.12+k*.14);g.rod([x0+u,Y1-.4,z],[x0-1,Y1-5-k*2.4,z],.22,DK,.28,5)}}
+ /* the long stair up, on timber legs, from a little gatehouse */
+ {const[ax,az]=H.a,[bx,bz]=H.b,dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l,n=34,yaw=Math.atan2(dx,dz);for(let i=0;i<n;i++){const t=(i+.5)/n,px=ax+dx*t,pz=az+dz*t,py=lerp(B,Y1,t);g.box(4.4,.3,l/n+.1,i%2?WOOD:0x8a6148,px,py-.16,pz,0,yaw);if(i%5===2)for(const s of[-1,1]){const gy=land(px+nx*s*2,pz+nz*s*2);if(py-gy>1.5)g.rod([px+nx*s*2,gy-.3,pz+nz*s*2],[px+nx*s*2,py-.3,pz+nz*s*2],.2,DK,.18,5)}}
+  for(const s of[-1,1])rail(ax+nx*s*2.3,az+nz*s*2.3,bx+nx*s*2.3,bz+nz*s*2.3,B,Y1,(px,pz)=>Math.abs(px-x)<12&&Math.abs(pz-z)<10);
+  for(const s of[-1,1])g.box(.5,4,.5,DK,ax+nx*s*2.8,B+2,az+nz*s*2.8);roof(ax,az,B+4,8,6,1.6)}
+ /* the carousel house: the biggest one indoors, red and gold under a tent of a roof */
+ {const cx=-570,cz=116,y=land(cx,cz),q=at(cx,cz);q.cyl(8,8,.4,0x8f3234,cx,y+.2,cz,0,0,28);for(let i=0;i<14;i++){const a=i*.4488;q.cyl(.2,.2,6,0xe6b84a,cx+Math.cos(a)*7.6,y+3.2,cz+Math.sin(a)*7.6,0,0,6)}q.cyl(8.6,8.6,.8,0x8f3234,cx,y+6.4,cz,0,0,28);q.cyl(0,8.8,4.4,0xb8433a,cx,y+9,cz,0,0,14);q.ball(.5,0xe6b84a,cx,y+11.5,cz,1,1,1,8);for(let i=0;i<28;i++){const a=i*.2244;glowGeo.ball(.18,0xffd98a,cx+Math.cos(a)*8.5,y+6.1,cz+Math.sin(a)*8.5,1,1,1,4)}
+  const c=new Geo();c.cyl(1.2,1.2,5,0xe6b84a,0,2.8,0,0,0,10);c.cyl(6.4,6.4,.25,0xe6b84a,0,.55,0,0,0,24);for(let i=0;i<12;i++){const a=i*.5236,r=i%2?5.2:3.6,col=[0xfbf6ea,0xe5574a,0x45b8e8,0xffc93a,0x6aa66a,0xb86ac8][i%6];c.at(Math.cos(a)*r,.7,Math.sin(a)*r,-a);c.rod([0,0,0],[0,4.4,0],.06,0xe6b84a,.06,4);c.ball(.5,col,0,1.6,0,.7,.75,1.5,7);c.rod([0,1.8,-.6],[0,2.5,-.95],.2,col,.14,5);c.ball(.2,col,0,2.55,-1.1,.8,.8,1.5,6);for(const s of[-1,1])for(const w of[-.45,.45])c.rod([s*.2,1.4,w],[s*.28,.7,w-.15],.08,col,.05,4);c.pop()}
+  const m=new THREE.Mesh(c.build(),ink());m.position.set(cx,y,cz);scene.add(m);spin.push([m,'y',.5]);post(cx,cz,6.6,y+2)}}
 /* ---------- round puffs: mist, spray, dust, all in one draw ---------- */
 const PN=520,puffA=new Float32Array(PN*4),puffC=new Float32Array(PN*4),puffs=[];
 {const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('aP',new THREE.InstancedBufferAttribute(puffA,4).setUsage(THREE.DynamicDrawUsage));g.setAttribute('aC',new THREE.InstancedBufferAttribute(puffC,4).setUsage(THREE.DynamicDrawUsage));
