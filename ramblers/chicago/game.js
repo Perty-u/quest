@@ -823,7 +823,8 @@ function tick(dt,fr,wait){if(XR.on)controlsXR(dt,fr);if(XR.on&&S.derby&&!wait)ba
 /* the title floats slowly past the kites with the mountain behind */
 let tt=0;function title(){tt+=.0016;if(S.started)return follow(.016);const q=innerWidth<innerHeight,a=Math.sin(tt)*.5;camera.position.set((q?300:236)+a*10,q?46:36,(q?170:128)+a*30);camera.lookAt(q?14:16,q?66:58,q?34:30)}
 document.addEventListener('click',()=>{if(!document.querySelector('#gs-over:not([hidden])'))S.started=1},true);
-skyStep(0);travel(0);S.x=98;S.yaw=camYaw=-1.5708;S.speed=14;palette(S.x,S.z,1,S);tick(0,null,false);S.started=0;
+/* everyone starts on the driveway, looking at the hoop */
+skyStep(0);travel(L.SPOTS.find(s=>s.n==='The Driveway'));palette(S.x,S.z,1,S);tick(0,null,false);S.started=0;
 renderer.setAnimationLoop(frame);$('load').remove();
 /* gamepad on phones and computers */
 {let padB=false,padD=false,padA=false,flick=0;
