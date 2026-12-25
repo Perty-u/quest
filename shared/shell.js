@@ -2,6 +2,8 @@
    screens. Headset: the left menu button leaves VR and lands on that screen. */
 window.GameShell=(()=>{
  const home=new URL('../',document.currentScript.src).href;
+ /* levels that live on the Ramblers America map go back to it; so does Wiscago when you came from it. Everything else goes back to the menu */
+ const onMap=/\/ramblers\/(tahoe2|arizona|utah|yosemite2|cascadia|florida)\//.test(location.pathname)||/\/ramblers\/chicago\//.test(location.pathname)&&document.referrer.includes('/ramblers/america/'),up=onMap?home+'ramblers/america/':home,upName=onMap?'Ramblers map':'All games';
  /* remember the sound engines so the headset menu can hush them */
  window.__audio=[];for(const n of['AudioContext','webkitAudioContext']){const A=window[n];if(A)window[n]=class extends A{constructor(...a){super(...a);window.__audio.push(this)}}}
  /* Battery. Three levels, q: 0 full (computers), 1 mobile (phones and tablets start here), 2 battery saver (the button on every start and pause screen).
@@ -109,7 +111,7 @@ window.GameShell=(()=>{
  /* vr: returns the game's own Enter VR button, which this one presses */
  function row(parent,vr){const d=document.createElement('div');d.className='gs-row';
   const b=document.createElement('button');b.type='button';b.className='gs-vr';b.textContent='Enter VR';b.hidden=!canVR;b.onclick=e=>{e.stopPropagation();const t=vr();if(t)t.click()};vrButtons.push(b);
-  const a=document.createElement('a');a.className='gs-all';a.href=home;a.textContent='All games';const r=document.createElement('div');r.className='gs-rev';r.dataset.rev='';const t=tools();d.append(b,a,t);if(!silent)d.append(volume());d.append(r);stamp(r);parent.appendChild(d);return d}
+  const a=document.createElement('a');a.className='gs-all';a.href=up;a.textContent=upName;const r=document.createElement('div');r.className='gs-rev';r.dataset.rev='';const t=tools();d.append(b,a,t);if(!silent)d.append(volume());d.append(r);stamp(r);parent.appendChild(d);return d}
  /* Continue and New game. o: key (where the game keeps its save), save (the object), store() writes it, spot() says where you are or null when it is a bad moment, go(at) puts you back there.
     New game loads the page afresh, so nothing of the old one is left lying about; NEW says that has just happened. */
  let NEW=false;try{const k=sessionStorage.getItem('gs-new');if(k){sessionStorage.removeItem('gs-new');localStorage.removeItem(k);NEW=true}}catch(e){}
@@ -133,5 +135,5 @@ window.GameShell=(()=>{
   /* what the left menu button does in the headset, where the browser hands it to the page */
   onMenuButton:f=>{if(onMenu!=='vrmenu')onMenu=f},
   /* the shared headset menu (shared/vrmenu.js reads the button itself) */
-  vrMenu(T,renderer,o){nearFix(renderer);const items=o.items;if(!silent)o=Object.assign({},o,{items:()=>[...(items?items():[]),...(own()?[]:[{label:soundLabel(),run:toggleSound}]),{label:'Volume \u2212',run:()=>nudge(-1)},{label:'Volume +   '+pct(),run:()=>nudge(1)}]});const m=window.VRMenu(T,renderer,Object.assign({home},o));onMenu='vrmenu';return window.__vrm=m}};
+  vrMenu(T,renderer,o){nearFix(renderer);const items=o.items;if(!silent)o=Object.assign({},o,{items:()=>[...(items?items():[]),...(own()?[]:[{label:soundLabel(),run:toggleSound}]),{label:'Volume \u2212',run:()=>nudge(-1)},{label:'Volume +   '+pct(),run:()=>nudge(1)}]});const m=window.VRMenu(T,renderer,Object.assign({up,upName},o));onMenu='vrmenu';return window.__vrm=m}};
 })();

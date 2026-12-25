@@ -15,7 +15,7 @@ window.VRMenu=(T,renderer,o)=>{
  const all=[panel.mesh,card.mesh,...dots,...rays];
  let open=false,hits=[],hover=-1,noPads=0,lastT=0,yaw=null,pitchY=0,scene=null,cam=null,game=null;const prev=new Map(),waiting=new Set();
  const box=(x,a,b,w,h,r,f,s,lw)=>{x.beginPath();x.roundRect(a,b,w,h,r);x.fillStyle=f;x.fill();if(s){x.strokeStyle=s;x.lineWidth=lw||5;x.stroke()}};
- const items=()=>[{label:'Resume',main:1,close:1,run(){}},...(o.items?o.items():[]),{label:'All games',close:1,run(){const h=new URL('../',o.home||location.href).href;end().then(()=>location.href=h)}},{label:'Exit VR',exit:1,close:1,run:()=>end()}];
+ const items=()=>[{label:'Resume',main:1,close:1,run(){}},...(o.items?o.items():[]),{label:o.upName||'All games',close:1,run(){const h=o.up||new URL('../',o.home||location.href).href;end().then(()=>location.href=h)}},{label:'Exit VR',exit:1,close:1,run:()=>end()}];
  function end(){const s=renderer.xr.getSession();return s?s.end():Promise.resolve()}
  let list=[],drawn='';
  function draw(){const x=panel.x,rest=list.slice(1,-2),rows=Math.ceil(rest.length/2),step=Math.min(122,Math.floor((H-520)/Math.max(1,rows))),h=250+rows*step+260;x.clearRect(0,0,W,H);const top=(H-h)/2;
