@@ -774,7 +774,7 @@ GameShell.vrMenu(THREE,renderer,{title:'Paused',busy:()=>MAP.open,back:()=>MAP.t
  ...['tod','fit','swap','mute'].filter(on).map(press)]}});
 /* your place, kept for Continue */
 const KEEP=GameShell.keep({key:'ramblerschicago',save,store,spot:()=>S.air||S.climb||S.glide||S.swim||S.vert||S.grind||S.sky>0||MAP.open||['heli','balloon','train','ride','rocket'].includes(S.mode)?null:{x:+S.x.toFixed(1),z:+S.z.toFixed(1),yaw:+S.yaw.toFixed(2),sea:SKY.sea,c:+SKY.c.toFixed(3)},go(a){if(a.sea>=0)yearTo(a.sea);SKY.c=a.c||0;L.SPOTS.push({n:'',x:a.x,z:a.z,yaw:a.yaw||0,k:''});travel(L.SPOTS.length-1);L.SPOTS.pop();S.speed=Math.min(S.speed,8)}});
-const GM=GameShell.menu({keep:KEEP,title:'Wiscago',vr:()=>$('vr')});
+const GM=GameShell.menu({keep:KEEP,title:'Ramblers Wiscago',vr:()=>$('vr')});
 {const play=document.querySelector('#gs-over .gs-play'),b=document.createElement('button'),note=document.createElement('p');b.type='button';b.className='gs-play gs-mp';b.textContent='Multiplayer';b.style.marginTop='10px';
  b.onclick=e=>{e.stopPropagation();const was=NET.on;wake();mpToggle();if(!was)play.click();b.blur()};
  note.textContent='Everyone who taps it shares one world. No names, no chat.';note.style.cssText='margin:6px 0 0;font:700 13px/1.3 system-ui,sans-serif;text-shadow:0 1px 3px #000';play.after(b,note)}
