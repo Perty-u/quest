@@ -1,7 +1,7 @@
 /* The other players: each is a rider and whatever they are on, drawn from the few numbers they send, under a coloured marker */
 import{THREE,Rig}from'./engine.js';import{Rider,SKINS,R0}from'./models.js';import*as W from'./world.js';
-const SIZE={ebike:1.12,mtb:1.12,moto:1.12,solar:1.05,truck:1.12,rc:1.08,tech:1.14,jetski:1.12,yacht:1.25,pontoon:1.2,heli:1.15,efoil:1.12,kiteboard:1.12,foil:1.12,swan:1.1,kayak:1.1};
-const RIDE={tech:'tech',ebike:'ebike',mtb:'mtb',moto:'moto',jetski:'jetski',yacht:'yacht',pontoon:'pontoon',heli:'heli',efoil:'efoil',solar:'solar',truck:'truck',rc:'rc',kite:'kiteboard',wing:'foil',swan:'swan',kayak:'kayak'};
+const SIZE={ebike:1.12,mtb:1.12,moto:1.12,solar:1.05,truck:1.12,rc:1.08,tech:1.14,jetski:1.12,yacht:1.25,pontoon:1.2,heli:1.15,efoil:1.12,kiteboard:1.12,foil:1.12,swan:1.1,kayak:1.1,plane_cub:1,plane_bip:1,plane_kit:1,plane_war:1,plane_jet:1};
+const RIDE={tech:'tech',ebike:'ebike',mtb:'mtb',moto:'moto',jetski:'jetski',yacht:'yacht',pontoon:'pontoon',heli:'heli',efoil:'efoil',solar:'solar',truck:'truck',rc:'rc',kite:'kiteboard',wing:'foil',swan:'swan',kayak:'kayak',plane_cub:'plane_cub',plane_bip:'plane_bip',plane_kit:'plane_kit',plane_war:'plane_war',plane_jet:'plane_jet'};
 const MODES=new Set(['foot','train',...Object.keys(RIDE)]);
 export const COLORS=['#ff4f8b','#35c4ff','#ffd23f','#7ee04a','#b77bff','#ff8a2a','#2fe0c0','#ff5a4a'];
 const colorOf=id=>COLORS[[...id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%COLORS.length];

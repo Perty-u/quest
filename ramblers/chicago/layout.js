@@ -149,8 +149,15 @@ export function hotrH(x,z){const H=HOTR;if(x<-580||x>-484||z<118||z>186)return n
  {const u=x-(H.x+12);if(u>=0&&u<=H.reach&&Math.abs(z-H.z)<3.1*(1-u/H.reach*.86))return H.y}
  {const dx=H.b[0]-H.a[0],dz=H.b[1]-H.a[1],l=Math.hypot(dx,dz),u=((x-H.a[0])*dx+(z-H.a[1])*dz)/l,v=((x-H.a[0])*-dz+(z-H.a[1])*dx)/l;if(u>-1&&u<l+1&&Math.abs(v)<2.3)return lerp(H.base,H.y,clamp(u/l,0,1))}
  return null}
+/* ---- the fly-in at Oshkosh, between the Chain and Superior: one long runway, a flight line, tents and a tower ---- */
+export const AIR={x0:-336,x1:-40,z0:-524,z1:-398,y:8,rz:-484,rx0:-326,rx1:-54,hw:9};
+export const inAIR=(x,z,m=0)=>inR(AIR,x,z,m);
+export const onRunway=(x,z)=>x>AIR.rx0-2&&x<AIR.rx1+2&&Math.abs(z-AIR.rz)<AIR.hw;
+/* what you can fly, parked nose to the runway: where each one waits */
+export const PLANES=[{k:'cub',n:'Yellow taildragger',x:-246,z:-446},{k:'bip',n:'Stunt biplane',x:-222,z:-446},{k:'kit',n:'Kit plane',x:-198,z:-446},{k:'war',n:'Warbird',x:-172,z:-446},{k:'jet',n:'Fighter jet',x:-144,z:-446}];
+export const FLIGHTLINE={x:-196,z:-432};
 /* open country where the pickup can go anywhere it likes */
-export const openLand=(x,z)=>x<-62&&!inCity(x,z,3)&&dlU(x,z).d>104&&chainSd(x,z)>12&&duneK(x,z)<.4&&!inLot(x,z,2)&&mendD(x,z)>9&&!inMadison(x,z)&&!inR(DELLS,x,z,6)&&!inHOTR(x,z,4)&&z>-520;
+export const openLand=(x,z)=>x<-62&&!inCity(x,z,3)&&dlU(x,z).d>104&&chainSd(x,z)>12&&duneK(x,z)<.4&&!inLot(x,z,2)&&mendD(x,z)>9&&!inMadison(x,z)&&!inR(DELLS,x,z,6)&&!inHOTR(x,z,4)&&!inAIR(x,z,2)&&z>-520;
 export const PARKED={x:-203,z:44,yaw:.5};
 /* ---- roads: kind 0 highway, 1 street ---- */
 export const ROADS=[
@@ -172,6 +179,7 @@ for(const x of[-146,-120])ROADS.push({n:'st',st:1,p:[[x,-52],[x,160]]});ROADS.pu
 for(const z of[-36,-12,12,44,66,88,112,136,158])ROADS.push({n:'st',st:1,p:[[-148,z],[z===-36?-96:z===-12?-88:-87,z]]});
 ROADS.push({n:'sup',p:curve([[40,-352],[30,-392],[34,-440],[10,-496],[-30,-530],[-58,-552]])});
 ROADS.push({n:'dells',p:curve([[-262,-276],[-296,-291],[-336,-300],[-366,-314],[-404,-332],[-452,-336]])});
+ROADS.push({n:'air',p:curve([[34,-440],[8,-424],[-20,-410],[-60,-408]])});
 export const TRAILS=[
  {n:'lake',p:curve([[60,-300],[84,-252],[98,-206],[106,-160],[113,-130],[119.5,-112],[120.5,-92],[119.5,-70],[116,-50]],5)},
  {n:'dog',p:curve([[18,-212],[24,-224],[40,-232],[52,-248],[30,-250],[20,-238],[24,-224]])},
@@ -265,6 +273,7 @@ export const SPOTS=[
  {n:'Lake Superior',s:'Kayak the painted cliffs and arches',l:[-30,44],x:-72,z:-592,yaw:1.5708,k:'lake'},
  {n:'Wisconsin Dells',s:'Go-karts and a wooden coaster',l:[10,-6],x:-462,z:-340,yaw:0,k:'farm'},
  {n:'House on the Rock',s:'Walk out on the Infinity Room',l:[52,30],x:-572,z:186,yaw:-.45,k:'farm'},
+ {n:'Oshkosh Fly-In',s:'Planes and jets to fly',l:[-46,4],x:-196,z:-420,yaw:0,k:'farm'},
  {n:'Back Forty',s:'Farm pickup by the corn maze',l:[-14,-6],x:-195,z:44,yaw:1.5708,k:'farm'},
  {n:'Route 66',s:'Holiday polka van to Wisconsin',l:[0,16],x:-236,z:117,yaw:1.35,k:'road'},
 ];

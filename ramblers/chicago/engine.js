@@ -219,7 +219,7 @@ void main(){vec2 uv=(vW.xz-vec2(${F(X0)},${F(Z0)}))/vec2(${F(X1-X0)},${F(Z1-Z0)}
  /* foam */
  float ring=sin(d*2.6-uT*.30*(1.-uCalm)+a*3.)*.5+.5;float fo=smoothstep(.72,.80,ring)*(1.-smoothstep(1.2,2.6,d));fo=max(fo,1.-smoothstep(.10,.30,d));
  float bg=${still?'0.':'big(vW.xz)'};float cr=smoothstep(mix(1.22,4.35,bg),mix(1.42,4.65,bg),vH-uSetB.w*max(0.,uSetB.x*uSea*.82*.76-mix(1.22,4.35,bg))+(b-.5)*1.5)*step(.8,d);fo=max(fo,cr*mix(.7,.45,uCalm));
- ${still?'':'float riv=(1.-smoothstep(108.,126.,vW.x));c=mix(c,vec3(.10,.78,.30)*(.55+.75*dot(c,vec3(.3,.5,.2))*1.3),uGreen*riv*.86);c=mix(c,mix(vec3(1.,.66,.30),vec3(.95,.35,.45),step(.6,a)),uNight*smoothstep(.66,.70,g)*(1.-smoothstep(120.,190.,vW.x))*step(-100.,vW.x)*.75);'}
+ ${still?'':'/* the river only: every lake keeps its own colour, Superior and the rest */float riv=(1.-smoothstep(108.,126.,vW.x))*step(-200.,vW.x)*step(-262.,vW.z)*step(vW.z,300.);c=mix(c,vec3(.10,.78,.30)*(.55+.75*dot(c,vec3(.3,.5,.2))*1.3),uGreen*riv*.86);c=mix(c,mix(vec3(1.,.66,.30),vec3(.95,.35,.45),step(.6,a)),uNight*smoothstep(.66,.70,g)*(1.-smoothstep(120.,190.,vW.x))*step(-100.,vW.x)*step(-262.,vW.z)*.75);'}
  ${still?'float st=texture2D(uNoise,vec2(vW.x*.10,vW.z*.05-uT*vFl*.35)).g;fo=max(fo,smoothstep(.60,.66,st)*clamp(vFl,0.,1.)*.55);':''}
  c=mix(c,vec3(.98,.98,.95)*mix(vec3(1.),uLight,.4),fo*.92);
  float al=mix(.60,.97,smoothstep(.0,4.5,d));al=mix(al,1.,max(fo,smoothstep(80.,160.,dist)));

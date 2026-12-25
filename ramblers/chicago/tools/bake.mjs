@@ -91,6 +91,7 @@ for(let k=0;k<3;k++){const c=h.slice();each((i,x,z)=>{for(const t of L.TRAILS){i
 const lotY=Math.round(at(L.HOOPS.x,L.HOOPS.z)*10)/10;
 each((i,x,z)=>{const d=L.stadD(x,z);if(d>-3)h[i]=d>0?L.STAD.y-.25:lerp(L.STAD.y,h[i],sm(0,3,-d));
  if(L.inR(L.WALK,x,z,.2))h[i]=L.WALK.y;
+ {const e=rd(L.AIR,x,z);if(e<26)h[i]=lerp(L.AIR.y,h[i],sm(0,26,e))}
  {const e=rd(L.DELLS,x,z);if(e<30)h[i]=lerp(L.DELLS.y,h[i],sm(0,30,e))}
  {const H=L.HOTR,e=rd({x0:-582,x1:-528,z0:112,z1:186},x,z);if(e<14)h[i]=lerp(H.base,h[i],sm(0,14,e));const q=rd(H.valley,x,z);if(q<12)h[i]=lerp(3.2,h[i],sm(0,12,q))}
  {const e=L.gbD(x,z);if(e>-9)h[i]=e>0?L.GB.y-.25:lerp(L.GB.y,h[i],sm(1,9,-e))}
@@ -125,7 +126,7 @@ function forest(x,z,y){const n=fbm(x*.03+4,z*.03),nn=north(x,z);let f=0;
  /* room to swing a truck in the south-west: a few clumps, mostly grass */
  if(x<-160&&z>132)f*=lerp(1,noise(x*.018+9,z*.018)>.60?.55:.10,sm(132,150,z)*sm(-160,-176,x));
  return clamp(f,0,.92)}
-const clear=(x,z,m)=>z<-500&&Math.abs(x-L.COVE.x)<24&&z-L.supZ(x)<38||L.inR(L.DELLS,x,z,m)||L.inHOTR(x,z,m)||L.inLot(x,z,m)||L.gbD(x,z)>-m-9||L.mendD(x,z)>-1&&L.mendD(x,z)<1.5||L.inMadison(x,z,m)||segD(x,z,[-455,30],[-455,66])<8||L.RCP.D(x,z)<2||L.arenaE(x,z)<1.55||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.stadD(x,z)>-m-4||cornIn(x,z,3)||L.PASTURES.some(c=>L.inR(c,x,z,2))||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='sand'?34:0),k[1]+Math.cos(k[2])*(k[6]==='sand'?34:0)],[k[0]-Math.sin(k[2])*(k[6]==='sand'?50:30),k[1]-Math.cos(k[2])*(k[6]==='sand'?50:30)])<(k[6]==='sand'?9:5))||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||L.PADS.some(s=>!s.roof&&Math.hypot(x-s.x,z-s.z)<11);
+const clear=(x,z,m)=>L.inAIR(x,z,m+2)||x>-372&&x<-336&&Math.abs(z-L.AIR.rz)<14||x>-40&&x<-6&&Math.abs(z-L.AIR.rz)<14||z<-500&&Math.abs(x-L.COVE.x)<24&&z-L.supZ(x)<38||L.inR(L.DELLS,x,z,m)||L.inHOTR(x,z,m)||L.inLot(x,z,m)||L.gbD(x,z)>-m-9||L.mendD(x,z)>-1&&L.mendD(x,z)<1.5||L.inMadison(x,z,m)||segD(x,z,[-455,30],[-455,66])<8||L.RCP.D(x,z)<2||L.arenaE(x,z)<1.55||nearRoad(x,z)<m+4||trailD(x,z)<m||deckD(x,z)<m+1||L.stadD(x,z)>-m-4||cornIn(x,z,3)||L.PASTURES.some(c=>L.inR(c,x,z,2))||L.KICKS.some(k=>Math.hypot(x-k[0],z-k[1])<9||segD(x,z,[k[0]+Math.sin(k[2])*(k[6]==='sand'?34:0),k[1]+Math.cos(k[2])*(k[6]==='sand'?34:0)],[k[0]-Math.sin(k[2])*(k[6]==='sand'?50:30),k[1]-Math.cos(k[2])*(k[6]==='sand'?50:30)])<(k[6]==='sand'?9:5))||L.SPOTS.some(s=>Math.hypot(x-s.x,z-s.z)<9)||L.PADS.some(s=>!s.roof&&Math.hypot(x-s.x,z-s.z)<11);
 const lists={};const put=(t,x,z,s,r,c=0)=>{(lists[t]=lists[t]||[]).push([x,z,s,r,c])};
 const R=rng(77);
 {const st=6.4;for(let a=X0+9;a<X1-9;a+=st)for(let b=Z0+9;b<Z1-9;b+=st){const x=a+(R()-.5)*st*.95,z=b+(R()-.5)*st*.95,y=at(x,z),q=R();if(y<1.4||sdAt(x,z)<12||rdAt(x,z)<3)continue;const wl=lakeAt(x,z);if(wl&&y<wl+.6)continue;
@@ -182,6 +183,7 @@ each((i,x,z)=>{const y=h[i],s=slope(x,z),n=fbm(x*.055,z*.055),n2=noise(x*.23,z*.
  for(const p of L.PADS)if(!p.roof&&Math.hypot(x-p.x,z-p.z)<8){c=K.city2;t=4}
  {const e=L.gbD(x,z);if(e>0){const q=L.gbE(x,z);if(q<.3){const gz=z-L.GB.z;c=Math.abs(gz)>27&&Math.abs(x-L.GB.x)<16?hex(0x1f4d2f):Math.floor((gz+60)/5.4)%2?K.turf:mix(K.turf,K.lawn,.35);t=0}else{c=K.city2;t=4}}else if(e>-12&&y>3){c=mix(K.walk,K.city,.5);t=4}}
  if(z<-500&&x<268){const d=z-L.supZ(x);if(d<7&&d>-6){const cv=Math.abs(x-L.COVE.x)<30;c=cv?mix(K.sand,K.wetsand,sm(2.4,0,y)):mix(mix(K.stone,K.sand2,n2),c,sm(3,7,d));t=cv?2:3}}
+ if(L.inAIR(x,z,1)){const run=L.onRunway(x,z),apron=x>-262&&x<-126&&z>-462&&z<-436,taxi=Math.abs(z+466)<4&&x>-320&&x<-60||Math.abs(z+455)<8&&Math.abs(x+196)<5;c=run?hex(0x57565e):apron||taxi?hex(0x8d8a90):mix(K.lawn,K.lawn2,sm(.4,.65,n));t=run||apron||taxi?4:0}
  if(L.inR(L.DELLS,x,z,2)){let k=1e9;const P=L.KART.pts;for(let q=0;q<P.length;q++)k=Math.min(k,segD(x,z,P[q],P[(q+1)%P.length]));c=k<L.KART.w?hex(0x5c5a63):k<L.KART.w+2.6?mix(K.sand2,K.soil,n2*.5):mix(K.lawn,K.lawn2,sm(.4,.65,n));t=k<L.KART.w?4:0}
  {const e=rd(L.HOOPS.lot,x,z);if(e<1){c=mix(K.lawn,K.lawn2,sm(.4,.65,n));t=0}}
  if(L.inMadison(x,z)&&L.mendD(x,z)>0){c=L.inR(L.TERRACE,x,z,2)||Math.hypot(x-L.CAPITOL.x,z-L.CAPITOL.z)<20?mix(K.stone,K.walk,n2*.5+.3):mix(K.lawn,K.lawn2,sm(.4,.65,n));t=t===4?4:0}

@@ -1,7 +1,7 @@
 /* The land, the water, the forests and everything built on them */
 import{GLSL,THREE,U,Geo,Rig,ink,landMat,waterMat,sky,waveAt,rgb,fallMat}from'./engine.js';
 import*as L from'./layout.js';import{tops,bounds}from'../../shared/ground.js';
-const{X0,Z0,CELL,NX,NZ,X1,Z1,TX,TZ,TCX,TCZ,clamp,lerp,sm,noise,fbm,rng}=L;
+const{X0,Z0,CELL,NX,NZ,X1,Z1,TX,TZ,TCX,TCZ,clamp,lerp,sm,noise,fbm,rng}=L;const WOODc=0xb98a5a;
 const W=NX+1;
 export const scene=new THREE.Scene();
 const buf=await(await fetch(new URL('world.bin',import.meta.url))).arrayBuffer();
@@ -691,6 +691,24 @@ export const GBSB={a:'GREEN BAY',b:'GO!'};
  {const x=L.COVE.x,z=L.supZ(x)+13,y=land(x+9,z),g=at(x+9,z);for(const s of[-1,1])g.box(.2,1.8,.2,0x7a5a42,x+9+s*2,y+.8,z);for(let k=0;k<3;k++){g.box(4.4,.14,.2,0x7a5a42,x+9,y+.45+k*.6,z);g.ball(1,[0xf28a2a,0xffd23f,0x3fb6c8][k],x+9,y+.68+k*.6,z+.45,2.1,.22,.34,10)}
   sign('MINERS BEACH KAYAKS',x+9,z+1.4,3.1416,{h:2.6,w:7,ht:1.2})}
  sign('LAKE SUPERIOR',-20,-530,0,{h:2.4,w:7,ht:1.3})}
+/* ================= the fly-in at Oshkosh ================= */
+{const A=L.AIR,Y0=A.y,WH=0xfbf6ea,K=0x26242b,RD=0xd8432b,BL=0x2f5f8f,YE=0xffc93a,BR=0x7a4a2c,r=rng(64);
+ /* the runway: centre dashes, piano keys, the numbers, edge lamps */
+ {const g=at((A.rx0+A.rx1)/2,A.rz);for(let x=A.rx0+26;x<A.rx1-22;x+=12){const q=at(x,A.rz);q.box(6,.05,.5,WH,x,Y0+.07,A.rz)}for(const s of[-1,1]){const x=s<0?A.rx0+7:A.rx1-7;for(let i=-3;i<=3;i++)if(i)at(x,A.rz).box(8,.05,1,WH,x,Y0+.07,A.rz+i*2.1)}
+  for(let x=A.rx0;x<=A.rx1;x+=17)for(const s of[-1,1])glowGeo.ball(.3,0xffd98a,x,Y0+.4,A.rz+s*(A.hw+.6),1,1,1,4)}
+ sign('27',A.rx1-17,A.rz-A.hw-3,0,{y:Y0+.4,w:4,ht:1.6});sign('09',A.rx0+17,A.rz-A.hw-3,0,{y:Y0+.4,w:4,ht:1.6});
+ /* the tower */
+ {const x=-96,z=-430,g=at(x,z);g.cyl(2.2,3,16,0xe2dbd0,x,Y0+8,z,0,0,10);g.cyl(4.2,3.2,.8,BL,x,Y0+16.2,z,0,0,10);g.cyl(3.6,3.2,3.2,0x2a3444,x,Y0+18.2,z,0,0,10);for(let i=0;i<10;i++){const a=i*.628;glowGeo.box(1.2,1.6,.1,0x9ad8ff,x+Math.sin(a)*3.45,Y0+18.3,z+Math.cos(a)*3.45,0,a)}g.cyl(0,4.4,1.6,RD,x,Y0+20.6,z,0,0,10);g.cyl(.08,.08,4,K,x,Y0+23,z,0,0,4);glowGeo.ball(.35,0xff5a4a,x,Y0+25.2,z,1,1,1,6);block(x-3,x+3,z-3,z+3,Y0+20);sign('OSHKOSH TOWER',x,z+3.6,0,{y:Y0+9,w:6,ht:1,free:1})}
+ /* striped tents and exhibit halls along the south side */
+ for(let i=0;i<7;i++){const x=-318+i*19+(i>2?104:0),z=-409,g=at(x,z),c=[RD,BL,YE,0x3f9c95][i%4];for(const a of[-1,1])for(const b of[-1,1])g.cyl(.12,.12,2.6,WH,x+a*4,Y0+1.3,z+b*3,0,0,5);g.cyl(0,5.8,2.6,c,x,Y0+3.9,z,0,0,4,.785);g.cyl(0,2.6,1.2,WH,x,Y0+5,z,0,0,4,.785);for(let k=-1;k<=1;k++)g.box(1.6,.9,.9,WOODc,x+k*2.4,Y0+.45,z+2)}
+ /* the great brown arch over the way in */
+ {const x=-196,z=-401,g=at(x,z),R=9;for(let i=0;i<16;i++){const a=i/16*3.1416,b=(i+1)/16*3.1416;g.rod([x+Math.cos(a)*R,Y0+Math.sin(a)*R*.95,z],[x+Math.cos(b)*R,Y0+Math.sin(b)*R*.95,z],.75,BR,.75,6)}post(x-R,z,1,Y0+4);post(x+R,z,1,Y0+4);sign('EAA FLY-IN  OSHKOSH',x,z+.9,0,{y:Y0+9.4,w:13,ht:1.8,free:1})}
+ sign('WALK UP TO A PLANE TO FLY IT',-196,-428,0,{h:1.8,w:11,ht:1.2});
+ /* windsock, fuel truck, camping planes' little tents and lawn chairs behind a rope */
+ {const g=at(-280,-448);g.cyl(.1,.1,6,WH,-280,Y0+3,-448,0,0,5);for(let i=0;i<4;i++)g.cyl(.55-i*.1,.45-i*.1,.9,i%2?WH:0xff7a2a,-279.4+i*.85,Y0+5.8-i*.1,-448,0,1.5708,8);post(-280,-448,.3,Y0+6)}
+ {const x=-108,z=-446,g=at(x,z);g.box(5,1.4,2.2,0xf2f0e8,x,Y0+1.3,z);g.cyl(1.1,1.1,3.6,BL,x-.6,Y0+2.5,z,0,1.5708,10);g.box(1.6,1.6,2.2,RD,x+2.6,Y0+1.8,z);for(const a of[-1.8,2])for(const b of[-1.1,1.1])g.cyl(.55,.55,.35,K,x+a,Y0+.55,z+b,1.5708,0,8);block(x-3,x+3.6,z-1.4,z+1.4,Y0+3)}
+ for(let x=-316;x<-270;x+=7)for(const z of[-432,-422]){const g=at(x,z),X=x+r()*3,Z=z+r()*3;g.cyl(0,1.7,1.5,[RD,BL,YE,0x3f9c95,0xf4a6c8][(r()*5)|0],X,Y0+.75,Z,0,0,4,r());g.box(.7,.5,.7,0x45b8e8,X+2.2,Y0+.25,Z+1)}
+ for(let x=-262;x<=-126;x+=6){const g=at(x,-435);g.cyl(.08,.08,1,WH,x,Y0+.5,-435,0,0,4);if(x<-126&&Math.abs(x+196)>8)g.rod([x,Y0+.9,-435],[x+6,Y0+.9,-435],.03,RD,.03,3)}}
 /* ================= the Dells ================= */
 {const Y0=L.DELLS.y,WH=0xfbf6ea,RD=0xd8432b,WOOD=0xd9b88a,WOOD2=0xb98a5a,BL=0x2f5f8f,YE=0xffc93a,K=L.KART,c=L.COASTER;
  /* the kart track: striped kerbs, tyre stacks on the outside of the bends, a start gantry and a little stand */
