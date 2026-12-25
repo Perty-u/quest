@@ -7,14 +7,14 @@ import{createRequire}from'module';import{writeFileSync}from'fs';
 const need=createRequire((process.env.NODE_LIBS||'.')+'/x.js'),atlas=need('us-atlas/states-albers-10m.json'),{mesh,merge,feature}=need('topojson-client'),{presimplify,simplify}=need('topojson-simplify'),{geoAlbersUsa}=need('d3-geo');
 /* where: [longitude, latitude]. wide and tall: middle of the picture on each layout. fill: states tinted for this level */
 const PLACES=[
- {n:'Oregon',dir:'cascadia',img:'cascadia.jpg',where:[-121.7,45.4],wide:[395,150],tall:[62,142],fill:{'41':'#8fc0a4'},say:'Kite the Columbia, sled Mount Hood'},
- {n:'Tahoe',dir:'tahoe2',img:'tahoe.jpg?v=3',where:[-120.05,39.0],wide:[88,300],tall:[48,452],fill:{'06':'#f3cf85'},say:'Emerald Bay, Rubicon, snowmobiles'},
- {n:'Yosemite',dir:'yosemite2',img:'yosemite2.jpg',where:[-119.57,37.74],wide:[118,482],tall:[141,482],fill:{},say:'Climb El Cap, eFoil the Merced'},
- {n:'Utah',dir:'utah',img:'utah.jpg',where:[-110.6,38.7],wide:[560,262],tall:[176,130],fill:{'49':'#e9a184'},say:'Slickrock, the Wave, a dinosaur'},
- {n:'Arizona',dir:'arizona',img:'arizona.jpg',where:[-111.76,34.87],wide:[500,470],tall:[236,452],fill:{'04':'#e58a5f'},say:'Sedona, the Grand Canyon, balloons'},
- {n:'Colorado',dir:'colorado',img:'colorado.jpg',where:[-105.9,39.3],wide:[655,395],tall:[258,326],fill:{'08':'#e8b84f'},say:'Nine ski hills, giant dunes, runaway mine carts'},
- {n:'Wiscago',dir:'chicago',img:'chicago.jpg',where:[-87.85,42.5],wide:[745,120],tall:[296,142],fill:{'55':'#9cc6dc','17':'#9cc6dc'},say:'Chicago to Lambeau, and two ski hills'},
- {n:'Florida',dir:'florida',img:'florida.jpg',where:[-82.2,27.9],wide:[1062,470],tall:[343,482],fill:{'12':'#eba6c6'},say:'Airboats, hollow waves, neon nights'}];
+ {n:'Oregon',dir:'cascadia',img:'cascadia.jpg?v=4',where:[-121.7,45.4],wide:[395,150],tall:[62,142],fill:{'41':'#8fc0a4'},say:'Kite the Columbia, sled Mount Hood'},
+ {n:'Tahoe',dir:'tahoe2',img:'tahoe.jpg?v=4',where:[-120.05,39.0],wide:[88,300],tall:[48,452],fill:{'06':'#f3cf85'},say:'Emerald Bay, Rubicon, snowmobiles'},
+ {n:'Yosemite',dir:'yosemite2',img:'yosemite2.jpg?v=4',where:[-119.57,37.74],wide:[118,482],tall:[141,482],fill:{},say:'Climb El Cap, eFoil the Merced'},
+ {n:'Utah',dir:'utah',img:'utah.jpg?v=4',where:[-110.6,38.7],wide:[560,262],tall:[176,130],fill:{'49':'#e9a184'},say:'Slickrock, the Wave, a dinosaur'},
+ {n:'Arizona',dir:'arizona',img:'arizona.jpg?v=4',where:[-111.76,34.87],wide:[500,470],tall:[236,452],fill:{'04':'#e58a5f'},say:'Sedona, the Grand Canyon, balloons'},
+ {n:'Colorado',dir:'colorado',img:'colorado.jpg?v=4',where:[-105.9,39.3],wide:[655,395],tall:[258,326],fill:{'08':'#e8b84f'},say:'Nine ski hills, giant dunes, runaway mine carts'},
+ {n:'Wiscago',dir:'chicago',img:'chicago.jpg?v=4',where:[-87.85,42.5],wide:[745,120],tall:[296,142],fill:{'55':'#9cc6dc','17':'#9cc6dc'},say:'Chicago to Lambeau, and two ski hills'},
+ {n:'Florida',dir:'florida',img:'florida.jpg?v=4',where:[-82.2,27.9],wide:[1062,470],tall:[343,482],fill:{'12':'#eba6c6'},say:'Airboats, hollow waves, neon nights'}];
 const VIEW={wide:{w:1160,h:660,r:62,at:[135,30],k:1},tall:{w:390,h:560,r:42,at:[2,176],k:.396}};
 const OUT=new Set(['02','15','72','60','66','69','78']);
 const T=simplify(presimplify(atlas),.9),S=T.objects.states;S.geometries=S.geometries.filter(g=>!OUT.has(g.id));
