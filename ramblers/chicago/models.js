@@ -225,6 +225,16 @@ export const R0={
   g.part(10);man(.02,.85,Math.PI,0xfbf4e6,0xc8322b);g.pop();g.cyl(.26,.26,.24,R_,.02,1.5,1.28,0,0,14);g.cyl(.265,.265,.04,0xfffdf4,.02,1.63,1.28,0,0,14);g.cyl(.32,.32,.02,BR,.42,1.85,1.2,.15,0,14);
   for(let k=11;k<15;k++){g.part(k);tyre(g,.42,.24)}
   return{g,bones:15,anim(R,s){const b=s.beat||0,q=.5+.5*Math.sin(b*3.1416),l=.86+.34*q,z0=-1.15,dz=l/6,back=z0+l-.24;if(R.trim)R.trim.position.z=back;R.set(0,0,0,0);for(let k=0;k<6;k++)R.set(1+k,0,.03*Math.sin(b*3.1416+k),z0+dz*(k+.5));R.set(7,0,.03*q,back);R.set(8,0,.03*q+.05*Math.abs(Math.sin(b*3.1416)),back,0,0,Math.sin(b*3.1416)*.06);R.set(9,0,.03*q+.05*Math.abs(Math.cos(b*3.1416)),back,0,0,Math.cos(b*3.1416)*.06);R.set(10,0,.03*q,back);const r=-s.roll/.42;R.set(11,-.92,.42,-2.0,r,s.steer||0);R.set(12,.92,.42,-2.0,r,s.steer||0);R.set(13,-.92,.42,1.6+back,r);R.set(14,.92,.42,1.6+back,r)}}},
+ /* an early-90s white sedan. Bones: 0 body, 1-4 wheels */
+ tempo(){const g=new Geo(),C=0xf6f7f4,K=0x2a2830,Gl=0x2b3a52;g.part(0);
+  g.loft([[-2.32,.74,.001,.001],[-2.28,.74,.80,.22],[-2.0,.78,.97,.30],[-1.1,.84,1.0,.36],[1.5,.90,1.0,.36],[2.15,.88,.95,.32],[2.22,.86,.001,.001]].map(s=>[...s,6]),C,18);
+  g.loft([[-1.08,1.18,.001,.001],[-1.05,1.19,.88,.02],[-.45,1.46,.82,.28],[-.1,1.52,.81,.33],[.85,1.52,.81,.33],[1.45,1.36,.85,.17],[1.6,1.22,.001,.001]].map(s=>[...s,5]),Gl,16);
+  g.loft([[-.42,1.76,.001,.001],[-.3,1.80,.72,.05],[.3,1.83,.80,.07],[.92,1.80,.74,.06],[1.02,1.76,.001,.001]].map(s=>[...s,4]),C,14);
+  for(const s of[-1,1]){for(const z of[.28,.98])g.box(.04,.44,.07,C,s*.80,1.52,z);g.box(.05,.09,3.3,K,s*1.005,.80,0);g.box(.24,.14,.2,C,s*.98,1.22,-.82);for(const z of[-.02,.72])g.box(.03,.05,.18,K,s*1.012,1.03,z);
+   g.box(.46,.17,.06,0xfff3c8,s*.55,.86,-2.27);g.box(.14,.15,.06,0xf2a23a,s*.86,.86,-2.22);g.box(.56,.22,.06,0xc8322b,s*.56,.98,2.19)}
+  g.box(1.9,.24,.22,K,0,.60,-2.2);g.box(1.9,.24,.22,K,0,.62,2.13);g.box(.54,.08,.04,K,0,.88,-2.29);g.box(.5,.2,.03,0xf4f0d8,0,.92,2.22);
+  for(let k=1;k<5;k++){g.part(k);tyre(g,.36,.24)}
+  return{g,bones:5,anim(R,s){R.set(0,0,0,0);const r=-s.roll/.36;R.set(1,-.93,.36,-1.45,r,s.steer||0);R.set(2,.93,.36,-1.45,r,s.steer||0);R.set(3,-.93,.36,1.4,r);R.set(4,.93,.36,1.4,r)}}},
  /* a big old farm pickup on mud tyres. Bones: 0 body, 1-4 wheels, 5 steering wheel, 6 flag on the whip */
  truck(){const g=new Geo(),T=0x2a9d96,T2=0x1f7a78,C=0xfaf0d8,D=0x2a2834,S=0xd6d9de,Y=0xffcf3a,W_=0x9a6a42;g.part(0);
   g.box(1.0,.16,4.7,D,0,.84,.05);for(const z of[-1.6,1.62]){g.rod([-.8,.60,z],[.8,.60,z],.09,D,.09,7);g.ball(.2,D,z<0?-.2:.0,.60,z,1.1,1,1,8);for(const s of[-1,1]){g.rod([s*.62,.62,z+.12],[s*.56,1.15,z+.22],.055,Y,.055,6)}}
