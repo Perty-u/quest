@@ -10,6 +10,10 @@ a{display:block;padding:12px 12px 20px;border-radius:22px;text-decoration:none;c
 a:hover,a:focus{border-color:#fff}
 b{display:block;font-size:26px;margin:10px 0 6px}
 img{display:block;width:100%;height:auto;border-radius:12px}p{margin:0;opacity:.9;line-height:1.4}small{display:block;margin-top:8px;min-height:16px;font-size:13px;opacity:.75}
+/* the page scripts add their buttons straight after main; this keeps the small card next to the games */
+main~:not(.mini){order:1}
+a.mini{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:min(340px,100%);margin-top:22px;padding:8px 16px 8px 10px;border-radius:16px;border-width:3px;background:#0c3f47;text-align:left}
+.mini svg{flex:none;width:44px;height:44px}.mini b{font-size:18px;margin:0}.mini span{font-size:14px;line-height:1.4}
 </style></head><body>
 <h1>Peter's Online Games</h1>
 <main>
@@ -20,6 +24,7 @@ img{display:block;width:100%;height:auto;border-radius:12px}p{margin:0;opacity:.
 <a href="monkey/" style="background:#8a2440"><img src="thumbs/monkey.jpg" alt="" width="640" height="400"><b>Monkey Motorcar</b><p>Feed the hungry circus. Demo.</p><small data-rev="monkey/"></small></a>
 <a href="gulp/" style="background:#5a3a86"><img src="thumbs/gulp.jpg" alt="" width="640" height="400"><b>Gulp!</b><p>Sling snacks at a flying circus until it floats, then set off the burps.</p><small data-rev="gulp/"></small></a>
 </main>
+<a class="mini" href="https://perty-u.github.io/skooper/"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="9" fill="#f2ecdd"/><path d="M15 6v32M29 6v32" stroke="#23302f" stroke-width="2"/><path d="M10 6h9v19h-9zM25 6h9v19h-9z" fill="#23302f"/></svg><span><b>Skooper</b>Make beats and play a synth.</span></a>
 <script src="shared/shell.js?v=6"></script>
 <script src="shared/revs.js"></script>
 <script src="shared/pad.js"></script>
