@@ -12,7 +12,7 @@ export const CREW=[
  {id:'yeti',n:'Nana Yeti',k:'Blizzard techno',a:0x7ff0ff,b:0x86b8ff,c:0xff7ac0,S:49,y:-11,z:-148,wild:1,fur:1,push:.05,bend:.34,duck:.28,gape:1.0,las:.6,air:[5,-5,2,0xe8f4ff,.16]},
  {id:'doodle',n:'Doodle',k:'Moonlight house',a:0xffb45a,b:0x8aa4ff,c:0xffa06a,S:48,y:-9,z:-160,fur:1,push:.05,bend:.2,duck:.2,gape:2.2,las:.35,air:[.4,.5,.1,0xffd9a0,.12]},
  {id:'walrus',n:"Cap'n Blub",k:'Deep sea trance',a:0x3cf0e0,b:0x2fb4e0,c:0x3a6cff,S:47,y:-10,z:-156,wild:1,push:.05,bend:.32,duck:.26,gape:1.0,las:.5,air:[.2,2.4,.1,0xa8f4ff,.18]}];
-const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setClearColor(0x020106);$('view').append(R.domElement);R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');R.xr.setFoveation(.8);
+let R;try{R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){$('load').textContent='This browser can\u2019t draw 3D right now. Try another browser, or turn graphics acceleration on.';throw e}R.setClearColor(0x020106);$('view').append(R.domElement);R.xr.enabled=true;R.xr.setReferenceSpaceType('local-floor');R.xr.setFoveation(.8);
 const S=new T.Scene(),rig=new T.Group(),cam=new T.PerspectiveCamera(65,1,.1,900);rig.add(cam);S.add(rig);
 const dome=new Dome(R);S.add(dome.mesh);room(S);const crowd=new Crowd(S,phone?3200:4600),stage=new Stage(S),lasers=new Lasers(S),confetti=new Confetti(S,phone?900:1500),sparks=new Sparks(S),band=new Band(),fog=new Fog(S),glass=new Glass(S),motes=new Motes(S,phone?260:420);DECKPOS.value.set(0,6,-54);
 /* ---- the giants ---- */
