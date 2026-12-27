@@ -111,5 +111,17 @@ export class Band{
  tune(id,bar=0){this.unwind();this.id=id;this.s=TUNES[id];this.step=-1;this.bar=bar;this.jumpTo=null;const now=this.raw();this.q=[];this.next=now+.08;this.n=Math.ceil(this.n/16)*16;if(this.del)this.del.delayTime.setTargetAtTime(60/this.s.bpm*.75,now,.05)}
  drop(){const b=((this.bar%32)+32)%32;if(this.jumpTo===null&&(b<13||b>15))this.jumpTo=14}
  sing(v){this.play=v;if(this.vol)this.vol.gain.setTargetAtTime(v?.85:0,this.ctx.currentTime,.05)}
+ /* the rude noises */
+ fx(k){if(!this.live||!this.play||this.sk)return;const c=this.ctx,t=c.currentTime+.01,D=this.dry,B=this.B,nz=(dur,f0,f1,q,g,ty='bandpass',a=.02,rate=1)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),v=c.createGain();s.buffer=B.n;s.loop=true;s.playbackRate.value=rate;f.type=ty;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+a);v.gain.setTargetAtTime(0,t+dur*.6,dur*.15);s.connect(f).connect(v).connect(D);const w=c.createGain();w.gain.value=.35;v.connect(w).connect(this.rev);s.start(t,Math.random());s.stop(t+dur*1.6);return v},lfo=(p,f,d,L)=>{const l=c.createOscillator(),g=c.createGain();l.type='triangle';l.frequency.value=f;g.gain.value=d;l.connect(g).connect(p);l.start(t);l.stop(t+L)};
+  if(k==='splat'){nz(.35,1900,240,1.2,1.1,'lowpass',.004);nz(.5,700,170,5,.8,'bandpass',.03);this.osc(150,t,.12,.5,{o:[['sine',0,1]],f0:500,slide:.35,to:D,r:.05})}
+  else if(k==='slurp'){const v=nz(1.0,380,2300,7,.9,'bandpass',.12);lfo(v.gain,17,.45,1.4);nz(.7,250,900,3,.4,'bandpass',.2)}
+  else if(k==='heave'){for(const[f,q]of[[330,4],[620,6]]){const v=nz(.95,f*.6,f*1.5,q,.7,'bandpass',.3);lfo(v.gain,26,.4,1.4)}this.osc(95,t,.9,.28,{o:[['sawtooth',0,1]],f0:260,f1:700,slide:1.7,a:.25,to:D,r:.05})}
+  else if(k==='puke'){this.roar(t,2.6,.42);for(const[f,q]of[[420,3],[900,4]]){const v=nz(2.9,f*1.2,f*.7,q,.85,'bandpass',.06);lfo(v.gain,11,.35,3.4);lfo(v.gain,19,.25,3.4)}}
+  else if(k==='crack'){nz(.16,900,5200,1.5,.25,'bandpass',.12);const s=this.buf(B.s,t+.0,1.0,1.9,D,.8);this.buf(B.c,t,.9,1.6,D,.6)}
+  else if(k==='sword'){nz(.7,260,3600,2.5,1.0,'bandpass',.18);this.osc(520,t+.12,.7,.09,{o:[['sawtooth',0,1],['sawtooth',14,1],['square',0,.4,1.51]],f0:5200,f1:900,slide:.6,to:D,rev:.6,r:.12})}
+  else if(k==='flick'){this.osc(210,t,.16,.42,{o:[['triangle',0,1]],f0:3000,slide:4.2,to:D,rev:.2,r:.03});nz(.35,500,2400,2,.4)}
+  else if(k==='squeak')this.osc(620,t,.22,.10,{o:[['triangle',0,1],['sine',0,.6,2.02]],f0:4200,slide:1.7,to:D,rev:.3,r:.05});
+  else if(k==='whoosh')nz(.55,300,2100,1.6,.8,'bandpass',.15);
+  else if(k==='zap')this.osc(1400,t,.9,.16,{o:[['sawtooth',-9,1],['sawtooth',9,1]],f0:6000,f1:900,slide:.09,to:D,rev:.5,r:.1})}
  cheer(g=.5){if(this.live&&this.play)this.buf(this.B.w,this.ctx.currentTime,g,1,this.dry,.4)}
 }

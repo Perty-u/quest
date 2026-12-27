@@ -2,7 +2,12 @@
 import * as T from 'three';
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 /* everything the light desk controls, shared by all materials */
-export const LX={uA:{value:new T.Color(1,.2,.8)},uB:{value:new T.Color(.1,.6,1)},uC:{value:new T.Color(1,.8,.2)},uBeat:{value:0},uLit:{value:1},uE:{value:.5},uT:{value:0},uBt:{value:0},uKey:{value:.5},uBack:{value:1},uHeart:{value:.5}};
+export const LX={uA:{value:new T.Color(1,.2,.8)},uB:{value:new T.Color(.1,.6,1)},uC:{value:new T.Color(1,.8,.2)},uBeat:{value:0},uLit:{value:1},uE:{value:.5},uT:{value:0},uBt:{value:0},uKey:{value:.5},uBack:{value:1},uHeart:{value:.5},uSea:{value:0},uSeaY:{value:-20},uTrip:{value:0},uFl:{value:0},uDuck:{value:0},uGoo:{value:new T.Vector4(0,0,14,0)},uGooC:{value:new T.Color(.4,1,.1)},uSky:{value:new T.Color(0,0,0)}};
+/* what the whole room can go through, for every surface in it: under water (uSea, up to height uSeaY) or colours sliding about (uTrip) */
+export const FX=`uniform float uSea,uSeaY,uTrip;vec3 fx(vec3 c,vec3 w,float t){
+ if(uSea>.001){float un=uSea*smoothstep(.3,-.3,w.y-uSeaY);if(un>0.){vec2 p=w.xz*.42+w.y*vec2(.17,-.13);p+=vec2(sin(p.y*1.3+t*.9),cos(p.x*1.2-t*.8))*.8;p+=vec2(sin(p.y*1.9-t*.7),cos(p.x*1.7+t*.6))*.45;float k=abs(sin(p.x*1.5)+sin(p.y*1.5));vec3 s=c*vec3(.42,.95,1.05)+(c+.02)*vec3(.45,1.,.95)*exp(-k*4.5)*2.2;s=mix(vec3(.003,.060,.085),s,exp(-length(w-cameraPosition)*.0085));c=mix(c,s,un);}}
+ if(uTrip>.001){float a=w.y*.09+length(w.xz-vec2(0.,-42.))*.065-t*1.3,ca=cos(a),sa=sin(a);vec3 k=vec3(.57735),r=c*ca+cross(k,c)*sa+k*dot(k,c)*(1.-ca);c=mix(c,max(r,0.)*1.3+c*.15,min(1.,uTrip));}
+ return c;}`;
 async function unzip(b64){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
 export async function unpack(m){const b=await unzip(m.data),o=m.map,n=m.n,g=new T.BufferGeometry(),at=(k,A,c,s,norm)=>g.setAttribute(k,new T.BufferAttribute(new A(b,o[s],n*c),c,norm));
  g.setIndex(new T.BufferAttribute(new(m.big?Uint32Array:Uint16Array)(b,o[0],m.i),1));at('position',Int16Array,3,1,true);at('normal',Int8Array,3,2,true);at('aC',Uint8Array,4,3,true);at('aD',Uint8Array,4,4,true);at('aF',Uint8Array,4,5,true);at('skinIndex',Uint8Array,4,6,false);at('skinWeight',Uint8Array,4,7,true);
@@ -24,7 +29,7 @@ vec4 w=vec4(transformed,1.);vec3 n=objectNormal;
 w=instanceMatrix*w;n=mat3(instanceMatrix)*n;
 #endif
 w=modelMatrix*w;vW=w.xyz;vN=mat3(modelMatrix)*n;gl_Position=projectionMatrix*viewMatrix*w;}`;
-const FRAG=`uniform vec3 uA,uB,uC,uDeck;uniform float uBeat,uLit,uFur,uS,uMarble,uKey,uBack,uHeart,uT;uniform sampler2D uMap;varying vec3 vN,vW,vO;varying vec4 vC,vD,vF;
+const FRAG=FX+`uniform vec3 uA,uB,uC,uDeck;uniform float uBeat,uLit,uFur,uS,uMarble,uKey,uBack,uHeart,uT;uniform sampler2D uMap;varying vec3 vN,vW,vO;varying vec4 vC,vD,vF;
 float h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 vec3 env(vec3 d){vec2 u=vec2(atan(d.x,-d.z)/6.28318+.5,clamp(asin(clamp(d.y,-1.,1.))/1.92+.18,.002,.998));vec3 c=texture2D(uMap,u).rgb;return c*c;}
@@ -50,7 +55,7 @@ void main(){vec3 N=normalize(vN),E=normalize(cameraPosition-vW);if(dot(N,E)<0.&&
  if(uMarble>.5)c+=uA*b*exp(-length((vO-vec3(0.,1.02,.3))*vec3(1.,.8,1.))*5.5)*hb*.8;
  c=mix(c,b*(.35+.95*uHeart+.5*uBeat),gl);
  c=c/(1.+max(0.,max(c.r,max(c.g,c.b))-.8)*.6);
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(fx(c,vW,uT),1.);
  #include <colorspace_fragment>
 }`;
 export const DECKPOS={value:V()},SKY={value:null};
@@ -89,6 +94,14 @@ const POSE={
  roar:(h,c)=>({p:[h*.90,.22+.10*c.dn,.36],d:[h*.45,.75,.45],n:[-h*.2,.3,-1],c:.34,w:[h,-.6,-.4],k:6}),
  slam:(h,c)=>{const ph=(c.b/2)%1,u=ph<.1?0:ph<.5?ss(.1,.5,ph):ph<.86?1:1-ss(.86,1,ph)**2;return{p:[h*(.5-.1*u),-.52+1.32*u,.72-.3*u],d:[0,.2+.8*u,1-.7*u],n:[0,1,-.4],c:.95,w:[h,-.2,-.3],k:24}},
  brace:(h,c)=>({p:[h*.72,-.42,.62],d:[h*.1,-.25,1],n:[0,1,.2],c:.2,w:[h,.2,-.4],k:5}),
+ /* ---- for the gags: g is seconds into the gag, no the nose, A the arm's length ---- */
+ pick:(h,c)=>{const w=.018*Math.sin(c.g*17);return{p:[(c.no.x+h*.13-c.sh.x)/c.A+w,(c.no.y-.20-c.sh.y)/c.A+w*1.5,(c.no.z+.16-c.sh.z)/c.A],d:[-h*.25,.95,-.25],n:[h*.2,.2,1],c:.12,w:[h,-.25,.1],k:5}},
+ flick:(h,c)=>{const d=c.you.clone().sub(c.sh).normalize(),f=((c.g-1.55)%.85)/.85,o=f<.42?0:1;return{p:[d.x*.7+h*.02,d.y*.7+.16,d.z*(.62+.16*o)],d:[d.x,d.y+.35,d.z],n:[0,1,.1],c:o?0:1,w:[h,-.5,0],k:14}},
+ lash:(h,c)=>{const u=(c.b/2)%1,a=u<.5?ss(0,.5,u):1-ss(.5,.68,u);return{p:[h*(.5+.2*a),.05+.72*a,.72-.75*a],d:[h*.1,.35+.65*a,.8-1.1*a],n:[0,.6,-.6],c:.95,w:[h,-.15,-.3],k:16}},
+ blade:(h,c)=>{const s=c.sl||0;return{p:[-c.sh.x/c.A+h*.05+s*.42,.06+(h>0?.02:.12),.70-.12*Math.abs(s)],d:[s*.5,.2,.9],n:[0,1,0],c:.95,w:[h,-.3,-.1],k:18}},
+ weave:(h,c)=>({p:[h*(.30+.16*Math.sin(c.b*Math.PI*.5)),.16+.16*Math.cos(c.b*Math.PI*.5+h),.70],d:[-h*.3*Math.sin(c.b*Math.PI*.5),1,.25],n:[h*.3*Math.cos(c.b*Math.PI*.25),0,-1],c:.25+.25*Math.sin(c.b*Math.PI),w:[h,-.5,-.1],k:6}),
+ belly:(h,c)=>({p:[-c.sh.x/c.A*.55,-.62,.58],d:[-h,.0,.25],n:[0,.25,1],c:.35,w:[h,.0,-.3],k:6}),
+ point:(h,c)=>{const d=c.you.clone().sub(c.sh).normalize();return{p:[d.x*.92,d.y*.92+.1,d.z*.9],d:[d.x,d.y,d.z],n:[0,1,-.1],c:.05,w:[h,-.5,0],k:8}},
  swipe:(h,c)=>{const s=Math.sin(c.b*Math.PI*.5+(h>0?0:Math.PI));return{p:[h*.25+s*.55,.12+.3*Math.abs(s),.74],d:[s*.4,.35,.9],n:[0,.8,-.4],c:.35,w:[h,-.1,-.3],k:9}},
 };
 /* the score. Each line: left hand, right hand, how far it comes through the screen (0 to 1), where it looks: u up, y you, h its hand, d down, - anywhere */
@@ -103,7 +116,7 @@ export class Giant{
   const at=this.mesh.position,S=this.S,you=eye.clone().sub(at).divideScalar(S);
   /* which line of the score */
   let m,key;if(c.sec==='build'){key=c.bar<13?'press':c.bar<15?'pound':'coil';m=SC[key]}else if(drop&&c.bar%8<2){key='smash'+c.bar;m=SC.smash}else{const span=drop?2:4;key=Math.floor(c.bar/span)+c.sec;if(key!==this.key){const l=SC[c.sec];let i=c.sec==='break'?(c.bar%4>1?1:0):Math.floor(Math.random()*l.length);if(l[i]===this.move)i=(i+1)%l.length;m=l[i]}else m=this.move}
-  this.key=key;this.move=this.demo||m;const[ml,mr,out,look]=this.move;
+  this.key=key;this.move=m;const[ml,mr,out,look]=this.demo||c.mv||this.move;
   const bob=Math.cos(b*Math.PI*2),dn=(.5+.5*bob)**2,br=Math.sin(c.t*.9),sway=Math.sin(b*Math.PI*.5),amp=drop?(W?1:.45):c.sec==='groove'?(W?.35:.16):.06;
   this.out=Q(this.out,out*this.rise,out>this.out?(drop?5.5:1.2):1.6,dt);const o=this.out;
   /* the roar: jaw and head thrown open on the smash, then on every shout */
@@ -116,7 +129,7 @@ export class Giant{
   const tx=look==='u'?-.34:look==='d'?.42:look==='-'?.1:cl(dw-this.cx-o*.14-.06,-.95,.62),ty=look==='y'||look==='h'?cl(yw,-.6,.6)*.85:.30*Math.sin(b*Math.PI*.0625);
   this.hx=Q(this.hx,tx,drop?6:1.8,dt);this.hy=Q(this.hy,ty,drop?5:1.6,dt);const sh=ro*.05*Math.sin(c.t*31);
   hd.rotation.set(this.hx+(W?.22:.12)*dn*amp-ro*(W?.34:.2),this.hy+sh,-.12*sway*amp+(c.sec==='break'?.08*Math.sin(b*.2):0),'YXZ');
-  r.updateMatrix();ch.updateMatrix();const cm=new T.Matrix4().multiplyMatrices(r.matrix,ch.matrix),inv=cm.clone().invert(),ctx={b,e,st:c.st,you,br,sway:sway*amp,dn:dn*amp};
+  r.updateMatrix();ch.updateMatrix();const cm=new T.Matrix4().multiplyMatrices(r.matrix,ch.matrix),inv=cm.clone().invert(),ctx={g:c.g||0,sl:c.sl||0,A:this.A,no:this.nose?this.nose.clone().sub(at).divideScalar(S):V(0,2,.8),b:c.mv?c.k*4:b,e,st:c.st,you,br,sway:sway*amp,dn:dn*amp};
   for(const[a,k]of[[this.L,ml],[this.R,mr]]){const sp=a.up.position.clone().applyMatrix4(cm);ctx.sh=sp;const q=POSE[k](a.e,ctx),t=V(sp.x+q.p[0]*this.A,sp.y+q.p[1]*this.A,0);
    if(q.p[2]==='glass'){const wx=at.x+t.x*S,wy=at.y+t.y*S;t.z=(WALL(wx,wy)-at.z)/S-.16+(q.p[3]||0)}else t.z=sp.z+q.p[2]*this.A;
    const f=1-Math.exp(-dt*q.k);a.p.lerp(t,f);a.d.lerp(_x.set(...q.d).normalize(),f).normalize();a.n.lerp(_y.set(...q.n).normalize(),f).normalize();a.c=Q(a.c,q.c,8,dt);a.w.lerp(_z.set(...q.w),f);a.solve(inv)}
@@ -124,8 +137,9 @@ export class Giant{
   this.bl-=dt;if(this.bl<-.16)this.bl=2.5+Math.random()*5;const asleep=1-ss(.72,.9,this.rise),sq=W?.30:.24,wide=Math.max(ro,drop?.4:0);this.lid+=(Math.max(asleep,this.bl<0&&!drop?1:sq*(1-wide)-.1*wide)-this.lid)*Math.min(1,dt*(asleep>.5?4:16));
   hd.updateWorldMatrix(true,false);const le=eye.clone().applyMatrix4(hd.matrixWorld.clone().invert());for(const k of['L','R']){const ey=B['eye'+k],ld=B['lid'+k];if(!ey)continue;const d=le.clone().sub(ey.position),on=look==='y';ey.rotation.x=Q(ey.rotation.x,on?cl(Math.atan2(-d.y,d.z),-.35,.4):look==='u'?-.2:.2,10,dt);ey.rotation.y=Q(ey.rotation.y,on?cl(Math.atan2(d.x,d.z),-.4,.4):.2*Math.sin(b*.3),10,dt);if(ld)ld.rotation.x=this.lid*1.65-(1-this.lid)*.55}
   const fury=W?Math.max(ro,c.sec==='build'?.7:drop?.6:.25):0;for(const[k,s]of[['browL',1],['browR',-1]])if(B[k]){B[k].position.y=B[k].userData.p0.y+.05*ro-.02*fury;B[k].rotation.z=s*.42*fury}
-  const say=ro*(this.look.gape||1)+(c.sec==='build'&&W?.18+.1*Math.sin(b*6):0)+.015+.015*br;this.jaw+=(say-this.jaw)*Math.min(1,dt*18);if(B.jaw)B.jaw.rotation.x=this.jaw;
-  if(B.pouch){this.pk=Q(this.pk,1+.5*Math.max(ro,kick*.5*e)+.05*br,14,dt);B.pouch.scale.setScalar(this.pk)}
+  const say=ro*(this.look.gape||1)+(c.sec==='build'&&W?.18+.1*Math.sin(b*6):0)+.015+.015*br+(c.gape||0)*(this.look.gape||1);this.jaw+=(say-this.jaw)*Math.min(1,dt*18);if(B.jaw)B.jaw.rotation.x=this.jaw;
+  /* where things come out of */const hr=this.hr||(this.hr=(()=>{const q=n=>{const b=this.m.bones.find(b=>b[0]===n);return V(b[2],b[3],b[4])};return q('head')})()),put=(o,p)=>(o||V()).set(...p).sub(hr).applyMatrix4(hd.matrixWorld),lk=this.look;this.mouth=put(this.mouth,[0,lk.mouth[0]-.05-.10*Math.min(1.4,this.jaw),lk.mouth[1]]);this.nose=put(this.nose,[0,lk.nose[0],lk.nose[1]]);for(const k of['L','R']){B['hand'+k].updateWorldMatrix(true,false);this['e'+k]=B['eye'+k]?(this['e'+k]||V()).setFromMatrixPosition(B['eye'+k].matrixWorld):this.nose;this['h'+k]=(this['h'+k]||V()).setFromMatrixPosition(B['hand'+k].matrixWorld)}
+  if(B.pouch){this.pk=Q(this.pk,1+(c.cheek||0)+.5*Math.max(ro,kick*.5*e)+.05*br,14,dt);B.pouch.scale.setScalar(this.pk)}
   const acc=cl((dn*amp-this.prev)/Math.max(dt,.008),-6,6);this.prev=dn*amp;for(const k in this.sw){const s=this.sw[k],g=DANGLE[k][1];s.v+=(-s.x*70-s.v*5+acc*4.2*g-o*9*g+Math.sin(c.t*1.3)*1.2*g)*dt;s.x+=s.v*dt;s.w+=(-s.z*50-s.w*4+(sway*amp*24+Math.sin(c.t*.8)*2)*g)*dt;s.z+=s.w*dt;const sd=k==='earL'?1:k==='earR'?-1:0;B[k].rotation.x=cl(s.x,-.7,.7);B[k].rotation.z=cl(s.z,-.5,.5)+sd*cl(Math.abs(s.x)*.6,0,.5)}
  }
 }
