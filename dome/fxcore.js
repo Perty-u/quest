@@ -7,6 +7,7 @@ export const WET=LU+FX+`uniform sampler2D uMap;
 vec3 env(vec3 d){vec2 u=vec2(atan(d.x,-d.z)/6.28318+.5,clamp(asin(clamp(d.y,-1.,1.))/1.92+.18,.002,.998));vec3 c=texture2D(uMap,u).rgb;return c*c;}
 vec3 wet(vec3 b,vec3 N,vec3 W,float g){vec3 E=normalize(cameraPosition-W),K=normalize(vec3(.35,.75,.62));if(dot(N,E)<0.)N=-N;float f=dot(N,K)*.5+.5,bk=pow(max(0.,dot(N,vec3(0.,.35,-.93))),1.5),fr=pow(1.-max(0.,dot(N,E)),3.);
  vec3 c=b*(mix(uB,vec3(1.),.7)*f*f*.95+uA*bk*.9+.10*uC+.07);c+=g*(vec3(pow(max(0.,dot(N,normalize(K+E))),80.)*1.5)+env(reflect(-E,N))*(.18+1.3*fr))+mix(b,vec3(1.),.25)*fr*(.25+.35*g);return c*(.8+.3*uBeat)*mix(.2,1.,uLit);}
+/* slime comes in sweetshop colours: pink, orange, violet */vec3 candy(float x){float t=fract(x)*3.;vec3 a=vec3(1.,.22,.58),b=vec3(1.,.55,.16),c=vec3(.62,.30,1.);return t<1.?mix(a,b,t):t<2.?mix(b,c,t-1.):mix(c,a,t-2.);}
 vec3 hue(float x){return .5+.5*cos(6.2832*(x+vec3(0.,.33,.67)));}
 `;
 export const OUT='\n#include <colorspace_fragment>\n';

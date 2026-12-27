@@ -2,7 +2,7 @@
 import * as T from 'three';
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
 /* everything the light desk controls, shared by all materials */
-export const LX={uA:{value:new T.Color(1,.2,.8)},uB:{value:new T.Color(.1,.6,1)},uC:{value:new T.Color(1,.8,.2)},uBeat:{value:0},uLit:{value:1},uE:{value:.5},uT:{value:0},uBt:{value:0},uKey:{value:.5},uBack:{value:1},uHeart:{value:.5},uSea:{value:0},uSeaY:{value:-20},uTrip:{value:0},uFl:{value:0},uDuck:{value:0},uGoo:{value:new T.Vector4(0,0,14,0)},uGooC:{value:new T.Color(.4,1,.1)},uSky:{value:new T.Color(0,0,0)}};
+export const LX={uA:{value:new T.Color(1,.2,.8)},uB:{value:new T.Color(.1,.6,1)},uC:{value:new T.Color(1,.8,.2)},uBeat:{value:0},uLit:{value:1},uE:{value:.5},uT:{value:0},uBt:{value:0},uKey:{value:.5},uBack:{value:1},uHeart:{value:.5},uSea:{value:0},uSeaY:{value:-20},uTrip:{value:0},uFl:{value:0},uDuck:{value:0},uGoo:{value:new T.Vector4(0,0,14,0)},uGooC:{value:new T.Color(1,.35,.65)},uSky:{value:new T.Color(0,0,0)}};
 /* what the whole room can go through, for every surface in it: under water (uSea, up to height uSeaY) or colours sliding about (uTrip) */
 export const FX=`uniform float uSea,uSeaY,uTrip;vec3 fx(vec3 c,vec3 w,float t){
  if(uSea>.001){float un=uSea*smoothstep(.3,-.3,w.y-uSeaY);if(un>0.){vec2 p=w.xz*.42+w.y*vec2(.17,-.13);p+=vec2(sin(p.y*1.3+t*.9),cos(p.x*1.2-t*.8))*.8;p+=vec2(sin(p.y*1.9-t*.7),cos(p.x*1.7+t*.6))*.45;float k=abs(sin(p.x*1.5)+sin(p.y*1.5));vec3 s=c*vec3(.42,.95,1.05)+(c+.02)*vec3(.45,1.,.95)*exp(-k*4.5)*2.2;s=mix(vec3(.003,.060,.085),s,exp(-length(w-cameraPosition)*.0085));c=mix(c,s,un);}}

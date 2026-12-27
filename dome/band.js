@@ -121,6 +121,7 @@ export class Band{
   else if(k==='sword'){nz(.7,260,3600,2.5,1.0,'bandpass',.18);this.osc(520,t+.12,.7,.09,{o:[['sawtooth',0,1],['sawtooth',14,1],['square',0,.4,1.51]],f0:5200,f1:900,slide:.6,to:D,rev:.6,r:.12})}
   else if(k==='flick'){this.osc(210,t,.16,.42,{o:[['triangle',0,1]],f0:3000,slide:4.2,to:D,rev:.2,r:.03});nz(.35,500,2400,2,.4)}
   else if(k==='squeak')this.osc(620,t,.22,.10,{o:[['triangle',0,1],['sine',0,.6,2.02]],f0:4200,slide:1.7,to:D,rev:.3,r:.05});
+  else if(k==='bonk'){this.osc(230,t,.22,.6,{o:[['sine',0,1],['triangle',0,.4,1.52]],f0:1800,slide:.55,to:D,rev:.3,r:.08});nz(.09,1400,500,1,.5,'lowpass',.003)}
   else if(k==='whoosh')nz(.55,300,2100,1.6,.8,'bandpass',.15);
   else if(k==='zap')this.osc(1400,t,.9,.16,{o:[['sawtooth',-9,1],['sawtooth',9,1]],f0:6000,f1:900,slide:.09,to:D,rev:.5,r:.1})}
  cheer(g=.5){if(this.live&&this.play)this.buf(this.B.w,this.ctx.currentTime,g,1,this.dry,.4)}
