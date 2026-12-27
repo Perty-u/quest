@@ -19,7 +19,7 @@ h1,#who,.big,.gs-vr{font-family:Unbounded,system-ui,sans-serif;font-weight:500}
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;opacity:0;transition:opacity .5s}.on #hud{opacity:1}.on.idle:not(.bare) #hud{opacity:0;transition-duration:1.4s}
 #hud>*{pointer-events:auto}#top{pointer-events:none!important;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 0}
-#top button{pointer-events:auto}.tr{display:flex;gap:8px;margin-left:auto}#who{font-size:clamp(20px,5.4vw,30px);line-height:1;text-shadow:0 2px 12px #000}#what{margin-top:4px;text-shadow:0 1px 8px #000}
+#top button,#top a{pointer-events:auto}#home{display:grid;place-items:center;color:inherit;text-decoration:none}.tr{display:flex;gap:8px;margin-left:auto}#who{font-size:clamp(20px,5.4vw,30px);line-height:1;text-shadow:0 2px 12px #000}#what{margin-top:4px;text-shadow:0 1px 8px #000}
 .pill{min-height:44px;padding:0 16px;border-radius:99px;background:rgba(12,8,28,.92);white-space:nowrap}
 #low{padding:0 0 calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
 #acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 12px}#drop{background:#fff;color:#0a0a12;min-height:52px;padding:0 24px;font-size:15px}#drop.on{background:#ff4a22;color:#fff}#acts .pill:not(#drop){min-height:52px}.br{flex-basis:100%;height:0}.ic{width:52px;padding:0;display:grid;place-items:center;touch-action:none}.ic svg{width:26px;fill:currentColor;pointer-events:none}.wind #hud{opacity:0!important;transition-duration:.15s}
@@ -30,7 +30,7 @@ h1,#who,.big,.gs-vr{font-family:Unbounded,system-ui,sans-serif;font-weight:500}
 @media(max-width:380px){#acts .pill:not(.ic):not(#drop){padding:0 12px}}
 @media(max-height:480px){#low{grid-template-columns:1fr auto;align-items:end}#crew button{width:66px;font-size:0;padding:5px}#crew img{width:56px;height:56px;margin:0 auto}#acts{flex-direction:row;padding-left:0}}
 </style>
-<div id="hud"><div id="top"><div><div id="who"></div><div id="what"></div></div><span class="tr"><button id="menu" class="pill" hidden>Menu</button><button id="hide" class="pill">Hide</button></span></div>
+<div id="hud"><div id="top"><div><div id="who"></div><div id="what"></div></div><span class="tr"><button id="menu" class="pill" hidden>Menu</button><button id="hide" class="pill">Hide</button><a id="home" class="pill" href="../">All games</a></span></div>
 <div id="low"><div id="acts"><button id="back" class="pill ic" aria-label="Rewind: tap to go back a part, hold to wind back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 5v14L2 12zM22 5v14l-9.500-7z"/></svg></button><button id="drop" class="pill big">Break the glass</button><button id="fwd" class="pill ic" aria-label="Fast forward: tap to skip to the next part, hold to wind on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 5v14L22 12zM2 5v14l9.500-7z"/></svg></button><i class="br"></i><button id="gag" class="pill hot">Misbehave</button><button id="world" class="pill">World: Auto</button><button id="seat" class="pill">Seat: Middle</button><button id="snd" class="pill">Music on</button><button id="tilt" class="pill" hidden>Tilt to look</button></div><div id="crew"></div></div></div>
 <div id="prog" aria-hidden="true"><div id="now"></div><div id="track"><div id="fill"></div><b style="left:25%"></b><b style="left:37.5%"></b><b style="left:50%"></b></div><div id="names"><span>Smoke</span><span>Quiet</span><span>Glass</span><span>Drop</span></div></div>
 <style>
@@ -40,9 +40,9 @@ h1,#who,.big,.gs-vr{font-family:Unbounded,system-ui,sans-serif;font-weight:500}
 </style>
 <div id="door"><h1>Dome<br>Giants</h1><p>Take your seat. There is something behind the glass.</p><div id="load">Filling the dome with smoke…</div><button id="go" class="big">Walk in</button><button id="vr" class="big" hidden>Enter VR</button><button id="save" class="pill" hidden>Battery saver: off</button><p id="note" hidden></p><div id="shell"></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
-<script src="../shared/shell.js?v=6"></script>
+<script src="../shared/shell.js?v=9"></script>
 <script src="../shared/vrmenu.js?v=4"></script>
 <script src="../shared/pad.js"></script>
 <script src="faces.js"></script>
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js?v=2"></script>
 </body></html>

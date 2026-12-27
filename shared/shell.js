@@ -104,6 +104,13 @@ window.GameShell=(()=>{
   navigator.xr.requestSession=async(...a)=>{const s=await ask(...a);session=s;power.headset(s);
    /* The Quest browser normally ends VR itself on the menu button. Where it reports the button to the page instead (slot 7), end it here. */
    const watch=()=>{if(session!==s)return;const down=[...s.inputSources].some(i=>i.handedness==='left'&&i.gamepad&&i.gamepad.buttons[7]&&i.gamepad.buttons[7].pressed);if(onMenu!=='vrmenu'){if(down&&!held){if(onMenu)onMenu();else{s.end();return}}held=down}s.requestAnimationFrame(watch)};
+   /* Quit means quit. The Quest's own menu (the Meta button) takes the screen and the controllers; leaving from there can leave the
+      session running behind the browser window, where its Quit and Resume don't respond. So end VR ourselves: after a few seconds
+      away, or at once on a tap on the page while we are away. */
+   let away=0;const quit=()=>{if(session===s)s.end().catch(()=>{})},seen=()=>s.visibilityState==='visible';
+   const tap=()=>{if(!seen())quit()};addEventListener('pointerdown',tap,true);
+   s.addEventListener('visibilitychange',()=>{if(seen()){clearTimeout(away);away=0}else if(!away)away=setTimeout(()=>{away=0;if(!seen())quit()},4000)});
+   s.addEventListener('end',()=>{clearTimeout(away);removeEventListener('pointerdown',tap,true)});
    let held=false;sessions.forEach(f=>f(s));
    s.requestAnimationFrame(watch);s.addEventListener('end',()=>{session=null;setTimeout(()=>ends.forEach(f=>f()),120)});vrButtons.forEach(b=>b.hidden=true);s.addEventListener('end',()=>vrButtons.forEach(b=>b.hidden=!canVR));starts.forEach(f=>f());/* full screen means nothing inside the headset */
    fulls.forEach(b=>b.hidden=true);s.addEventListener('end',()=>fulls.forEach(b=>b.hidden=false));return s};
