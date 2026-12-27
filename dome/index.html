@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dome Giants</title>
+<link rel="icon" type="image/png" sizes="48x48" href="../thumbs/favicon.png">
+<meta name="claude:search" content="A 3D concert you stand inside, for Quest headsets, phones and computers. A human DJ plays on a scaffold tower while a figure a hundred metres tall moves in the smoke behind the glass of a wraparound LED dome, pounds on it, and smashes through on the drop. Seven original giants to switch between, from a glowing porcelain colossus to a screaming garden gnome. Similar to giant 3D rave visuals in a sphere venue.">
+<style>
+@font-face{font-family:Unbounded;src:url(unbounded.woff2) format('woff2');font-weight:300 700;font-display:swap}
+:root{color-scheme:dark;--sun:#f4f1ea;--night:#0c081c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;background:#020106;color:#fff;font:16px/1.45 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#view,#view canvas{position:fixed;inset:0;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}[hidden]{display:none!important}
+h1,#who,.big,.gs-vr{font-family:Unbounded,system-ui,sans-serif;font-weight:500}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="view"></div>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;opacity:0;transition:opacity .5s}.on #hud{opacity:1}.on.idle:not(.bare) #hud{opacity:0;transition-duration:1.4s}
+#hud>*{pointer-events:auto}#top{pointer-events:none!important;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 0}
+#top button{pointer-events:auto}.tr{display:flex;gap:8px;margin-left:auto}#who{font-size:clamp(20px,5.4vw,30px);line-height:1;text-shadow:0 2px 12px #000}#what{margin-top:4px;text-shadow:0 1px 8px #000}
+.pill{min-height:44px;padding:0 16px;border-radius:99px;background:rgba(12,8,28,.92);white-space:nowrap}
+#low{padding:0 0 calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px}
+#acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 12px}#drop{background:#fff;color:#0a0a12;min-height:52px;padding:0 24px;font-size:15px}#drop.on{background:#ff4a22;color:#fff}#acts .pill:not(#drop){min-height:52px}.br{flex-basis:100%;height:0}.ic{width:52px;padding:0;display:grid;place-items:center;touch-action:none}.ic svg{width:26px;fill:currentColor;pointer-events:none}.wind #hud{opacity:0!important;transition-duration:.15s}
+#prog{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));translate:-50% 0;width:min(560px,calc(100% - 36px));pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 1px 6px #000}.wind #prog{opacity:1}#now{font:500 24px/1.2 Unbounded,system-ui,sans-serif;text-align:center;min-height:38px}#track{position:relative;height:12px;border-radius:9px;background:rgba(255,255,255,.22);overflow:hidden}#fill{position:absolute;inset:0;background:#fff;transform-origin:0 0;transform:scaleX(0)}#track b{position:absolute;top:0;bottom:0;width:3px;background:#0a0716}#names{display:grid;grid-template-columns:8fr 4fr 4fr 16fr;margin-top:7px;font-size:14px}#names span{opacity:.6}#names .at{opacity:1;font-weight:700}.xr #prog{display:none}
+#crew{display:flex;gap:8px;overflow-x:auto;padding:4px 14px;scrollbar-width:none;touch-action:pan-x;justify-content:safe center}#crew::-webkit-scrollbar{display:none}
+#crew button{flex:none;width:92px;padding:6px 4px 8px;border-radius:18px;background:rgba(12,8,28,.92);font-size:13px;line-height:1.2;text-align:center;box-shadow:inset 0 0 0 0 var(--c)}#crew button[aria-pressed=true]{background:var(--c);color:#140a1e;font-weight:700}#crew img{display:block;width:76px;height:76px;margin:0 auto 5px;border-radius:14px;background:#1a1238}#crew .wait img{opacity:.5}
+.bare #crew,.bare #acts,.bare #top>div{display:none}.bare #top{justify-content:flex-end}.xr #hud,.xr #door{display:none}
+@media(max-height:480px){#low{grid-template-columns:1fr auto;align-items:end}#crew button{width:66px;font-size:0;padding:5px}#crew img{width:56px;height:56px;margin:0 auto}#acts{flex-direction:row;padding-left:0}}
+</style>
+<div id="hud"><div id="top"><div><div id="who"></div><div id="what"></div></div><span class="tr"><button id="menu" class="pill" hidden>Menu</button><button id="hide" class="pill">Hide</button></span></div>
+<div id="low"><div id="acts"><button id="back" class="pill ic" aria-label="Rewind: tap to go back a part, hold to wind back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 5v14L2 12zM22 5v14l-9.500-7z"/></svg></button><button id="drop" class="pill big">Break the glass</button><button id="fwd" class="pill ic" aria-label="Fast forward: tap to skip to the next part, hold to wind on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 5v14L22 12zM2 5v14l9.500-7z"/></svg></button><i class="br"></i><button id="seat" class="pill">Seat: Middle</button><button id="snd" class="pill">Music on</button><button id="tilt" class="pill" hidden>Tilt to look</button></div><div id="crew"></div></div></div>
+<div id="prog" aria-hidden="true"><div id="now"></div><div id="track"><div id="fill"></div><b style="left:25%"></b><b style="left:37.5%"></b><b style="left:50%"></b></div><div id="names"><span>Smoke</span><span>Quiet</span><span>Glass</span><span>Drop</span></div></div>
+<style>
+#door{position:fixed;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:20px 20px calc(34px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent 35%,rgba(6,3,16,.88) 78%)}.on #door{display:none}
+#door h1{margin:0;font-size:clamp(38px,11vw,92px);line-height:.92;text-shadow:0 4px 0 #0c081c,0 0 34px #000}#door p{margin:0;max-width:34ch;font-size:17px;text-shadow:0 1px 6px #000}
+#door>button{min-height:58px;width:min(320px,100%);border-radius:99px;font-size:18px}#go{background:var(--sun);color:#1b1022}#vr{background:#fff;color:#1b1022}#door:not(.x) #go{display:none}.ready #door #go{display:block}#shell{width:min(340px,100%)}#shell .gs-row{margin:0 auto}#load{min-height:58px;display:grid;place-items:center}
+</style>
+<div id="door"><h1>Dome<br>Giants</h1><p>Take your seat. There is something behind the glass.</p><div id="load">Filling the dome with smoke…</div><button id="go" class="big">Walk in</button><button id="vr" class="big" hidden>Enter VR</button><p id="note" hidden></p><div id="shell"></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+<script src="../shared/shell.js?v=6"></script>
+<script src="../shared/vrmenu.js?v=4"></script>
+<script src="../shared/pad.js"></script>
+<script src="faces.js"></script>
+<script type="module" src="main.js"></script>
+</body></html>
