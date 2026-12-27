@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Marrow House</title>
+<meta name="claude:search" content="A first-person horror game for the Quest 3, also playable on phones and computers. You walk through a churchyard, a haunted house, a cellar, a maze of bones and a chapel by flashlight, putting out three black candles. A widow moves only when you look away, a crawler chases you, a blind priest hunts by sound, and a horned demon comes last. Jump scares and spatial whispers throughout.">
+<style>
+@font-face{font-family:"Grenze Gotisch";src:url(gothic-500.woff2) format("woff2");font-weight:300 550}@font-face{font-family:"Grenze Gotisch";src:url(gothic-700.woff2) format("woff2");font-weight:551 900}@font-face{font-family:"Reenie Beanie";src:url(scrawl.woff2) format("woff2")}
+:root{color-scheme:dark;--bone:#e9e2d3;--blood:#a3150c}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}body{margin:0;overflow:hidden;background:#020306;color:var(--bone);font:17px/1.4 "Grenze Gotisch",Georgia,serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#view,#view canvas{position:fixed;inset:0;display:block;touch-action:none}button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--bone);outline-offset:3px}
+#dark{position:fixed;inset:0;background:#000;pointer-events:none;opacity:1}
+</style></head><body>
+<div id="view"></div><div id="dark"></div>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s}.on #hud{opacity:1}.xr #hud{display:none}
+#say{position:absolute;left:0;right:0;bottom:22%;text-align:center;font-size:clamp(25px,6.4vw,40px);line-height:1.12;text-shadow:0 0 14px #000,0 2px 3px #000;opacity:0;transition:opacity .5s;padding:0 18px}#say.on{opacity:1}#say.big{font-weight:700;font-size:clamp(60px,18vw,130px);bottom:36%}#say.big div+div{font-size:.4em}
+#knob{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:1.5px solid rgba(233,226,211,.25);opacity:0;transition:opacity .2s}#knob.on{opacity:1}#knob i{position:absolute;inset:32px;border-radius:50%;background:rgba(233,226,211,.25)}#knob.run i{background:var(--blood)}
+#menu{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));min-width:64px;min-height:44px;background:rgba(0,0,0,.45);border-radius:3px;pointer-events:none}.on #menu{pointer-events:auto}
+#use{position:absolute;right:24px;bottom:calc(34px + env(safe-area-inset-bottom));min-width:128px;min-height:62px;background:var(--blood);border-radius:3px;font-size:22px;pointer-events:none}.on #use{pointer-events:auto}
+</style>
+<div id="hud"><div id="say" role="status"></div><div id="knob"><i></i></div><button id="menu">Menu</button><button id="use" hidden>Put it out</button></div>
+<style>
+#door{position:fixed;inset:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:24px max(22px,5vw) calc(26px + env(safe-area-inset-bottom));background:linear-gradient(transparent 34%,rgba(2,3,6,.8) 78%)}.on #door,.xr #door{display:none}
+.t{margin-top:auto}.c{display:grid;gap:12px;width:min(340px,100%)}h1{margin:0;font-weight:700;font-size:clamp(68px,20vw,150px);line-height:.72;letter-spacing:-.015em;text-shadow:0 0 40px #000}#door p{margin:16px 0 0;max-width:34ch;font-size:19px;text-shadow:0 1px 6px #000}
+.go{min-height:60px;width:100%;border-radius:3px;font-size:25px;font-weight:700}#vr{background:var(--blood)}#go{background:var(--bone);color:#120d0b}body:not(.ready) .go,body:not(.ready) #chaps,body:not(.ready) #shell{display:none}#load{min-height:60px;font-size:21px}
+#shell:empty{display:none}#shell .gs-row{margin:0;width:100%}#shell .gs-row>*,#shell .gs-tools button{border-radius:3px!important}#shell .gs-row a,#shell .gs-row button,#shell .gs-vol,#shell .gs-tools button{font-family:"Grenze Gotisch",Georgia,serif!important;background:rgba(18,14,14,.82)!important;border:1px solid rgba(233,226,211,.35)!important;color:var(--bone)!important;box-shadow:none!important;font-weight:550!important}#shell .gs-vol button{background:none!important;border:0!important}#shell .gs-row .gs-vr{background:var(--blood)!important;border:0!important;font-size:27px!important;padding:16px}#shell .gs-rev:empty{display:none}#note{color:#ffb9a8}
+@media(min-width:760px){#door{display:grid;grid-template-columns:1fr minmax(0,340px);align-items:end;align-content:end;gap:40px}.t{margin:auto 0 0}}
+#chaps{display:flex;flex-wrap:wrap;gap:4px 20px}#chaps button{background:none;min-height:44px;padding:0;font-size:18px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}#chaps span{align-self:center;opacity:.75}
+</style>
+<div id="door"><div class="t"><h1>Marrow<br>House</h1><p>Headphones on, lights off. Contains flashing light, loud sudden noises and things that chase you.</p></div><div class="c"><div id="load">Finding the key</div><button id="vr" class="go" hidden>Enter VR</button><button id="go" class="go">Play here</button><p id="note" hidden></p>
+<div id="chaps"><span>Start from</span><button data-c="1">the house</button><button data-c="2">the cellar</button><button data-c="3">the bones</button><button data-c="4">the chapel</button></div><div id="shell"></div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+<script src="../shared/shell.js?v=6"></script>
+<script src="../shared/vrmenu.js?v=4"></script>
+<script src="../shared/pad.js"></script>
+<script type="module" src="main.js"></script>
+</body></html>

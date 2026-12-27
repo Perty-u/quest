@@ -1,0 +1,72 @@
+// The things in the house. Each is one skinned model with its own rules.
+import*as T from 'three';import{flesh,unpack,U}from'./look.js';import{collide,clear,scent,sniff,floorY,roomAt}from'./world.js';
+const cl=(x,a,b)=>x<a?a:x>b?b:x,{sin,cos,PI,abs,hypot,min,max}=Math,v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),dirV={x:0,z:0},q0=new T.Quaternion(),e0=new T.Euler();
+export const geos={};export async function loadModels(tick){const N=['widow','crawler','deacon','marrow','hood','arm','glove','doll'];let n=0;await Promise.all(N.map(async k=>{const m=(await import('./m-'+k+'.js')).default;geos[k]={g:unpack(m),bones:m.bones};tick&&tick(++n/N.length)}))}
+export class Rig{constructor(name,o={}){const{g,bones}=geos[name];this.name=name;this.b={};const list=[];bones.forEach(([n,p,x,y,z])=>{const b=new T.Bone(),q=p<0?[0,0,0,0,0]:bones[p];b.position.set(x-q[2],y-q[3],z-q[4]);b.userData.r=b.position.clone();if(p>=0)list[p].add(b);list.push(b);this.b[n]=b});this.mat=flesh(o);this.m=new T.SkinnedMesh(g,this.mat);this.m.add(list[0]);this.m.updateMatrixWorld(true);this.m.bind(new T.Skeleton(list));this.m.frustumCulled=false;this.m.layers.enable(1);this.m.visible=false;this.list=list;this.pose={};this.p=this.m.position;this.yaw=0}
+ /* pose: bone -> [x,y,z] turns. k: how fast to get there, 1 is at once */
+ set(P,k=1){for(const n in this.b){const t=P[n];const x=t?t[0]:0,y=t?t[1]:0,z=t?t[2]:0,b=this.b[n];if(k>=1)b.rotation.set(x,y,z);else{q0.setFromEuler(e0.set(x,y,z));b.quaternion.slerp(q0,k)}}}
+ gape(d,n='jaw'){const j=this.b[n];if(j)j.position.y=j.userData.r.y-d}
+ head(out=v()){return(this.b.head||this.b.wrL).getWorldPosition(out)}
+ place(x,z,yaw){this.p.set(x,floorY(x,z),z);if(yaw!==undefined)this.yaw=yaw;this.m.rotation.set(0,this.yaw,0)}
+ face(x,z,k=1){const a=Math.atan2(x-this.p.x,z-this.p.z);let d=a-this.yaw;d-=Math.round(d/(2*PI))*2*PI;this.yaw+=d*k;this.m.rotation.y=this.yaw}
+ show(on=true){this.m.visible=on;return this}
+ /* one step along the scent trail, or straight at you when nothing is between */
+ hunt(P,sp,dt,r=.3){const dx=P.x-this.p.x,dz=P.z-this.p.z,d=hypot(dx,dz);let x=dx/d,z=dz/d;if(!clear(this.p.x,this.p.z,P.x,P.z,true)||d>4&&!clear(this.p.x+z*.3,this.p.z-x*.3,P.x+z*.2,P.z-x*.2,true)){const s=sniff(this.p.x,this.p.z,dirV);if(s!==null){x=dirV.x;z=dirV.z}}const k=min(d,sp*dt);this.p.x+=x*k;this.p.z+=z*k;collide(this.p,r,'*');this.p.y+=(floorY(this.p.x,this.p.z)-this.p.y)*min(1,dt*10);this.mx=x;this.mz=z;return d}}
+const both=(n,a,b=a)=>({[n+'L']:a,[n+'R']:[b[0],-b[1],-b[2]]});
+/* the widow: stone while you look at her */
+export const WP=[{head:[.12,0,.18],shL:[0,0,.06],shR:[0,0,-.06]},
+ {head:[-.05,0,-.42],neck:[.1,0,-.1],shL:[-1.25,.1,.10],elL:[-.35,0,0],faL:[-.3,0,0],fbL:[-.5,0,0],shR:[.1,0,-.1],spine:[.10,0,0]},
+ {head:[.1,0,.5],neck:[.35,0,0],chest:[.25,0,0],spine:[.18,0,0],...both('sh',[-1.45,0,.14]),...both('el',[-.55,0,0]),...both('fa',[-.45,0,0]),...both('fb',[-.75,0,0]),gape:.05},
+ {head:[-.55,0,-.12],neck:[.55,0,0],chest:[.45,0,0],spine:[.35,0,0],...both('sh',[-1.75,0,.20]),...both('el',[-.35,0,-.1]),...both('wr',[.35,0,0]),...both('fa',[-.35,0,0]),...both('fb',[-.9,0,0]),gape:.09},
+ {head:[-.3,.9,.2],neck:[.2,0,.1],shL:[-1.2,0,.25],elL:[-1.1,0,0],shR:[-.5,0,.1],elR:[-1.6,0,0],...both('fa',[-.5,0,0]),...both('fb',[-.8,0,0]),chest:[.1,0,0],gape:.03}];
+export class Widow extends Rig{constructor(S){super('widow',{two:1});this.S=S;this.mode='off';this.i=0;this.un=0}
+ pose_(i){this.i=i;this.set(WP[i]);this.gape(WP[i].gape||0)}
+ step(dt,G){if(this.mode!=='hunt')return;const d=hypot(G.head.x-this.p.x,G.head.z-this.p.z),seen=G.sees(this);
+  if(seen){this.un=0;this.looked=(this.looked||0)+dt;if(this.loop){this.loop.stop(.04);this.loop=null;if(d<4&&this.moved>.6)G.snd.play('floor',{at:this.p,vol:.9,rate:.7})}this.moved=0;return}
+  this.un+=dt;if(this.un<G.grace)return;if(!this.moved){const k=d<2.6?3:d<5?2:1;this.pose_([1,2,3,4][Math.random()<.65?k-1:Math.random()*4|0])}
+  if(!this.loop)this.loop=this.S.play('scrape',{at:this.m,loop:true,vol:.95,ref:1.8,rate:.85+Math.random()*.3});this.m.position.y=this.p.y;const s=(G.fin?1.5:2.3)*(d<2.2?.62:1);const b=this.p.x,c=this.p.z;this.hunt(G.head,s*dt>.001?s:0,dt,.32);this.moved=(this.moved||0)+hypot(this.p.x-b,this.p.z-c);this.face(G.head.x,G.head.z);if(d<.95)G.caught(this)}
+ off(){this.mode='off';if(this.loop)this.loop.stop();this.loop=null;this.show(false)}}
+/* the crawler: never stops, slightly slower than you at a run */
+export class Crawler extends Rig{constructor(S){super('crawler',{two:1});this.S=S;this.mode='off';this.ph=0}
+ gait(sp,dt,t){this.ph+=sp*dt*3.6;const a=this.ph,k=min(1,sp/2.4),P={head:[.1*sin(t*9),.25*sin(t*13.7)*k,.35*sin(t*3.1)+(sin(t*1.7)>.93?1.1*sin(t*60):0)],chest:[0,.12*sin(a),.1*sin(a)],spine:[.05*sin(a*2),0,0],hips:[0,-.12*sin(a),0]};
+  for(const[s,o]of[['L',0],['R',PI]]){const g=s==='L'?1:-1,f=sin(a+o),l=max(0,cos(a+o)),h=sin(a+o+PI),m=max(0,cos(a+o+PI));P['sh'+s]=[-.28*f*k,-.42*g*f*k,g*(.26*l*k)];P['el'+s]=[-.55*l*k,0,g*.15*l*k];P['wr'+s]=[.4*l*k,0,0];P['th'+s]=[-.22*h*k,.36*g*h*k,g*.22*m*k];P['kn'+s]=[.4*m*k,0,0]}
+  this.set(P,min(1,dt*22));this.gape(-.02*(.5+.5*sin(t*11)))}
+ step(dt,G){if(this.mode==='off')return;this.t=(this.t||0)+dt;if(this.mode==='drop'){this.fall=(this.fall||0)+dt*11;const y=floorY(this.p.x,this.p.z);this.m.position.y=max(y,this.m.position.y-this.fall*dt);const k=cl((this.m.position.y-y)/1.6,0,1);this.m.rotation.z=PI*k;this.gait(.6,dt,this.t);if(this.m.position.y<=y+.01){this.m.rotation.z=0;this.mode='scream';this.wait=1.25;this.S.play('crawler',{at:this.m,vol:1.25,ref:4});G.quake(.5)}return}
+  if(this.mode==='scream'){this.wait-=dt;this.face(G.head.x,G.head.z,min(1,dt*8));this.gait(.3,dt,this.t*2);this.b.neck.rotation.x=-.4;this.gape(-.05);if(this.wait<0)this.mode='hunt';return}
+  if(this.mode==='run'){const g=this.goal;const d=this.hunt(g,this.sp||6,dt,.2);this.face(this.p.x+this.mx,this.p.z+this.mz,.5);this.gait(this.sp||6,dt,this.t);if(d<.3)this.off();return}
+  if(this.mode!=='hunt')return;const D=hypot(G.head.x-this.p.x,G.head.z-this.p.z),sp=D>5.5?4.5:D>3.2?3.7:D<1.9?3.1:3.4;this.hunt(G.head,sp,dt,.28);this.face(this.p.x+this.mx,this.p.z+this.mz,min(1,dt*10));this.gait(sp,dt,this.t);
+  if(!this.loop){this.loop=this.S.play('skitter',{at:this.m,loop:true,vol:1.1,ref:2.6});this.lo2=this.S.play('breath',{at:this.m,loop:true,vol:.9,rate:1.7,ref:2})}this.yell=(this.yell??3)-dt;if(this.yell<0){this.yell=3+Math.random()*3;this.S.play(Math.random()<.5?'croak':'crawler',{at:this.m,vol:.9,rate:.9+Math.random()*.25,ref:3})}if(D<.95)G.caught(this)}
+ off(){this.mode='off';for(const k of['loop','lo2'])if(this[k]){this[k].stop();this[k]=null}this.fall=0;this.show(false)}}
+/* the deacon: cannot see you at all */
+export class Deacon extends Rig{constructor(S){super('deacon',{two:1});this.S=S;this.mode='off';this.ph=0;this.way=[];this.w=0}
+ walk(sp,dt,lean=0,reach=0){this.ph+=sp*dt*3.1;const a=this.ph;const P={hem:[.05*sin(a),0,.03*sin(a*.5)],spine:[.10+lean*.5,0,.05*sin(a*.5)],chest:[.12+lean*.4,.06*sin(a*.5),0],neck:[.15,0,0],head:[-.2-lean*.7,.45*sin(this.t*.8),.2*sin(this.t*1.3)],shR:[-1.15-.35*reach,.1,-.12],elR:[-.55+.35*reach,0,0],wrR:[-.1+.12*sin(this.t*5),0,0],faR:[-.1,0,0],fbR:[-.25+.2*sin(this.t*6.1),0,0],shL:[-.55+.1*sin(a),0,.1],elL:[-1.0,0,0],faL:[-1.1,0,0],fbL:[-1.3,0,0]};this.set(P,min(1,dt*7))}
+ step(dt,G){if(this.mode==='off')return;this.t=(this.t||0)+dt;const D=hypot(G.head.x-this.p.x,G.head.z-this.p.z),n=G.noise,heard=n>0&&D<n*4.3&&(D<n*2.2||clear(this.p.x,this.p.z,G.head.x,G.head.z)||D<n*3);
+  if(!this.br)this.br=this.S.play('wheeze',{at:this.m,loop:true,vol:1.1,ref:1.8});this.bell=(this.bell??2)-dt;if(this.bell<0&&this.mode==='roam'){this.bell=2.6;this.S.play('hand',{at:this.m,vol:.55,ref:2.4})}
+  if(heard){this.g=this.g||v();this.g.copy(G.head);if(this.mode==='roam'||this.mode==='sniff'){this.S.play('croak',{at:this.m,vol:1.1,rate:.6,ref:3});G.pulse(.7,120)}this.mode='go';this.heat=min(3,(this.heat||0)+dt*(n>1.4?3:1))}
+  if(this.mode==='go'){const sp=1.5+(this.heat||0)*.75;const d=this.hunt(this.g,sp,dt,.34);this.face(this.p.x+this.mx,this.p.z+this.mz,min(1,dt*6));this.walk(sp,dt,.35,1);if(D<.85&&(n>.12||D<.55)){G.caught(this);return}if(d<.9||D<1.0){this.mode='sniff';this.wait=4.2;this.heat=0;this.S.play('sniff',{at:this.b.head,vol:1.3,ref:1.4});this.S.play('sniff',{at:this.b.head,vol:1.2,wait:1.9,ref:1.4})}return}
+  if(this.mode==='sniff'){this.wait-=dt;if(D<2.4){this.face(G.head.x,G.head.z,min(1,dt*2.2));if(D>.78){const k=min(D-.78,.55*dt)/D;this.p.x+=(G.head.x-this.p.x)*k;this.p.z+=(G.head.z-this.p.z)*k}}this.walk(.15,dt,.55,1);this.b.head.rotation.z=.5*sin(this.t*2.3);if(D<.8&&n>.2){G.caught(this);return}if(this.wait<0){this.mode='roam';this.cool=9;this.way.reverse();let bi=0,bd=1e9;this.way.forEach((w,i)=>{const nx=this.way[(i+1)%this.way.length],e=hypot(w[0]-this.p.x,w[1]-this.p.z)-(D<2.5?hypot(w[0]-G.head.x,w[1]-G.head.z)*.8:0);if(e<bd&&clear(this.p.x,this.p.z,w[0],w[1])){bd=e;bi=i}});this.w=bi}return}
+  this.cool=(this.cool||0)-dt;if(D<1.7&&this.cool<0){this.mode='sniff';this.wait=4.8;for(const w of[.2,1.7,3.2])this.S.play('sniff',{at:this.b.head,vol:1.3,wait:w,ref:1.4});return}
+  const w=this.way[this.w];if(!w)return;const dx=w[0]-this.p.x,dz=w[1]-this.p.z,d=hypot(dx,dz)||1,sp=1.0;if(d<.3)this.w=(this.w+1)%this.way.length;else{this.p.x+=dx/d*sp*dt;this.p.z+=dz/d*sp*dt}this.face(w[0],w[1],min(1,dt*3));this.walk(sp,dt);if(D<.45&&this.cool<0)G.caught(this)}
+ off(){this.mode='off';this.cool=0;if(this.br)this.br.stop();this.br=null;this.show(false)}}
+/* old marrow */
+export class Marrow extends Rig{constructor(S){super('marrow',{two:1});this.S=S;this.mode='off';this.mat.uniforms.uChar.value=1;this.ph=0;this.k=.95}
+ gait(sp,dt,crouch,reach){this.ph+=sp*dt*1.75/this.k;const a=this.ph,k=min(1,sp/2.6),t=this.t,P={hips:[.12*k,.10*sin(a),0],spine:[.28*k+crouch*.45,-.08*sin(a),0],chest:[.18*k+crouch*.4,-.1*sin(a),0],neck:[-.15-crouch*.45,0,.05*sin(t*2)],head:[-.35*k-crouch*.35,.1*sin(t*1.7),.08*sin(t*2.6)]};
+  for(const[s,o]of[['L',0],['R',PI]]){const g=s==='L'?1:-1,f=sin(a+o),l=max(0,cos(a+o));P['th'+s]=[-.75*f*k-.15*k,0,0];P['kn'+s]=[(.25+.75*l)*k,0,0];P['hk'+s]=[-.35*l*k,0,0];P['ft'+s]=[.2*l*k,0,0];P['sh'+s]=[-1.15*reach-.35*f*k*(1-reach*.6),0,g*(.16+.12*reach)];P['el'+s]=[-.55-.35*reach+.2*f,0,0];P['wr'+s]=[.15*reach,0,0];P['fa'+s]=[-.35*reach,0,0];P['fb'+s]=[-.5*reach,0,0]}
+  this.set(P,min(1,dt*12));this.gape(.02+.05*(.5+.5*sin(t*5)));if(floorStep(a)!==this.st){this.st=floorStep(a);if(sp>.5){this.S.play('stomp',{at:this.m,vol:1,ref:4,rate:.9+Math.random()*.2});return true}}return false}
+ step(dt,G){if(this.mode==='off')return;this.t=(this.t||0)+dt;const D=hypot(G.head.x-this.p.x,G.head.z-this.p.z);
+  if(this.mode==='rise'){this.up=min(1,(this.up||0)+dt/3.4);const e=1-(1-this.up)**2;this.m.position.y=-4-4.4*(1-e);this.m.scale.setScalar(this.k);this.set({spine:[.5-.7*e,0,0],chest:[.3-.45*e,0,0],neck:[.4-.7*e,0,0],head:[.6-.9*e,0,0],shL:[-2.4+1.6*e,0,.35],shR:[-2.4+1.6*e,0,-.35],elL:[-.9+.4*e,0,0],elR:[-.9+.4*e,0,0]},min(1,dt*8));this.gape(.09*e);this.face(G.head.x,G.head.z,min(1,dt*3));return}
+  if(this.mode!=='hunt')return;const r=roomAt(this.p.x,this.p.z),low=r!=='chapel';this.k+=((low?.60:.95)-this.k)*min(1,dt*3);this.m.scale.setScalar(this.k);const sp=D>8?5.6:D>4.6?4.3:D<2.6?3.05:3.6;const y=this.p.y;this.hunt(G.head,sp,dt,low?.35:.55);this.face(this.p.x+this.mx,this.p.z+this.mz,min(1,dt*7));if(this.gait(sp,dt,low?.55:.1,cl(1.6-D*.16,.25,1)))G.quake(cl(.34-D*.02,.05,.3));
+  if(!this.loop)this.loop=this.S.play('breath',{at:this.b.head,loop:true,vol:1.3,rate:.7,ref:3});this.yell=(this.yell??1.5)-dt;if(this.yell<0){this.yell=4+Math.random()*2.5;this.S.play(Math.random()<.6?'roar2':'roar',{at:this.b.head,vol:1.1,ref:5})}if(D<1.25)G.caught(this)}
+ off(){this.mode='off';this.up=0;this.k=.95;this.st=0;if(this.loop)this.loop.stop();this.loop=null;this.show(false)}}
+const floorStep=a=>Math.floor(a/PI);
+/* a crowd of hooded figures drawn in one go; turn: which way each head looks, x, and how lit the eyes are, y */
+export class Hoods{constructor(n=40){const g=geos.hood.g.clone();g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');const ig=new T.InstancedBufferGeometry();for(const k in g.attributes)ig.setAttribute(k,g.attributes[k]);ig.setIndex(g.index);this.turn=new T.InstancedBufferAttribute(new Float32Array(n*2),2);ig.setAttribute('turn',this.turn);this.mat=flesh();this.m=new T.InstancedMesh(ig,this.mat,n);this.m.frustumCulled=false;this.m.layers.enable(1);this.m.count=0;this.L=[];this.max=n}
+ put(list){this.L=list.slice(0,this.max).map(h=>({y:0,k:1,ry:0,eye:0,look:0,on:true,...h}));this.sync()}
+ sync(){const M=new T.Matrix4(),s=new T.Vector3(),q=new T.Quaternion(),p=new T.Vector3();let n=0;for(const h of this.L){if(!h.on)continue;M.compose(p.set(h.x,(h.y||0)+floorY(h.x,h.z),h.z),q.setFromEuler(e0.set(h.rx||0,h.ry,0,'YXZ')),s.setScalar(h.k));this.m.setMatrixAt(n,M);this.turn.setXY(n,h.look,h.eye);n++}this.m.count=n;this.m.visible=n>0;this.m.instanceMatrix.needsUpdate=true;this.turn.needsUpdate=true}
+ /* heads that follow you. only: a test for which of them may move just now */
+ watch(P,dt,sp=2,only){let any=false;for(const h of this.L){if(!h.on||(only&&!only(h)))continue;let a=Math.atan2(P.x-h.x,P.z-h.z)-h.ry;a-=Math.round(a/(2*PI))*2*PI;a=cl(a,-2.7,2.7);const o=h.look;h.look+=(a-h.look)*min(1,dt*sp);h.eye+=((h.lit??1)-h.eye)*min(1,dt*sp);if(abs(o-h.look)>1e-4)any=true}if(any)this.sync()}}
+/* arms that come out of things */
+export class Arm extends Rig{constructor(S){super('arm');this.S=S;this.t=-1;this.o=v();this.n=v(0,1,0)}
+ burst(x,y,z,nx,ny,nz,o={}){this.o.set(x,y,z);this.n.set(nx,ny,nz).normalize();this.t=0;this.len=o.len||.62;this.hold=o.hold||2.4;this.ph=Math.random()*9;this.m.visible=true;this.k=o.k||1.15;q0.setFromUnitVectors(v(0,1,0),this.n);this.q=q0.clone().multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),o.spin??Math.random()*6));return this}
+ step(dt){if(this.t<0)return;this.t+=dt;const u=this.t<.14?this.t/.14:this.t>this.hold?max(0,1-(this.t-this.hold)/.7):1;if(this.t>this.hold+.7){this.t=-1;this.m.visible=false;return}this.m.position.copy(this.o).addScaledVector(this.n,(u-1)*this.len*this.k);this.m.quaternion.copy(this.q);this.m.scale.setScalar(this.k);const w=this.t*7+this.ph;this.set({elL:[.22*sin(w*.6),0,.25*sin(w*.47)],wrL:[.5*sin(w*.8),.4*sin(w*.5),.3*sin(w*.7)],faL:[.45+.4*sin(w*1.3),0,0],fbL:[.55+.45*sin(w*1.3+.6),0,0]})}
+ off(){this.t=-1;this.m.visible=false}}
