@@ -37,7 +37,7 @@ export async function textures(tick){
  for(let L=0;L<16;L++){const f=F[L],o=L*N0*N0*4,D=depth[L]*5;for(let y=0;y<N0;y++)for(let x=0;x<N0;x++){const p=y*N0+x,q=o+p*4,c=f(x,y,x/N0,y/N0);al[q]=sqrt(cl(c[0]))*255;al[q+1]=sqrt(cl(c[1]))*255;al[q+2]=sqrt(cl(c[2]))*255;H[p]=c[3];g[p]=c[4]}
   for(let y=0;y<N0;y++)for(let x=0;x<N0;x++){const p=y*N0+x,q=o+p*4,X=(H[y*N0+((x+1)&M)]-H[y*N0+((x-1)&M)])*D,Y=(H[((y+1)&M)*N0+x]-H[((y-1)&M)*N0+x])*D,l=1/sqrt(X*X+Y*Y+1),av=(H[((y+6)&M)*N0+x]+H[((y-6)&M)*N0+x]+H[y*N0+((x+6)&M)]+H[y*N0+((x-6)&M)])/4;nm[q]=(.5-.5*X*l)*255;nm[q+1]=(.5-.5*Y*l)*255;nm[q+2]=cl(g[p])*255;nm[q+3]=cl(1-(av-H[p])*2.6)*255;al[q+3]=cl(H[p])*255}
   if(tick)await tick(L/16)}
- const mk=d=>{const t=new T.DataArrayTexture(d,N0,N0,16);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t};
+ const mk=d=>{const t=new T.DataArrayTexture(d,N0,N0,16);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.anisotropy=2;t.needsUpdate=true;return t};
  U.tA.value=mk(al);U.tN.value=mk(nm)}
 
 const v3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -46,15 +46,16 @@ export const U={tA:{value:null},tN:{value:null},uFP:{value:v3()},uFD:{value:v3(0
 export const LIGHT=`
 precision highp float;precision highp sampler2DArray;precision highp sampler2DShadow;
 uniform sampler2DArray tA,tN;uniform sampler2DShadow uSM;uniform mat4 uSX;uniform vec3 uFP,uFD,uFC,uAm,uAl,uMoon,uMD,uPC[4];uniform vec4 uPL[4],uFog;uniform float uFI,uBolt,uT,uRed;
-float torch(vec3 P,vec3 N,out vec3 l){vec3 d=uFP-P;float D=length(d);l=d/D;float c=dot(-l,uFD);if(uFI<.001||c<.55)return 0.;
+float torch(vec3 P,vec3 N,out vec3 l){vec3 d=uFP-P;float D=length(d);l=d/D;float c=dot(-l,uFD);if(uFI<.001||c<.58||D>30.)return 0.;
  float ring=1.+.10*sin(c*c*150.);float cone=smoothstep(.835,.925,c)*.42*ring+smoothstep(.915,.988,c)*.95+smoothstep(.58,.9,c)*.045;
  vec4 s=uSX*vec4(P+N*(.012+.004*D),1.);vec3 p=s.xyz/s.w;p.z-=.00012;float k=1.;if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.&&s.w>0.){float r=.00085;k=.25*(texture(uSM,p+vec3(-r,-r*.4,0.))+texture(uSM,p+vec3(r*.4,-r,0.))+texture(uSM,p+vec3(r,r*.4,0.))+texture(uSM,p+vec3(-r*.4,r,0.)));}
  return cone*k*uFI*15./(5.+D*D*.5)*smoothstep(30.,14.,D);}
 vec3 lit(vec3 P,vec3 N,vec3 V,vec3 al,float gl,float ao,float wrap){
- vec3 c=al*mix(uAl,uAm,N.y*.5+.5)*ao,l;float t=torch(P,N,l);float sp=gl*gl*90.+6.;
+ vec3 c=al*mix(uAl,uAm,N.y*.5+.5)*ao,l;float t=wrap>0.||dot(N,uFP-P)>0.?torch(P,N,l):0.;float sp=gl*gl*90.+6.;
  if(t>0.){float n=dot(N,l);vec3 h=normalize(l+V);float d=max(n,0.);c+=uFC*t*(al*d+al*vec3(1.,.28,.18)*wrap*max(0.,(n+.45)/1.45)*.55*(1.-d)+pow(max(dot(N,h),0.),sp)*gl*gl*.75*step(0.,n))*mix(1.,ao,.55);}
- for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-P;float D=dot(d,d),r=uPL[i].w;float a=1.-D/(r*r);if(a>0.){vec3 q=d/sqrt(D+1e-4);float n=dot(N,q);vec3 h=normalize(q+V);c+=uPC[i]*a*a/(.35+D)*(al*max(0.,(n+wrap*.3)/(1.+wrap*.3))+pow(max(dot(N,h),0.),sp)*gl*gl*.5*step(0.,n))*ao;}}
+ for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-P;float D=dot(d,d),r=uPL[i].w;float a=1.-D/(r*r);if(a>0.&&uPC[i].x>0.){vec3 q=d/sqrt(D+1e-4);float n=dot(N,q);vec3 h=normalize(q+V);c+=uPC[i]*a*a/(.35+D)*(al*max(0.,(n+wrap*.3)/(1.+wrap*.3))+pow(max(dot(N,h),0.),sp)*gl*gl*.5*step(0.,n))*ao;}}
  float m=max(dot(N,uMD),0.);c+=al*(uMoon+vec3(.62,.72,1.)*uBolt)*(m+.10)*ao;return c;}
+bool lamp(vec3 P){if(uMoon.z+uBolt>.002)return true;vec3 d=P-uFP;if(uFI>.001&&dot(d,uFD)>.58*length(d))return true;for(int i=0;i<4;i++){vec3 e=uPL[i].xyz-P;if(uPC[i].x>0.&&dot(e,e)<uPL[i].w*uPL[i].w)return true;}return false;}
 float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec4 done(vec3 c,vec3 P){float D=length(P-cameraPosition);float f=1.-exp(-D*uFog.w-max(0.,D-6.)*uFog.w*.6);c=mix(c,uFog.rgb*(1.+uBolt*3.5),f);
  c=mix(c,vec3(dot(c,vec3(.5,.35,.15)))*vec3(1.6,.16,.09),uRed);c=1.-exp(-c*1.55);c=pow(max(c,0.),vec3(.4545));c+=(hs(gl_FragCoord.xy+fract(uT*7.)*91.)-.5)*.014;return vec4(c,1.);}
@@ -63,9 +64,10 @@ const list=[];const M=(o,more={})=>{const m=new T.ShaderMaterial({...o,uniforms:
 const OUT='out highp vec4 o;\n';
 /* the building: every wall, floor and stick of furniture in one material */
 export const world=()=>M({vertexShader:`in vec4 col;in float lay;out vec3 vP,vN;out vec2 vU;out vec4 vC;flat out float vL;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;vU=uv;vC=col;vL=lay;gl_Position=projectionMatrix*viewMatrix*w;}`,
- fragmentShader:LIGHT+OUT+`in vec3 vP,vN;in vec2 vU;in vec4 vC;flat in float vL;void main(){if(vL>15.5){o=done(vC.rgb*(vL>16.5?.10+uBolt*5.*vC.a:vC.a*4.),vP);return;}vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec4 a=texture(tA,vec3(vU,vL)),n=texture(tN,vec3(vU,vL));a.rgb*=a.rgb;
- vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 dyp=cross(dy,N),dxp=cross(N,dx);vec3 Tn=dyp*ux.x+dxp*uy.x,Bn=dyp*ux.y+dxp*uy.y;float iv=inversesqrt(max(max(dot(Tn,Tn),dot(Bn,Bn)),1e-12));vec2 q=n.xy*2.-1.;N=normalize(Tn*iv*q.x+Bn*iv*q.y+N*sqrt(max(.05,1.-dot(q,q))));
- float g=texture(tA,vec3(vU*.137+.3,6.)).a;vec3 al=a.rgb*vC.rgb*(.55+.8*g);vec3 V=normalize(cameraPosition-vP);o=done(lit(vP,N,V,al,n.z,n.w*vC.a,0.),vP);}`});
+ fragmentShader:LIGHT+OUT+`in vec3 vP,vN;in vec2 vU;in vec4 vC;flat in float vL;void main(){if(vL>15.5){o=done(vC.rgb*(vL>16.5?.10+uBolt*5.*vC.a:vC.a*4.),vP);return;}vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec4 a=texture(tA,vec3(vU,vL));a.rgb*=a.rgb;vec3 dx=dFdx(vP),dy=dFdy(vP);vec2 ux=dFdx(vU),uy=dFdy(vU);float g=textureLod(tA,vec3(vU*.137+.3,6.),2.).a;vec3 al=a.rgb*vC.rgb*(.55+.8*g);
+ if(!lamp(vP)){o=done(al*mix(uAl,uAm,N.y*.5+.5)*vC.a,vP);return;}
+ vec4 n=textureGrad(tN,vec3(vU,vL),ux,uy);vec3 dyp=cross(dy,N),dxp=cross(N,dx);vec3 Tn=dyp*ux.x+dxp*uy.x,Bn=dyp*ux.y+dxp*uy.y;float iv=inversesqrt(max(max(dot(Tn,Tn),dot(Bn,Bn)),1e-12));vec2 q=n.xy*2.-1.;N=normalize(Tn*iv*q.x+Bn*iv*q.y+N*sqrt(max(.05,1.-dot(q,q))));
+ vec3 V=normalize(cameraPosition-vP);o=done(lit(vP,N,V,al,n.z,n.w*vC.a,0.),vP);}`});
 /* skin, cloth, bone, hair */
 export const flesh=(o={})=>M({side:o.two?T.DoubleSide:T.FrontSide,vertexShader:`in vec4 col;in vec4 fx;out vec3 vP,vN,vR,vO;out vec4 vC,vF;
  #include <skinning_pars_vertex>
@@ -105,5 +107,5 @@ export const unpack=m=>{const s=atob(m.d),b=new Uint8Array(s.length);for(let i=0
  g.setAttribute('position',new T.BufferAttribute(Q,3));g.setAttribute('normal',new T.BufferAttribute(N,4,true));g.setAttribute('col',new T.BufferAttribute(C,4,true));g.setAttribute('fx',new T.BufferAttribute(F,4,true));g.setAttribute('skinIndex',new T.BufferAttribute(SI,4));g.setAttribute('skinWeight',new T.BufferAttribute(SW,4,true));g.setIndex(new T.BufferAttribute(I,1));return g};
 /* a flashlight with a shadow camera inside it */
 export class Torch{constructor(R,size=1024){this.R=R;this.cam=new T.PerspectiveCamera(66,1,.07,26);this.cam.layers.set(1);const d=new T.DepthTexture(size,size,T.UnsignedIntType);d.compareFunction=T.LessEqualCompare;d.minFilter=d.magFilter=T.LinearFilter;this.rt=new T.WebGLRenderTarget(size,size,{depthTexture:d,depthBuffer:true,minFilter:T.NearestFilter,magFilter:T.NearestFilter});U.uSM.value=d;R.initRenderTarget(this.rt);this.bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);this.raw=R.render.bind(R)}
- draw(S,pos,dir){if(this.half&&(this.odd=!this.odd)&&this.ran){U.uFP.value.copy(pos);U.uFD.value.copy(dir);return}U.uFP.value.copy(pos);U.uFD.value.copy(dir);const c=this.cam;c.position.copy(pos);c.up.set(0,abs(dir.y)>.98?0:1,abs(dir.y)>.98?1:0);c.lookAt(pos.x+dir.x,pos.y+dir.y,pos.z+dir.z);c.updateMatrixWorld();U.uSX.value.multiplyMatrices(this.bias,c.projectionMatrix).multiply(c.matrixWorldInverse);if(U.uFI.value<.001&&this.ran)return;this.ran=true;
+ draw(S,pos,dir){/* the shadows are redrawn every `every` frames; the beam itself moves on all of them */if(this.every>1&&this.ran&&(this.n=(this.n||0)+1)%this.every){U.uFP.value.copy(pos);U.uFD.value.copy(dir);return}U.uFP.value.copy(pos);U.uFD.value.copy(dir);const c=this.cam;c.position.copy(pos);c.up.set(0,abs(dir.y)>.98?0:1,abs(dir.y)>.98?1:0);c.lookAt(pos.x+dir.x,pos.y+dir.y,pos.z+dir.z);c.updateMatrixWorld();U.uSX.value.multiplyMatrices(this.bias,c.projectionMatrix).multiply(c.matrixWorldInverse);if(U.uFI.value<.001&&this.ran)return;this.ran=true;
   const R=this.R,x=R.xr.enabled,t=R.getRenderTarget(),o=S.overrideMaterial;R.xr.enabled=false;S.overrideMaterial=depthMat;R.setRenderTarget(this.rt);R.clear();this.raw(S,c);R.setRenderTarget(t);S.overrideMaterial=o;R.xr.enabled=x}}
