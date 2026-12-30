@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Long Walk</title>
+<meta name="claude:search" content="The Long Walk, an ice age adventure game for phones in low-poly 3D. Drag to lead a mammoth herd down a snowy valley. Plow trails through deep snow, start avalanches, slide down hills, cross river ice that cracks, and take on side quests on the way to a boss fight with a giant bear. Bright snowfields, golden birches, dusk aurora. An open-world mammoth walking game with companions, skills and saving.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;800&family=Rowdies:wght@400;700&display=swap">
+<style>
+:root{--ink:#fff7ea;--dim:rgba(255,247,234,.76);--sun:#ffb02e;--red:#e8483a;--plum:#2c2148;--panel:rgba(44,33,72,.86);--line:rgba(255,247,234,.18);--card:#fff7ea;--deep:#3a2a5c;
+--disp:'Rowdies','Trebuchet MS',sans-serif;--body:'Nunito Sans','Segoe UI',Arial,sans-serif;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#a9c6ef;color:var(--ink);font:600 16px/1.3 var(--body);-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}[hidden]{display:none!important}
+#gl,#game{position:fixed;inset:0;width:100%;height:100%;display:block}#game{touch-action:none}
+#left{position:fixed;left:10px;top:calc(10px + var(--t));width:min(250px,calc(100% - 128px));display:grid;gap:7px;justify-items:start;pointer-events:none}
+#stat{display:grid;grid-template-columns:50px minmax(0,1fr);gap:9px;align-items:center;width:100%;background:var(--panel);border-radius:16px;padding:6px 12px 6px 6px}
+#stat img,#note img{width:50px;height:50px;border-radius:12px;background:#8fb7ea;display:block}
+#stat b{font:400 17px/1 var(--disp);display:flex;justify-content:space-between}#stat b i{font-style:normal;color:var(--sun)}
+.bar{height:11px;border-radius:6px;background:rgba(0,0,0,.42);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;width:50%;border-radius:6px;background:#6fcf5f}.bar.low i{background:var(--red)}.bar.xp{height:5px}.bar.xp i{background:var(--sun)}
+#pals{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}#pals button{width:46px;height:46px;border-radius:50%;padding:3px;position:relative;background:conic-gradient(#17b857 var(--h),rgba(20,12,40,.75) 0)}#pals img{width:40px;height:40px;border-radius:50%;background:#8fb7ea;display:block}#pals i{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);font:800 10.5px/1 var(--body);font-style:normal;background:var(--plum);border-radius:5px;padding:2px 4px;white-space:nowrap}#pals .dn{background:rgba(20,12,40,.75)}#pals .dn img{filter:grayscale(1) brightness(.6)}
+#obj{pointer-events:auto;display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:center;text-align:left;width:100%;background:var(--panel);border-radius:14px;padding:7px 11px 8px 8px;line-height:1.16}
+#obj svg{width:30px;height:30px}#obj small{display:block;font-size:13px;color:var(--sun);font-weight:800}#obj span{display:block;font-weight:800}#obj em{font-style:normal;font-size:14px;color:var(--dim)}#obj .bar{grid-column:1/-1;margin-top:2px}#obj .bar i{background:var(--sun)}
+#note{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:center;width:100%;background:var(--card);color:#2c2148;border-radius:14px;padding:7px 11px 7px 7px;line-height:1.22;font-size:15.5px}#note.np{grid-template-columns:minmax(0,1fr);padding-left:12px}#note b{display:block;font:400 16px/1.1 var(--disp);color:#c2352b}
+#boss{width:100%;background:var(--panel);border-radius:14px;padding:7px 12px 9px;font:400 17px/1 var(--disp)}#boss small{display:block;margin-top:5px;font:600 14px/1.2 var(--body);color:var(--dim)}#boss .bar i{background:#ff7a52}#boss.ice .bar i{background:#7fd9ff}
+#lvl{pointer-events:auto;min-height:46px;padding:4px 16px 7px;border-radius:14px;background:var(--sun);color:#2c2148;font:400 18px/1.1 var(--disp);box-shadow:inset 0 -4px 0 rgba(130,60,0,.35),0 4px 12px rgba(30,20,60,.35);text-align:left}#lvl small{display:block;font:600 13.5px/1.2 var(--body)}
+#rt{position:fixed;right:10px;top:calc(10px + var(--t));display:grid;gap:6px;justify-items:end}#map{width:102px;height:102px;border-radius:50%;box-shadow:0 0 0 4px var(--panel);display:block;overflow:hidden}#map canvas{width:100%;height:100%;display:block}#menu{min-height:40px;padding:0 14px;border-radius:12px;background:var(--panel);font-weight:800;font-size:15px}
+#acts{position:fixed;right:12px;bottom:calc(10px + var(--b));display:flex;gap:12px;align-items:flex-end;pointer-events:none}#acts div{display:grid;justify-items:center;gap:2px;font-weight:800;font-size:14px;color:#fff;text-shadow:0 1px 4px #2c2148,0 0 3px #2c2148}
+.act{pointer-events:auto;position:relative;width:64px;height:64px;border-radius:50%;background:var(--deep);border:3px solid #fff;display:grid;place-items:center;touch-action:none;box-shadow:0 4px 12px rgba(30,20,60,.4)}.act.big{width:80px;height:80px;background:#d8432f}.act svg{width:58%;height:58%}.act.big.snow{background:#2f7fe0}.act::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(20,10,40,.72) var(--cd,0%),transparent 0)}.act:active{transform:scale(.94)}
+.veil{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(16px + var(--t)) 16px calc(16px + var(--b))}
+#title{justify-content:space-between;text-align:center}#title h1{margin:5vh 0 0;font:700 clamp(52px,16.5vw,104px)/.9 var(--disp);color:#fff;text-shadow:0 4px 0 #3a2a5c,0 10px 30px rgba(44,33,72,.45)}#title p{margin:12px auto 0;max-width:30ch;font-weight:800;font-size:18px;color:#2c2148}#title .rev{font-size:14px;color:#2c2148;font-weight:800}
+.allg{justify-self:center;background:var(--plum);color:#fff;border-radius:12px;padding:9px 18px;font-weight:800;font-size:15px;text-decoration:none;text-shadow:none}
+header .allg{margin-left:auto;margin-right:4px}
+.go{width:min(340px,100%);display:grid;gap:9px}.go small{font-size:14.5px;font-weight:800;color:#fff;text-shadow:0 1px 4px #2c2148,0 0 8px #2c2148}
+.btn{min-height:54px;border-radius:16px;background:var(--sun);color:#2c2148;font:400 21px/1.1 var(--disp);box-shadow:inset 0 -5px 0 rgba(130,60,0,.35);width:100%;padding:4px 14px 8px}.btn.alt{background:var(--deep);color:#fff;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
+#sheet{padding-inline:0;padding-bottom:0;background:rgba(44,33,72,.5)}.paper{width:min(580px,100%);flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);color:#2c2148;border-radius:22px 22px 0 0;--dim:rgba(44,33,72,.76);--line:rgba(44,33,72,.16)}
+.paper header{display:flex;justify-content:space-between;align-items:center;padding:10px 6px 2px 18px}.paper h2{margin:0;font:700 26px/1 var(--disp)}.x{width:48px;height:48px;font-size:30px;line-height:1}
+.tabs{display:flex;gap:6px;padding:4px 14px 8px}.tabs button{flex:1;min-height:44px;border-radius:12px;font-weight:800;color:var(--dim)}.tabs .on{background:var(--deep);color:#fff}
+#pane{flex:1;min-height:0;overflow-y:auto;padding:4px 16px calc(24px + var(--b))}#pane h3{margin:16px 0 4px;font:400 20px/1.1 var(--disp)}#pane p{margin:0 0 8px}#chart{display:block;margin:0 auto;border-radius:14px;touch-action:manipulation;max-width:100%}
+.it{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.25}.it img{width:58px;height:58px;border-radius:14px;background:#8fb7ea}.it b{display:block;font:400 18px/1.15 var(--disp)}.it small{display:block;font-size:14.5px;color:var(--dim)}.it.dim img{filter:brightness(.2) opacity(.5)}
+.sm{min-height:44px;min-width:78px;padding:0 13px;border-radius:12px;background:#d8432f;color:#fff;font-weight:800}.sm:disabled{background:rgba(44,33,72,.12);color:rgba(44,33,72,.7)}
+#pick,#win{justify-content:flex-end;background:linear-gradient(rgba(44,33,72,0) 25%,rgba(44,33,72,.7))}.box{width:min(440px,100%)}#pick h2{margin:0 0 4px;font:700 26px/1 var(--disp);text-align:center;text-shadow:0 2px 6px #2c2148}
+.c{display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;width:100%;text-align:left;margin-top:8px;padding:9px 13px;border-radius:16px;background:var(--card);color:#2c2148;line-height:1.22}.c svg{width:46px;height:46px}.c b{display:block;font:400 19px/1.1 var(--disp)}.c em{font-style:normal;color:#b52d22;font-weight:800}
+#pick .btn{margin-top:10px;min-height:48px}#win .box{background:var(--card);color:#2c2148;border-radius:22px;padding:16px;text-align:center}#win h2{margin:0;font:700 34px/1 var(--disp);color:#c2352b}#win p{margin:8px 0 12px}
+#dark{position:fixed;inset:0;background:#eef4ff;opacity:0;pointer-events:none;transition:opacity .6s}#dark.on{opacity:1}
+body.far #left>:not(#stat),body.far #acts{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){#lvl{animation:bob 1s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-3px)}}}
+</style></head><body>
+<canvas id="gl" aria-hidden="true"></canvas><canvas id="game" aria-label="The valley. Drag to lead the herd."></canvas><div id="dark"></div>
+<div id="play" hidden>
+<div id="left"><div id="stat"><img id="face" alt=""><div><b><span id="nm">Oma</span><i id="lv">1</i></b><div class="bar" id="hp"><i></i></div><div class="bar xp" id="xp"><i></i></div></div></div><div id="pals"></div>
+<div id="boss" hidden>Gorm<div class="bar"><i></i></div><small></small></div><button id="obj"></button><div id="note" aria-live="polite" hidden><img alt=""><div><b></b><span></span></div></div><button id="lvl" hidden>Level up!<small>Tap to choose a skill</small></button></div>
+<div id="rt"><button id="map" aria-label="Open the map"><canvas width="204" height="204"></canvas></button><button id="menu">Herd</button></div>
+<div id="acts"><div><button class="act" id="charge" aria-label="Charge"><svg viewBox="0 0 48 48"><g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"><path d="M5 15h11M3 25h9M5 35h11"/></g><path d="M20 24c0-9 7-14 14-12 7 1 10 7 9 13-5-3-8 0-7 6-7 4-16 1-16-7z" fill="#fff"/><path d="M37 32c4 2 7-1 8-6" stroke="#ffb02e" stroke-width="4" fill="none" stroke-linecap="round"/></svg></button>Charge</div><div><button class="act big" id="stomp" aria-label="Stomp"><svg viewBox="0 0 48 48"><path d="M14 4h19l2 21c1 5-3 8-11 8s-12-3-11-8z" fill="#fff"/><path d="M14 31a4 4 0 0 0 7 2 4 4 0 0 0 7 0 4 4 0 0 0 7-2" fill="#ffb02e"/><path d="M5 38l6 2M43 38l-6 2M12 45l5-3M36 45l-5-3M24 45v-4" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></button><span id="stompT">Stomp</span></div></div>
+</div>
+<div id="title" class="veil"><div><h1>The Long Walk</h1><p>Two peoples and a herd share one valley. Your trails join them.</p><span class="rev">Chapter one: The White Valley. Rev 3</span></div>
+<div class="go"><button class="btn" id="cont" hidden>Keep walking</button><button class="btn" id="new">Start walking</button><small>Drag anywhere to lead. The herd fights by itself.</small><a class="allg" href="../">All games</a></div></div>
+<div id="sheet" class="veil" hidden><div class="paper"><header><h2>The herd</h2><a class="allg" href="../">All games</a><button class="x" id="shx" aria-label="Close">&times;</button></header><div class="tabs" id="tabs"></div><div id="pane"></div></div></div>
+<div id="pick" class="veil" hidden><div class="box"></div></div><div id="win" class="veil" hidden><div class="box"></div></div>
+<script src="three.min.js"></script><script src="world.js"></script><script src="beasts.js"></script><script src="paths.js"></script><script src="game.js"></script>
+</body></html>
