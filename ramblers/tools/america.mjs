@@ -38,7 +38,7 @@ writeFileSync(new URL('../america/index.html',import.meta.url),`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light">
-<title>Ramblers America</title>
+<title>Ramblers USA</title>
 <style>
 @font-face{font-family:"National Park";font-weight:500;src:url(national-park-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"National Park";font-weight:800;src:url(national-park-latin-800-normal.woff2) format("woff2")}
@@ -69,7 +69,7 @@ ${at('wide')}
 <g id="t" stroke="#4a2f2a" stroke-width="1.8" stroke-linejoin="round"><path d="M0 9V4M9 9V5" /><path d="M-6 5L0-11 6 5ZM5 6L9-4 13 6Z" fill="#5f9271"/></g>
 <g id="c" stroke-linecap="round" stroke-linejoin="round" fill="none"><path id="cc" d="M0 9V-9M0 2H-6V-3M0 0H6V-6" stroke="#4a2f2a" stroke-width="7"/><path d="M0 9V-9M0 2H-6V-3M0 0H6V-6" stroke="#6b9a62" stroke-width="3.6"/></g>
 <g id="usa">${map}</g></defs></svg>
-<header><h1>Ramblers America</h1><a href="../../">All games</a></header>
+<header><h1>Ramblers USA</h1><a href="../../">All games</a></header>
 <main>
 ${art('wide')}
 ${art('tall')}
