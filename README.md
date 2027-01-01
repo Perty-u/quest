@@ -1,7 +1,7 @@
-# Peter's Online Games
+# Perty Projects
 
 `index.html` is the game menu. Do not put a game there.
-The small Skooper card under the games links to its own site (`Perty-u/skooper`). Keep it outside `<main>`: offline saving treats every link in there as a game folder.
+The Skooper card links to its own site (`Perty-u/skooper`), so offline saving leaves it out. Its picture is made there: `node tools/icon.js <quest>/thumbs/skooper.jpg`. Its Rev comes from that site's own number (`AWAY` in `shared/revs.js`).
 
 - `monkey/` Monkey Motorcar
 - `gulp/` Gulp!, a slingshot feeding game from a balloon basket: four acts with a giant at the end of each, endless, and a two-player pass-and-play duel. The basket never moves. Nothing is downloaded but three.js: `sculpt.js` blends balls and capsules into skinned animals at load, `cast.js` is the animals, `look.js` the sky, clouds and one shared material, `stage.js` the basket, snacks and islands, `sound.js` the band, `game.js` everything else.
